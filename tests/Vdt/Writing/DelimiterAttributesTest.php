@@ -1,0 +1,111 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MiniPaviService\Tests\Vdt\Writing;
+
+use MiniPaviService\Minitel\Color;
+use MiniPaviService\Vdt\Screen\Attribute\Attribute;
+use MiniPaviService\Vdt\Screen\Attribute\Masking;
+use MiniPaviService\Vdt\Screen\Attribute\Underlining;
+use MiniPaviService\Vdt\Screen\Attributes;
+use MiniPaviService\Vdt\Screen\Zone;
+use MiniPaviService\Vdt\Videotex;
+use MiniPaviService\Vdt\Writing\DelimiterAttributes;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The zone attributes the Writer sends to make a space a delimiter starting a zone
+ */
+#[CoversClass(DelimiterAttributes::class)]
+final class DelimiterAttributesTest extends TestCase
+{
+    /**
+     * One zone attribute at least must wait for a space to be a delimiter: underlining, as the
+     * zone before has it, when nothing differs
+     */
+    public function testSendsTheUnderliningAloneWhenNothingDiffers(): void
+    {
+        self::assertSame(
+            Videotex::UNDERLINE_OFF,
+            self::sent(new DelimiterAttributes(Zone::none(), Attributes::defaults(), Zone::none())),
+        );
+        $underlined = self::zone(Underlining::Underline, Color::Black, Masking::Unmask);
+        self::assertSame(
+            Videotex::UNDERLINE_ON,
+            self::sent(new DelimiterAttributes($underlined, Attributes::defaults(), $underlined)),
+        );
+    }
+
+    public function testSendsWhatDiffersInTheOrderBackgroundMaskingUnderlining(): void
+    {
+        $zone = self::zone(Underlining::Underline, Color::Green, Masking::Mask);
+
+        self::assertSame(
+            Videotex::backgroundColor(Color::Green) . Videotex::MASK_ON . Videotex::UNDERLINE_ON,
+            self::sent(new DelimiterAttributes(Zone::none(), Attributes::defaults(), $zone)),
+        );
+        self::assertSame(
+            Videotex::backgroundColor(Color::Black) . Videotex::MASK_OFF . Videotex::UNDERLINE_OFF,
+            self::sent(
+                new DelimiterAttributes($zone, Attributes::defaults()->withBackground(Color::Green), Zone::none()),
+            ),
+        );
+    }
+
+    /**
+     * The underlining isn't sent with another attribute that differs when the zone before has
+     * it already
+     */
+    public function testSendsOnlyWhatDiffers(): void
+    {
+        $masked = self::zone(Underlining::NoUnderline, Color::Black, Masking::Mask);
+
+        self::assertSame(
+            Videotex::MASK_ON,
+            self::sent(new DelimiterAttributes(Zone::none(), Attributes::defaults(), $masked)),
+        );
+    }
+
+    /**
+     * A delimiter takes the background colour last applied, the cursor's, not the zone's
+     * before it: the background colour is sent when it differs from the cursor's
+     */
+    public function testComparesTheBackgroundWithTheCursors(): void
+    {
+        $blue = self::zone(Underlining::NoUnderline, Color::Blue, Masking::Unmask);
+
+        self::assertSame(
+            Videotex::UNDERLINE_OFF,
+            self::sent(
+                new DelimiterAttributes(Zone::none(), Attributes::defaults()->withBackground(Color::Blue), $blue),
+            ),
+        );
+        self::assertSame(
+            Videotex::UNDERLINE_OFF,
+            self::sent(new DelimiterAttributes($blue, Attributes::defaults(), Zone::none())),
+        );
+        self::assertSame(
+            Videotex::backgroundColor(Color::Blue),
+            self::sent(new DelimiterAttributes($blue, Attributes::defaults(), $blue)),
+        );
+    }
+
+    /**
+     * The zone a delimiter starts with these zone attributes waiting, drawn on black
+     */
+    private static function zone(Underlining $underline, Color $background, Masking $mask): Zone
+    {
+        return Zone::none()
+            ->withUnderlineWaiting($underline)
+            ->withBackgroundWaiting($background)
+            ->withMaskWaiting($mask)
+            ->delimited(Attributes::defaults());
+    }
+
+    private static function sent(DelimiterAttributes $delimiter): string
+    {
+        return implode('', array_map(static fn(Attribute $attribute) => $attribute->code(), $delimiter->attributes()));
+    }
+}

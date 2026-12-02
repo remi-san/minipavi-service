@@ -8,36 +8,46 @@ use MiniPaviService\Vdt\Screen\Attribute\Attribute;
 use MiniPaviService\Vdt\Screen\Attributes;
 
 /**
- * What the Writer sends to go from the character attributes the cursor has (current) to those
- * it writes with (target): the attributes of target that differ, the charset aside, which SI
- * and SO send before them (Attributes::withCharset()). Immutable.
+ * What the Writer sends to go from attributes the cursor has (current) to those it writes with
+ * (target), each list setting the same things in the same order (Attributes::settings(),
+ * Zone::settings()): the attributes of target that differ. Immutable.
  *
  * @internal
  */
 final readonly class AttributeChanges
 {
+    /**
+     * @param list<Attribute> $current
+     * @param list<Attribute> $target
+     */
     public function __construct(
-        public Attributes $current,
-        public Attributes $target,
+        public array $current,
+        public array $target,
     ) {}
 
     /**
-     * The attributes setting target where current ones are, after the charset: each of
-     * target's (Attributes::settings()) that differs from current's once in target's charset
-     * (which SI and SO set back: Attributes::withCharset()), in the order settings() gives them
+     * The changes from the character attributes current to target, after the charset: SI and
+     * SO, sent before them, set current back in target's charset (Attributes::withCharset())
+     */
+    public static function ofCharacters(Attributes $current, Attributes $target): self
+    {
+        if ($target->charset() !== $current->charset()) {
+            $current = $current->withCharset($target->charset());
+        }
+
+        return new self($current->settings(), $target->settings());
+    }
+
+    /**
+     * Each of target's attributes that differs from current's at its place, in target's order
      *
      * @return list<Attribute>
      */
     public function attributes(): array
     {
-        $current = $this->current;
-        if ($this->target->charset() !== $current->charset()) {
-            $current = $current->withCharset($this->target->charset());
-        }
-        $was = $current->settings();
         $changes = [];
-        foreach ($this->target->settings() as $i => $attribute) {
-            if ($attribute->code() === $was[$i]->code()) {
+        foreach ($this->target as $i => $attribute) {
+            if ($attribute->code() === $this->current[$i]->code()) {
                 continue;
             }
             $changes[] = $attribute;

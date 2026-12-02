@@ -70,7 +70,7 @@ final class Writer
 
     /**
      * A delimiter: a space starting zone, made one by the zone attributes sent just before it
-     * (Zone::delimiterAttributesFrom())
+     * (DelimiterAttributes)
      */
     public function delimiter(Position $position, Attributes $attributes, Zone $zone): void
     {
@@ -83,7 +83,7 @@ final class Writer
      * The character printed before the content at position, which can't be known
      * (ScreenListener::priorCharacter()): written with REP, which repeats it if nothing was
      * printed before it, a delimiter starting delimiter, if not null, made one by the zone
-     * attributes sent just before it (Zone::delimiterAttributesFrom()), as a space would be
+     * attributes sent just before it (DelimiterAttributes), as a space would be
      */
     public function priorCharacter(Position $position, Attributes $attributes, ?Zone $delimiter): void
     {
@@ -105,7 +105,7 @@ final class Writer
     /**
      * CAN at position: clears to the end of the row, the cells in zone, the zone before them,
      * or the first a delimiter starting zone delimiter, if not null, made one by the zone
-     * attributes sent just before it (Zone::delimiterAttributesFrom()). As with a space, the
+     * attributes sent just before it (DelimiterAttributes). As with a space, the
      * first is a delimiter of zone when the cells would lose it otherwise (glyph())
      */
     public function clearLine(Position $position, Attributes $attributes, Zone $zone, ?Zone $delimiter): void
@@ -185,10 +185,12 @@ final class Writer
     // Sends the zone attributes making the next space a delimiter starting zone
     private function sendZone(Zone $zone): void
     {
-        $this->sendAttributes($zone->delimiterAttributesFrom($this->cursor->zone(), $this->cursor->attributes()));
+        $this->sendAttributes(
+            (new DelimiterAttributes($this->cursor->zone(), $this->cursor->attributes(), $zone))->attributes(),
+        );
     }
 
-    // Sends attributes (AttributeChanges, Zone::delimiterAttributesFrom()), the
+    // Sends attributes (AttributeChanges, DelimiterAttributes), the
     // cursor following them as the Minitel does
     /** @param list<Attribute> $attributes */
     private function sendAttributes(array $attributes): void
@@ -235,7 +237,7 @@ final class Writer
             $this->cursor->switchCharset($attributes->charset());
             $this->send($attributes->charset()->code());
         }
-        $this->sendAttributes((new AttributeChanges($current, $attributes))->attributes());
+        $this->sendAttributes(AttributeChanges::ofCharacters($current, $attributes)->attributes());
     }
 
     private function send(string $bytes): void

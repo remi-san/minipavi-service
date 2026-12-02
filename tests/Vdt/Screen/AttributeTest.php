@@ -149,6 +149,29 @@ final class AttributeTest extends TestCase
     }
 
     /**
+     * The zone attributes setting a zone set it: waiting, a delimiter starts it
+     */
+    public function testTheSettingsOfAZoneSetIt(): void
+    {
+        $zone = Zone::none()
+            ->withBackgroundWaiting(Color::Blue)
+            ->withMaskWaiting(Masking::Mask)
+            ->withUnderlineWaiting(Underlining::Underline)
+            ->delimited(Attributes::defaults());
+        $settings = $zone->settings();
+        $others = Zone::none();
+        foreach ($settings as $attribute) {
+            $others = $attribute->waitingIn($others);
+        }
+
+        self::assertEquals($zone, $others->delimited(Attributes::defaults()));
+        self::assertSame(
+            [Videotex::backgroundColor(Color::Black), Videotex::MASK_OFF, Videotex::UNDERLINE_OFF],
+            array_map(static fn(Attribute $attribute) => $attribute->code(), Zone::none()->settings()),
+        );
+    }
+
+    /**
      * Only masking, underlining and the background colour wait for a delimiter: the others
      * leave the zone attributes as they are
      */

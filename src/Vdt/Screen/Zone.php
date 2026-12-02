@@ -185,27 +185,14 @@ final readonly class Zone
     }
 
     /**
-     * The zone attributes making the next space a delimiter that starts this zone, from what
-     * the zone before it and these attributes leave (nothing waiting): its background colour,
-     * masking and underlining, for what differs, in that order; underlining alone if nothing
-     * does, as one at least must wait
+     * The zone attributes setting this zone, at a delimiter: its background colour, masking
+     * and underlining, in this order
      *
      * @return list<Attribute>
      */
-    public function delimiterAttributesFrom(self $current, Attributes $attributes): array
+    public function settings(): array
     {
-        $sent = [];
-        if ($this->background !== $attributes->background()) {
-            $sent[] = new BackgroundColor($this->background);
-        }
-        if ($this->mask !== $current->mask) {
-            $sent[] = $this->mask;
-        }
-        if ($sent === [] || $this->underline !== $current->underline) {
-            $sent[] = $this->underline;
-        }
-
-        return $sent;
+        return [new BackgroundColor($this->background), $this->mask, $this->underline];
     }
 
     private function waiting(?Underlining $underline, ?Color $background, ?Masking $mask): self
