@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace MiniPaviService\Page\Parser\Tag;
 
 use MiniPaviService\Gateway\Command\InputCommand;
-use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\InputField;
 use MiniPaviService\Minitel\Span;
 use MiniPaviService\Page\Building\AttributeValues;
@@ -36,24 +35,10 @@ final readonly class InputTagParser implements TagParser
      */
     private static function field(AttributeValues $attributes): InputField
     {
-        $keys = preg_split('/\s+/', trim($attributes->string('validwith', default: 'envoi')));
-        if ($keys === false) {
-            throw new PageXmlException('validwith: ' . preg_last_error_msg());
-        }
-        // Keys for the validwith attribute of <input>, separated by spaces
-        $validWith = [];
-        foreach ($keys as $name) {
-            $validWith[] = FunctionKey::fromXmlName($name) ?? throw new PageXmlException(
-                "unknown validwith key \"{$name}\" ("
-                . implode(', ', array_map(static fn(FunctionKey $key) => $key->xmlName(), FunctionKey::cases()))
-                . ')',
-            );
-        }
-
         return new InputField(
             new Span($attributes->position(defaultRow: 13), $attributes->optionalInt('length')),
             lines: $attributes->int('lines', default: 2),
-            validWith: $validWith,
+            validWith: $attributes->functionKeys('validwith', default: 'envoi'),
         );
     }
 }
