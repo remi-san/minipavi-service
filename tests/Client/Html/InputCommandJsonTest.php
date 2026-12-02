@@ -8,6 +8,7 @@ use MiniPaviService\Client\Html\InputCommandJson;
 use MiniPaviService\Gateway\Command\InputCommand;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\InputField;
+use MiniPaviService\Minitel\InputValues;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Span;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -26,7 +27,7 @@ final class InputCommandJsonTest extends TestCase
                 cursor: false,
                 spaceChar: ' ',
             ),
-            ['first', 'second'],
+            InputValues::lines('first', 'second'),
         );
 
         self::assertEquals($command, $json->decode($json->encode($command)));
@@ -35,10 +36,13 @@ final class InputCommandJsonTest extends TestCase
     public function testWritesTextThatIsntUtf8(): void
     {
         $json = new InputCommandJson();
-        $command = new InputCommand(new InputField(new Span(new Position(2), length: 5)), ["caf\xE9"]);
+        $command = new InputCommand(
+            new InputField(new Span(new Position(2), length: 5)),
+            InputValues::lines("caf\xE9"),
+        );
 
         // Not lost: what can't be UTF-8 is replaced
-        self::assertSame(["caf\u{FFFD}"], $json->decode($json->encode($command))?->prefill);
+        self::assertSame(["caf\u{FFFD}"], $json->decode($json->encode($command))?->prefill->texts());
     }
 
     /**
@@ -92,7 +96,7 @@ final class InputCommandJsonTest extends TestCase
 
         self::assertNotNull($command);
         self::assertSame([FunctionKey::Send], $command->field->validWith);
-        self::assertSame(['a', ''], $command->prefill);
+        self::assertSame(['a', ''], $command->prefill->texts());
     }
 
     public function testKeepsTheKnownKeysAfterAnUnknownOne(): void
@@ -110,6 +114,6 @@ final class InputCommandJsonTest extends TestCase
             '{"row": 2, "col": 3, "length": 4, "lines": 2, "prefill": {"first": "a", "second": "b"}}',
         );
 
-        self::assertSame(['a', 'b'], $command?->prefill);
+        self::assertSame(['a', 'b'], $command?->prefill->texts());
     }
 }

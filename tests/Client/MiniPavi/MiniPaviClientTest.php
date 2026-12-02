@@ -13,6 +13,7 @@ use MiniPaviService\Gateway\GatewayRequest;
 use MiniPaviService\Gateway\GatewayResponse;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\InputField;
+use MiniPaviService\Minitel\InputValues;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Span;
 use MiniPaviService\Tests\Support\HttpRequests;
@@ -95,7 +96,7 @@ final class MiniPaviClientTest extends TestCase
     {
         $gateway = new MemoryMiniPaviGateway(new GatewayRequest(FunctionKey::Send));
         $vdt = new Vdt('Code ?');
-        $input = new InputCommand(new InputField(new Span(new Position(20, 5), 10)), ['abc']);
+        $input = new InputCommand(new InputField(new Span(new Position(20, 5), 10)), InputValues::lines('abc'));
 
         $this->exchange($gateway)->respond(new GatewayResponse($vdt, '{}', command: $input));
 

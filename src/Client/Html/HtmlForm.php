@@ -135,7 +135,7 @@ final readonly class HtmlForm
                 . $field->span->length
                 . '"'
                 . ' value="'
-                . Html::escape($command->prefill[$line] ?? '')
+                . Html::escape($command->prefill->texts()[$line] ?? '')
                 . '"'
                 . ' style="'
                 . $this->renderer->place(

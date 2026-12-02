@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Page\Parser\Tag;
 
-use MiniPaviService\Minitel\InputField;
+use MiniPaviService\Gateway\Command\ReadingCommand;
 use MiniPaviService\Page\Template\Node;
 
 /**
- * What elements of a page XML file are read as: the nodes that draw the page, and the field of
- * its <input> if one is among them
+ * What elements of a page XML file are read as: the nodes that draw the page, and the command
+ * reading its <input> if one is among them
  */
 final readonly class ParsedNodes
 {
@@ -18,7 +18,7 @@ final readonly class ParsedNodes
      */
     private function __construct(
         public array $nodes = [],
-        public ?InputField $input = null,
+        public ?ReadingCommand $input = null,
     ) {}
 
     public static function none(): self
@@ -31,7 +31,7 @@ final readonly class ParsedNodes
         return new self([$node]);
     }
 
-    public static function input(InputField $input): self
+    public static function input(ReadingCommand $input): self
     {
         return new self(input: $input);
     }

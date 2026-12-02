@@ -10,14 +10,14 @@ use MiniPaviService\Controller\Parameters\Parameters;
 use MiniPaviService\Controller\State;
 use MiniPaviService\Gateway\Command\CallMode;
 use MiniPaviService\Gateway\Command\Command;
-use MiniPaviService\Gateway\Command\InputCommand;
+use MiniPaviService\Gateway\Command\ReadingCommand;
 use MiniPaviService\Gateway\Command\ServiceCallCommand;
 use MiniPaviService\Gateway\Command\WaitForKeyCommand;
 use MiniPaviService\Gateway\GatewayResponse;
 use MiniPaviService\Vdt\Vdt;
 
 /**
- * Sends Videotex content and a command to the gateway: reading an input field
+ * Sends Videotex content and a command to the gateway: reading an input field or a form
  * (readInput()), what the user types coming back to this controller; or calling another
  * service (connectTo()), this controller's state and parameters kept for when the user comes
  * back
@@ -34,7 +34,7 @@ final readonly class RunCommand extends KeepingResponse
      *                         sent
      * @param ?TState $state state this controller keeps (null: its initial state); given, as
      *                      it depends on the command: ControllerState::ReadInput to read
-     *                      what an InputCommand brings back
+     *                      what a ReadingCommand brings back
      * @param ?Parameters $parameters parameters this controller keeps; null: their defaults
      */
     public function __construct(
@@ -47,8 +47,8 @@ final readonly class RunCommand extends KeepingResponse
     }
 
     /**
-     * Sends Videotex content and an input command (Page::inputCommand(); null for a page
-     * without input: only the content is sent); what is typed comes back to this controller,
+     * Sends Videotex content and a command reading an input field or a form
+     * (Page::inputCommand(); null for a page without input: only the content is sent); what is typed comes back to this controller,
      * in the state kept: ControllerState::ReadInput by default, which a controller with its
      * own State enum replaces with one of its states
      *
@@ -60,7 +60,7 @@ final readonly class RunCommand extends KeepingResponse
      */
     public static function readInput(
         Vdt $vdt,
-        ?InputCommand $command,
+        ?ReadingCommand $command,
         State $state = ControllerState::ReadInput,
         ?Parameters $parameters = null,
     ): self {

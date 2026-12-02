@@ -124,7 +124,7 @@ final readonly class MiniPaviCliGateway implements MiniPaviGateway
                 $validWith,
                 $field->cursor,
                 $field->spaceChar,
-                $command->prefill,
+                $command->prefill->texts(),
             );
         }
 
@@ -136,7 +136,7 @@ final readonly class MiniPaviCliGateway implements MiniPaviGateway
             $field->cursor,
             $field->spaceChar,
             char: '',
-            preFill: $command->prefill[0] ?? '',
+            preFill: $command->prefill->texts()[0] ?? '',
         );
     }
 

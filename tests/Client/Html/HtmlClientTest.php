@@ -31,6 +31,7 @@ use MiniPaviService\Message\MessagesXmlParser;
 use MiniPaviService\Minitel\ConnectionCode;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\InputField;
+use MiniPaviService\Minitel\InputValues;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Span;
 use MiniPaviService\Tests\Support\CallbackController;
@@ -87,7 +88,7 @@ final class HtmlClientTest extends TestCase
                         cursor: false,
                         spaceChar: ' ',
                     ),
-                    ['ab'],
+                    InputValues::lines('ab'),
                 ),
             ),
         );
@@ -292,7 +293,7 @@ final class HtmlClientTest extends TestCase
                 '{}',
                 command: new InputCommand(
                     new InputField(new Span(new Position(24, 16), 2), validWith: [FunctionKey::Send]),
-                    ['ab'],
+                    InputValues::lines('ab'),
                 ),
             ),
         );
@@ -315,7 +316,7 @@ final class HtmlClientTest extends TestCase
                 '{}',
                 command: new InputCommand(
                     new InputField(new Span(new Position(13, 1), 40), lines: 2, validWith: [FunctionKey::Send]),
-                    ['l1', 'l2'],
+                    InputValues::lines('l1', 'l2'),
                 ),
             ),
         );

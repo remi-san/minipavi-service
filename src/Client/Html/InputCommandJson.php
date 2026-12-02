@@ -8,6 +8,7 @@ use MiniPaviService\Gateway\Command\InputCommand;
 use MiniPaviService\InvalidValueException;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\InputField;
+use MiniPaviService\Minitel\InputValues;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Span;
 
@@ -60,7 +61,7 @@ final readonly class InputCommandJson
             return null;
         }
 
-        return new InputCommand($field, $prefill);
+        return new InputCommand($field, InputValues::lines(...$prefill));
     }
 
     /**
@@ -84,7 +85,7 @@ final readonly class InputCommandJson
                 'validWith' => $field->validWith,
                 'cursor' => $field->cursor,
                 'spaceChar' => $field->spaceChar,
-                'prefill' => $command->prefill,
+                'prefill' => $command->prefill->texts(),
             ],
             JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE,
         );

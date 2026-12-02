@@ -12,6 +12,7 @@ use MiniPaviService\Gateway\GatewayRequest;
 use MiniPaviService\Minitel\ConnectionCode;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\InputField;
+use MiniPaviService\Minitel\InputValues;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Span;
 use MiniPaviService\Tests\Support\PhpInput;
@@ -135,7 +136,7 @@ final class MiniPaviCliGatewayTest extends TestCase
             '{}',
             new InputCommand(
                 new InputField(new Span(new Position(20, 5), 10), validWith: [FunctionKey::Send, FunctionKey::Next]),
-                ['abc'],
+                InputValues::lines('abc'),
             ),
         ));
 
@@ -170,7 +171,7 @@ final class MiniPaviCliGatewayTest extends TestCase
                     validWith: [FunctionKey::Send],
                     cursor: false,
                 ),
-                ['l1', 'l2'],
+                InputValues::lines('l1', 'l2'),
             ),
         ));
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Page\Parser\Tag;
 
+use MiniPaviService\Gateway\Command\InputCommand;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\InputField;
 use MiniPaviService\Minitel\Span;
@@ -18,7 +19,7 @@ final readonly class InputTagParser implements TagParser
 {
     public function parse(XmlTag $tag, TagPosition $position, NodesParser $nodes): ParsedNodes
     {
-        return ParsedNodes::input($tag->check(static function () use ($tag, $position): InputField {
+        return ParsedNodes::input(new InputCommand($tag->check(static function () use ($tag, $position): InputField {
             if (!$position->topLevel) {
                 throw new PageXmlException('only at the top level of the page');
             }
@@ -27,7 +28,7 @@ final readonly class InputTagParser implements TagParser
             }
 
             return self::field($tag->values());
-        }));
+        })));
     }
 
     /**

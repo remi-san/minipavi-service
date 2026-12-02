@@ -10,6 +10,7 @@ use MiniPaviService\Gateway\Command\InputCommand;
 use MiniPaviService\Message\MessagesXmlParser;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\InputField;
+use MiniPaviService\Minitel\InputValues;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Span;
 use MiniPaviService\Tests\Support\HttpRequests;
@@ -48,7 +49,7 @@ final class HtmlFormTest extends TestCase
                 lines: 2,
                 validWith: [FunctionKey::Send, FunctionKey::Next],
             ),
-            ['a"b'],
+            InputValues::lines('a"b'),
         );
 
         $html = self::form()
