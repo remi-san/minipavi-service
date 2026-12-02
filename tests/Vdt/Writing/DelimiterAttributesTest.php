@@ -93,6 +93,24 @@ final class DelimiterAttributesTest extends TestCase
     }
 
     /**
+     * What waits in the cursor's zone is what a delimiter would start with: a zone attribute
+     * waiting that the zone doesn't have is sent again to set it back
+     */
+    public function testComparesWithWhatWaitsInTheCursorsZone(): void
+    {
+        self::assertSame(
+            Videotex::MASK_OFF,
+            self::sent(
+                new DelimiterAttributes(
+                    Zone::none()->withMaskWaiting(Masking::Mask),
+                    Attributes::defaults(),
+                    Zone::none(),
+                ),
+            ),
+        );
+    }
+
+    /**
      * The zone a delimiter starts with these zone attributes waiting, drawn on black
      */
     private static function zone(Underlining $underline, Color $background, Masking $mask): Zone

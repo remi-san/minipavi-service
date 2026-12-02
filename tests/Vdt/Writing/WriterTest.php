@@ -6,6 +6,7 @@ namespace MiniPaviService\Tests\Vdt\Writing;
 
 use MiniPaviService\Minitel\Color;
 use MiniPaviService\Minitel\Position;
+use MiniPaviService\Vdt\Screen\Attribute\Masking;
 use MiniPaviService\Vdt\Screen\Attributes;
 use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Screen\Zone;
@@ -28,5 +29,23 @@ final class WriterTest extends TestCase
         $written = $writer->vdt();
         self::assertSame("\x1F\x41\x41\x1B\x52 A", $written);
         self::assertSame(Color::Green, Screen::of(new Vdt($written))->cell(1, 2)?->attributes->background());
+    }
+
+    /**
+     * Masking sent with a character's attributes waits for a delimiter: a delimiter starting
+     * an unmasked zone then sends ESC _, so that the zone it starts isn't masked
+     */
+    public function testADelimiterStartsItsZoneWhateverWaitsBeforeIt(): void
+    {
+        $writer = new Writer();
+        $writer->delimiter(
+            new Position(row: 2, col: 1),
+            attributes: Attributes::defaults()->withMasking(Masking::Mask),
+            zone: Zone::none(),
+        );
+
+        $written = $writer->vdt();
+        self::assertSame("\x1F\x42\x41\x1B\x58\x1B\x5F ", $written);
+        self::assertFalse(Screen::of(new Vdt($written . 'A'))->cell(2, 2)?->attributes->isMasked());
     }
 }
