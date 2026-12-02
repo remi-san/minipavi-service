@@ -16,7 +16,8 @@ use MiniPaviService\Page;
  * Controller of a screen showing the items of a PaginatedList one page at a time, its page
  * index kept in the context (PageParameters): Suite and Retour change page, with a message on
  * line 0 at the ends (FrameworkMessage::LastPage, FirstPage, which the page can redefine), and
- * Répétition redraws the page. The list handles the other keys, on the ShownPage.
+ * Répétition redraws the page. Its OtherKeys handle the other keys, on the ShownPage
+ * (StayOnPage for none).
  *
  * A ChangePage to it with PageParameters opens it at that page, or at the first one with
  * OpeningPage::First; without parameters, at the first page.
@@ -30,11 +31,17 @@ final class PaginatedController extends AbstractController
 {
     /**
      * @param Page $page shown, with its messages
+     * @param PaginatedList $list items shown
+     * @param OtherKeys $otherKeys what the keys other than Suite, Retour and Répétition do
+     * @param int $itemsPerPage number of items per page (at least 1): as many as the page
+     *                          has room for
      * @param OpeningPage $opening page it opens at, when a ChangePage switches to it
      */
     public function __construct(
         private readonly Page $page,
         private readonly PaginatedList $list,
+        private readonly OtherKeys $otherKeys,
+        private readonly int $itemsPerPage,
         private readonly OpeningPage $opening = OpeningPage::Given,
     ) {}
 
@@ -66,7 +73,7 @@ final class PaginatedController extends AbstractController
             FunctionKey::Next => $page->next(),
             FunctionKey::Previous => $page->previous(),
             FunctionKey::Refresh => $page->display(),
-            default => $this->list->onOtherKey($request, $page),
+            default => $this->otherKeys->respond($request, $page),
         };
     }
 
@@ -81,7 +88,7 @@ final class PaginatedController extends AbstractController
             $this->page,
             $this->list,
             $request,
-            new Paginator($this->list->itemCount(), $this->list->itemsPerPage(), $index),
+            new Paginator($this->list->itemCount(), $this->itemsPerPage, $index),
         );
     }
 }

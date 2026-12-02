@@ -7,6 +7,7 @@ namespace MiniPaviService\Tests\Controller\Pagination;
 use MiniPaviService\Controller\Pagination\OpeningPage;
 use MiniPaviService\Controller\Pagination\PageParameters;
 use MiniPaviService\Controller\Pagination\PaginatedController;
+use MiniPaviService\Controller\Pagination\StayOnPage;
 use MiniPaviService\Controller\Parameters\NoParameters;
 use MiniPaviService\Controller\Request;
 use MiniPaviService\Controller\Response\ChangePage;
@@ -23,6 +24,7 @@ use MiniPaviService\Page\Parser\PageXmlParser;
 use MiniPaviService\Testing\ServiceTester;
 use MiniPaviService\Tests\Support\CallbackController;
 use MiniPaviService\Tests\Support\ListItems;
+use MiniPaviService\Tests\Support\ListKeys;
 use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Vdt;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -37,6 +39,9 @@ final class PaginatedControllerTest extends TestCase
           <text row="23">Page {{page}}/{{pageCount}}</text>
         </page>
         XML;
+
+    // Items per page of the lists, unless a test gives another number
+    private const ITEMS_PER_PAGE = 2;
 
     private RouterBuilder $routes;
 
@@ -104,7 +109,10 @@ final class PaginatedControllerTest extends TestCase
             ),
             __DIR__,
         );
-        $this->routes->addRoute('list', new PaginatedController($page, new ListItems(['a', 'b', 'c'])));
+        $this->routes->addRoute(
+            'list',
+            new PaginatedController($page, new ListItems(['a', 'b', 'c']), new ListKeys(), self::ITEMS_PER_PAGE),
+        );
 
         $router = $this->routes->build();
         $serializer = new ContextSerializer($router);
@@ -162,7 +170,7 @@ final class PaginatedControllerTest extends TestCase
             ->tester(['a', 'b', 'c', 'd', 'e'])
             ->press(FunctionKey::Next)
             ->press(FunctionKey::Correction)
-            ->assertConnectsTo(ListItems::HELP)
+            ->assertConnectsTo(ListKeys::HELP)
             // Back from the other service, on whatever key: the page it was at, drawn again
             ->press(FunctionKey::Send);
 
@@ -241,7 +249,15 @@ final class PaginatedControllerTest extends TestCase
             ->assertScreenContains('Page 3/3')
             ->response()
             ->context;
-        $this->routes->addRoute('list', new PaginatedController($this->page(), new ListItems(['a', 'b', 'c'])));
+        $this->routes->addRoute(
+            'list',
+            new PaginatedController(
+                $this->page(),
+                new ListItems(['a', 'b', 'c']),
+                new ListKeys(),
+                self::ITEMS_PER_PAGE,
+            ),
+        );
 
         $router = $this->routes->build();
         $response = (new Service(
@@ -252,6 +268,44 @@ final class PaginatedControllerTest extends TestCase
         $screen = Screen::of($response->vdt ?? self::fail('No response'));
         self::assertStringContainsString('Page 2/2', $screen->text());
         self::assertStringStartsWith('c', $screen->line(2));
+    }
+
+    public function testShowsTheNumberOfItemsPerPageItIsGiven(): void
+    {
+        $this
+            ->testerOf(
+                new PaginatedController($this->page(), new ListItems(['a', 'b', 'c', 'd', 'e']), new ListKeys(), 3),
+            )
+            ->assertLineContains(4, text: 'c')
+            ->assertLineContains(22, text: '1-3 of 5, 3 per page')
+            ->assertScreenContains('Page 1/2')
+            ->press(FunctionKey::Next)
+            ->assertLineContains(2, text: 'd')
+            ->assertScreenContains('Page 2/2');
+    }
+
+    public function testListWhoseOtherKeysStayOnThePageReadsItsInputAgain(): void
+    {
+        $tester = $this
+            ->testerOf(
+                new PaginatedController(
+                    $this->page(),
+                    new ListItems(['a', 'b', 'c', 'd', 'e']),
+                    new StayOnPage(),
+                    self::ITEMS_PER_PAGE,
+                ),
+            )
+            ->press(FunctionKey::Next)
+            ->press(FunctionKey::Summary);
+
+        // Nothing drawn: the page is still on the screen, its input read again
+        self::assertSame('', $tester->response()->vdt->toString());
+        self::assertEquals(new PageParameters(1), $tester->context()->parameters());
+        $tester
+            ->assertRoute('list')
+            ->assertScreenContains('Page 2/3')
+            ->press(FunctionKey::Next)
+            ->assertScreenContains('Page 3/3');
     }
 
     public function testEmptyListHasOnePage(): void
@@ -267,7 +321,23 @@ final class PaginatedControllerTest extends TestCase
      */
     private function tester(array $items, OpeningPage ...$opening): ServiceTester
     {
-        $this->routes->addRoute('list', new PaginatedController($this->page(), new ListItems($items), ...$opening));
+        return $this->testerOf(
+            new PaginatedController(
+                $this->page(),
+                new ListItems($items),
+                new ListKeys(),
+                self::ITEMS_PER_PAGE,
+                ...$opening,
+            ),
+        );
+    }
+
+    /**
+     * Session at the list of this controller, reached from the menu
+     */
+    private function testerOf(PaginatedController $list): ServiceTester
+    {
+        $this->routes->addRoute('list', $list);
 
         $router = $this->routes->build();
 
