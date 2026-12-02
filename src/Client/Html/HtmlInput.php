@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Client\Html;
 
+use MiniPaviService\Gateway\Command\FormCommand;
 use MiniPaviService\Gateway\Command\InputCommand;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\Position;
@@ -42,6 +43,21 @@ final readonly class HtmlInput
         }
 
         return new self($fields, $field->validWith);
+    }
+
+    /**
+     * The inputs of a form: one per field, in their order, prefilled by their names
+     */
+    public static function ofForm(FormCommand $command): self
+    {
+        $form = $command->form;
+        $texts = $form->textsOf($command->prefill);
+        $fields = [];
+        foreach ($form->fields as $index => $field) {
+            $fields[] = new HtmlField($field->span, $texts[$index]);
+        }
+
+        return new self($fields, $form->validWith);
     }
 
     /**

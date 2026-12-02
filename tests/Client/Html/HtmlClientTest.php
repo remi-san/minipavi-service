@@ -20,6 +20,7 @@ use MiniPaviService\Core\Routing\RouterBuilder;
 use MiniPaviService\Core\Service;
 use MiniPaviService\Core\Sessions;
 use MiniPaviService\Gateway\Command\CallMode;
+use MiniPaviService\Gateway\Command\FormCommand;
 use MiniPaviService\Gateway\Command\InputCommand;
 use MiniPaviService\Gateway\Command\ServiceCallCommand;
 use MiniPaviService\Gateway\GatewayRequest;
@@ -29,8 +30,10 @@ use MiniPaviService\Message\FrameworkMessage;
 use MiniPaviService\Message\Messages;
 use MiniPaviService\Message\MessagesXmlParser;
 use MiniPaviService\Minitel\ConnectionCode;
+use MiniPaviService\Minitel\FormField;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\InputField;
+use MiniPaviService\Minitel\InputForm;
 use MiniPaviService\Minitel\InputValues;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Span;
@@ -330,6 +333,53 @@ final class HtmlClientTest extends TestCase
         );
         // The first line typed in at once
         self::assertSame(['l1'], self::values($html, query: self::fieldInputs() . '[@autofocus]/@value'));
+    }
+
+    public function testFormHasAnInputPerFieldInTheirOrder(): void
+    {
+        $html = self::page(new GatewayResponse(new Vdt(), '{}', command: new FormCommand(
+            new InputForm([
+                new FormField('name', new Span(new Position(6, 8), 15)),
+                new FormField('code', new Span(new Position(10, 8), 6)),
+                new FormField('city', new Span(new Position(8, 8), 20)),
+            ], validWith: [FunctionKey::Guide]),
+            InputValues::fields(['city' => 'Paris', 'name' => 'Rémi']),
+        )));
+
+        // Posted back in the order of the form's fields: the content the gateway sends
+        self::assertSame(
+            [
+                ['value' => 'Rémi', 'style' => self::place(new Position(row: 6, col: 8), length: 15)],
+                ['value' => '', 'style' => self::place(new Position(row: 10, col: 8), length: 6)],
+                ['value' => 'Paris', 'style' => self::place(new Position(row: 8, col: 8), length: 20)],
+            ],
+            self::fields($html),
+        );
+        self::assertSame(['15', '6', '20'], self::values($html, query: self::fieldInputs() . '/@maxlength'));
+        self::assertSame(['Rémi'], self::values($html, query: self::fieldInputs() . '[@autofocus]/@value'));
+        // Its keys, and Sommaire, which always validates a form
+        self::assertSame(['SOMMAIRE', 'GUIDE'], self::enabledKeys($html));
+    }
+
+    public function testFormIsShownAgainWhenLeavingIsBlocked(): void
+    {
+        $page = self::page(new GatewayResponse(new Vdt(), '{}', command: new FormCommand(
+            new InputForm([
+                new FormField('name', new Span(new Position(6, 8), 15)),
+                new FormField('city', new Span(new Position(8, 8), 20)),
+            ]),
+            InputValues::fields(['city' => 'Paris']),
+        )));
+        $form = ['key' => 'ENVOI', 'content' => ['Rémi', 'Lyon']] + self::hiddenValues($page);
+
+        $exchange = self::client()
+            ->exchange(HttpRequests::posting('Mozilla/5.0', ['web' => 'true'], $form), self::SERVICE_URL);
+        $html = (string) $exchange->respond(new GatewayResponse(new Vdt(), '{}', self::leaving()))->getBody();
+
+        self::assertSame(['Rémi', 'Lyon'], $exchange->request()->content);
+        // As the page showed it
+        self::assertSame(self::fields($page), self::fields($html));
+        self::assertSame(['SOMMAIRE', 'ENVOI'], self::enabledKeys($html));
     }
 
     public function testKeysTheInputDoesntAcceptAreDisabled(): void

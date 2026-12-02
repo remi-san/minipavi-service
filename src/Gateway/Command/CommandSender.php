@@ -29,6 +29,13 @@ interface CommandSender
     public function readInput(InputCommand $command): mixed;
 
     /**
+     * Reads a form, then calls this service with what was typed in each field
+     *
+     * @return T
+     */
+    public function readForm(FormCommand $command): mixed;
+
+    /**
      * Calls a service at once, without waiting for the user
      *
      * @return T

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MiniPaviService\Client\Html;
 
 use MiniPaviService\Gateway\Command\CommandSender;
+use MiniPaviService\Gateway\Command\FormCommand;
 use MiniPaviService\Gateway\Command\InputCommand;
 use MiniPaviService\Gateway\Command\ServiceCallCommand;
 use MiniPaviService\Gateway\Command\WaitForKeyCommand;
@@ -15,8 +16,8 @@ use MiniPaviService\Vdt\Vdt;
 
 /**
  * Renders a response as HtmlClient's next page (HtmlExchange), sending its command as what
- * the page shows. The response's screen is drawn over the one the page showed, with the field
- * of an input command; a call to another service is blocked, the page shown as it was, with
+ * the page shows. The response's screen is drawn over the one the page showed, with the
+ * fields of an input field or a form; a call to another service is blocked, the page shown as it was, with
  * FrameworkMessage::WebLeave on line 0. A call to this service isn't made at once, as the
  * gateway makes it: the page waits for a key.
  *
@@ -62,6 +63,14 @@ final readonly class HtmlCommandRenderer implements CommandSender
     public function readInput(InputCommand $command): string
     {
         return $this->shown(HtmlInput::ofField($command));
+    }
+
+    /**
+     * The response, with the form's fields
+     */
+    public function readForm(FormCommand $command): string
+    {
+        return $this->shown(HtmlInput::ofForm($command));
     }
 
     /**

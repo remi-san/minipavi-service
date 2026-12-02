@@ -6,9 +6,12 @@ namespace MiniPaviService\Tests\Client\Html;
 
 use MiniPaviService\Client\Html\HtmlField;
 use MiniPaviService\Client\Html\HtmlInput;
+use MiniPaviService\Gateway\Command\FormCommand;
 use MiniPaviService\Gateway\Command\InputCommand;
+use MiniPaviService\Minitel\FormField;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\InputField;
+use MiniPaviService\Minitel\InputForm;
 use MiniPaviService\Minitel\InputValues;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Span;
@@ -39,5 +42,24 @@ final class HtmlInputTest extends TestCase
         );
         self::assertTrue($input->isValidatedWith(FunctionKey::Guide));
         self::assertFalse($input->isValidatedWith(FunctionKey::Next));
+    }
+
+    public function testAFormIsAFieldPerFieldPrefilledByName(): void
+    {
+        $input = HtmlInput::ofForm(new FormCommand(
+            new InputForm([
+                new FormField('name', new Span(new Position(6, 8), 15)),
+                new FormField('city', new Span(new Position(8, 8), 20)),
+            ]),
+            InputValues::fields(['city' => 'Paris']),
+        ));
+
+        self::assertEquals(
+            new HtmlInput([
+                new HtmlField(new Span(new Position(6, 8), 15)),
+                new HtmlField(new Span(new Position(8, 8), 20), 'Paris'),
+            ], [FunctionKey::Send, FunctionKey::Summary]),
+            $input,
+        );
     }
 }

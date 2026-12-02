@@ -6,9 +6,11 @@ namespace MiniPaviService\Client\MiniPavi;
 
 use MiniPavi\MiniPaviCli;
 use MiniPaviService\Gateway\Command\CallMode;
+use MiniPaviService\Gateway\Command\FormCommand;
 use MiniPaviService\Gateway\Command\InputCommand;
 use MiniPaviService\Gateway\Command\ServiceCallCommand;
 use MiniPaviService\Gateway\GatewayRequest;
+use MiniPaviService\Minitel\FormField;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\Terminal;
 use MiniPaviService\Vdt\Vdt;
@@ -17,8 +19,8 @@ use MiniPaviService\Vdt\Vdt;
  * The MiniPavi gateway through the static MiniPaviCli, used unchanged: it reads the gateway's
  * request itself (MiniPaviCli::start(), from the body of the HTTP request), and writes the
  * response itself (MiniPaviCli::send()): what it writes is captured as the body of the HTTP
- * response, which the Kernel sends. It sends input fields as MiniPavi's commands (InputTxt,
- * InputMsg). It is the only class calling MiniPaviCli.
+ * response, which the Kernel sends. It sends input fields and forms as MiniPavi's commands
+ * (InputTxt, InputMsg, InputForm). It is the only class calling MiniPaviCli.
  */
 final readonly class MiniPaviCliGateway implements MiniPaviGateway
 {
@@ -65,6 +67,30 @@ final readonly class MiniPaviCliGateway implements MiniPaviGateway
     public function readInput(Vdt $vdt, string $next, string $context, InputCommand $command): string
     {
         return self::send($vdt, $next, $context, cmd: self::inputCmd($command));
+    }
+
+    /**
+     * What MiniPaviCli::send() writes for the response, with MiniPavi's command reading the
+     * form (InputForm): its fields' positions, lengths and prefill, in order
+     */
+    public function readForm(Vdt $vdt, string $next, string $context, FormCommand $command): string
+    {
+        $form = $command->form;
+
+        return self::send(
+            $vdt,
+            $next,
+            $context,
+            cmd: MiniPaviCli::createInputFormCmd(
+                array_map(static fn(FormField $field) => $field->span->start->col, $form->fields),
+                array_map(static fn(FormField $field) => $field->span->start->row, $form->fields),
+                array_map(static fn(FormField $field) => $field->span->length, $form->fields),
+                FunctionKey::masks(...$form->validWith),
+                $form->cursor,
+                $form->spaceChar,
+                $form->textsOf($command->prefill),
+            ),
+        );
     }
 
     /**
