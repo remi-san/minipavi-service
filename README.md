@@ -865,7 +865,10 @@ $parser = new PageXmlParser($messages, new ElementSets(new StandardElements(), n
 
 The command line reads the pages with the same elements when given a PHP file returning them
 (`--elements`, see [Command line](#command-line)). The service's container can require that
-file too, so that the set is written once:
+file too, so that the set is written once. The command line has no container: the file builds
+the set without it, so elements that need services get them some other way (e.g. the file
+builds the service's container and gets the set from it, rather than the container requiring
+the file):
 
 ```php
 // config/elements.php
