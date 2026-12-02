@@ -32,9 +32,9 @@ interfaces → `Html\` and `MiniPavi\`, which don't use each other).
 | `Page\` | static and template pages, their display elements, and the page XML parser; inside it, layered too: `Display\` (what is drawn) → `Building\` (what building one needs: the `ElementBuilder` of a display element, the `AttributeValues` it reads, the `Placement` it is told, the `PageXmlException` it throws) → `Template\` (a template's nodes) → `Parser\` (reading the XML files into them) |
 | `Message\` | the messages shown on screen: `Message`, `FrameworkMessage`, `Messages` and their XML parser |
 | `Xml\` | reading an XML file, its errors with their file and line: `XmlDocument` and its `XmlException` (see [XML files of a service](#xml-files-of-a-service)) |
-| `Minitel\` | the user's terminal: `Terminal`, the `Key` a request comes with (its `FunctionKey`s, or a `ConnectionCode`) and the `KeyHandler` it tells what happened, its settings (`Keyboard`, `LocalEcho`, `Scroll`), its `ScreenSize` and `Color`s, and the `InputField` where the user types |
+| `Minitel\` | the user's terminal: `Terminal`, the `Key` a request comes with (its `FunctionKey`s, or a `ConnectionCode`) and the `KeyHandler` it tells what happened, its settings (`Keyboard`, `LocalEcho`, `Scroll`), its `ScreenSize` and `Color`s, the `InputField` and the `InputForm` (of `FormField`s) where the user types, and the `InputValues` typed or prefilled |
 | `Vdt\` | Videotex: the content and its codes (`Vdt`, `Videotex`, `G2`), its clear screens (`ClearScreens`), and moving it (`Offset`); in `Playing\`, playing it on a simulated screen (`Parser` and its `Token`s in `Playing\Token\`, `Player`, `Pen`, `ScreenListener`); in `Writing\`, writing it again (`Writer`, `OffsetWriter`); in `Screen\`, the Minitel screen it draws (`Screen`, `Cell`) |
-| `Gateway\` | the requests and responses the service handles (`GatewayRequest`, `GatewayResponse`), and, in `Command\`, the commands a response sends (`Command`: the `WaitForKeyCommand` waiting for a key, the `InputCommand` reading a field, the `ServiceCallCommand` calling a service, with its `CallMode`) and the `CommandSender` a client sends them with |
+| `Gateway\` | the requests and responses the service handles (`GatewayRequest`, `GatewayResponse`), and, in `Command\`, the commands a response sends (`Command`: the `WaitForKeyCommand` waiting for a key, the `ReadingCommand`s reading what the user types, `InputCommand` for a field and `FormCommand` for a form, the `ServiceCallCommand` calling a service, with its `CallMode`) and the `CommandSender` a client sends them with |
 | `Client\` | the clients, translating between HTTP and the service's values (`Client`, `ClientExchange`): in `MiniPavi\`, `MiniPaviClient` for the MiniPavi gateway (through `MiniPaviCliGateway`); in `Html\`, `HtmlClient` for a browser (`?web=true`, with its page, `HtmlForm`, and the screen drawn in HTML, `HtmlRenderer`) |
 | `Http\` | the entry point for the web server, on PSR-7 / PSR-15: `Kernel` (built by `KernelBuilder`, which gives `ServiceTester` the `WiredService` it runs), `ResponseEmitter`, `ServiceRunner`; in `Dispatch\`, who handles the request (`Dispatcher`, `ConditionalRequestHandler`, `RequestMatcher`s); in `Url\`, the request's URLs (`RequestUrl`, `UrlAttribute`, `WithUrls`); in `Emulator\`, the emulator browsers are sent to (`EmulatorConfig`, `EmulatorRedirect`) |
 | `Testing\` | `ServiceTester`, functional tests of a service (needs PHPUnit) |
@@ -202,20 +202,24 @@ KernelBuilder::for($router, $messages)
     captured as the body of the HTTP response. It is the only class calling `MiniPaviCli`. A
     test can give the client a gateway of its own, which implements `read()` and a method
     sending the response for each command: `waitForKey()`, `readInput()` (with the
-    `InputCommand`) and `callService()` (with the `ServiceCallCommand`);
+    `InputCommand`), `readForm()` (with the `FormCommand`, sent as MiniPavi's `InputForm`)
+    and `callService()` (with the `ServiceCallCommand`);
   - **`HtmlClient`** (in `Client\Html\`), for a browser: it shows the service's screen as an HTML page
     (`HtmlRenderer`), and lets the user navigate it as on a Minitel. The first request is a
     connection, at the default route, as the gateway's. The page is a form posting back to its URL,
     which `HtmlForm` renders and reads back (`PostedForm`), `HtmlClient` turning it into
     a `GatewayRequest`, and a response into the page:
-    - the response's **input field** (the `InputField` of its `InputCommand`: a text field, or a message of several lines) over the screen, at its position
-      and size, one input per line;
+    - the response's **input** over the screen (an `HtmlInput`, which `HtmlCommandRenderer`
+      makes of its command): the `InputField` of an `InputCommand` (a text field, or a
+      message of several lines), one input per line, or the fields of a `FormCommand`'s
+      form, one input per field in their order, each at its position and size;
     - the 8 **function keys** under the screen, in the Minitel's 2 × 4 layout, those the
-      input doesn't accept (`validwith`) disabled; Enter in a field presses Envoi;
-    - hidden, the context of the response, its input command (as JSON,
-      `InputCommandJson`), and the **screen so far**: a response drawing part of the
+      input doesn't accept (`validwith`, and Sommaire for a form) disabled; Enter in a field
+      presses Envoi;
+    - hidden, the context of the response, its input (as JSON, `HtmlInputJson`), and the
+      **screen so far**: a response drawing part of the
       screen (e.g. "Dernière page" on line 0) is drawn over it, as on a Minitel (kept from its
-      last clear screen). The page's screen and command come back
+      last clear screen). The page's screen and input come back
       with the key as the client's state (`HtmlPageState`).
 
     A key that would **leave the service** (a response calling another service, a
@@ -275,7 +279,8 @@ KernelBuilder::for($router, $messages)
   gateway sends, `fctn()` gives its name back), `content` (the text typed), `context` (given back from the previous response) and
   `terminal`. **`GatewayResponse`** is what is sent back: `vdt`, `context` and `command`, what
   the gateway does next (a `Gateway\Command\Command`: a `WaitForKeyCommand`, the default, waiting for
-  a key, then calling this service; an `InputCommand` reading a field; a `ServiceCallCommand`
+  a key, then calling this service; an `InputCommand` reading a field; a `FormCommand` reading a
+  form; a `ServiceCallCommand`
   calling a service at once, with its URL and `CallMode`). Each client sends a command its own
   way, with its `Gateway\Command\CommandSender`, whose method for it the command calls
   (`Command::sendWith()`). The commands are the framework's: a service sends them, but can't
@@ -309,8 +314,9 @@ KernelBuilder::for($router, $messages)
     `CNX`, `FIN`…), null when there is none: after a `ChangePage`, at the default route
     started again because the context's route is unknown, and for what the gateway sends that
     isn't a known key (e.g. `DIRECT`, after a `CallMode::Direct` call);
-  - `$content`: the text typed, one string per line of the input field, and
-    `contentAsString()`;
+  - `$content`: the text typed, one string per line of the input field or per field of the
+    form, in their order, and `contentAsString()`; the page reads it by field name
+    (`$page->inputValues($request->content)->get('name')`, see below);
   - `$terminal`: where the user connects from (`$remoteAddr`), and how: `isAdapter()` (an
     ESP32 or Minimit adapter, whose function keys need Shift) and `isTelnetOrPhone()`.
 
@@ -319,7 +325,7 @@ KernelBuilder::for($router, $messages)
   | Response | Effect | State kept by default |
   |---|---|---|
   | `new DisplayPage($vdt)` | sends Videotex content to the gateway; the next key comes back to this controller | `ControllerState::ReadInput` |
-  | `RunCommand::readInput($vdt, $command)` | sends content and the command reading the page's input field (`Page::inputCommand()`, an `InputCommand`: the page's `Minitel\InputField`, where it is, its size and the keys validating it, and its prefill) to the gateway | `ControllerState::ReadInput` |
+  | `RunCommand::readInput($vdt, $command)` | sends content and the command reading the page's input (`Page::inputCommand()`, a `ReadingCommand`: an `InputCommand` for the page's `Minitel\InputField`, where it is, its size and the keys validating it, or a `FormCommand` for its `Minitel\InputForm`; and its prefill) to the gateway | `ControllerState::ReadInput` |
   | `new ChangePage($route, $parameters)` | switches to another controller, which runs at once: at its initial state (`Controller::initialState()`), with `$parameters` (a `Parameters` object, or none), without the user's input; this controller is reset | none: this controller is reset (its initial state, the defaults of its parameters) |
   | `RunCommand::connectTo($url, $vdt)` | sends the user to another service, as a new connection (a `ServiceCallCommand` with `CallMode::Connect`) | none (`null`): its initial state |
 
@@ -400,6 +406,26 @@ KernelBuilder::for($router, $messages)
 
   A state it doesn't know (e.g. kept by an older version of the service) starts it again.
   A controller with states of its own implements `Controller` with its own `State` enum.
+
+- **What the user types** is read through the page, as `Minitel\InputValues`:
+  `$page->inputValues($request->content)` names the texts sent back by the page's input:
+  for a `<form>`, by field name (`get('name')`, which throws an `InvalidValueException` for
+  a name the form doesn't have); for an `<input>`, its lines (`texts()`, as for every
+  input). The same values prefill the input: `$page->inputCommand($prefill)`, with
+  `InputValues::fields(['name' => 'Rémi'])` for a form (a field left out is empty),
+  `InputValues::lines('…')` for a field, or the values read, to show a form again with what
+  was typed:
+
+  ```php
+  protected function onReadInput(Request $request): Response
+  {
+      $values = $this->page->inputValues($request->content);
+      if ($values->get('name') === '') {
+          return RunCommand::readInput(Vdt::line0('Nom ?'), $this->page->inputCommand($values));
+      }
+      // ... $values->get('name'), $values->get('city')
+  }
+  ```
 
 - **`PaginatedController`** shows the items of a `PaginatedList` one page at a time: Suite
   and Retour change page, with "Première page" / "Dernière page" on line 0 at the ends
@@ -651,7 +677,8 @@ $tester->connect()->assertRoute('home')->assertScreenContains('BIENVENUE')
 ```
 
 - `connect()` starts a new session (an empty screen, no context), `type(...$lines)` gives
-  the text of the input field for the next key (one string per line), `press(FunctionKey)`
+  the text of the input for the next key (one string per line of a field, or per field of a
+  form, in their order), `press(FunctionKey)`
   sends a key, and `disconnect()` checks a disconnection gets no response.
 - `assertScreenContains()`, `assertScreenNotContains()`, `assertLineContains($row, ...)` and
   `assertLine0()` check the screen as text, accented characters included, as a Minitel
@@ -772,10 +799,20 @@ elements are drawn in order:
 | `<key row col color bg>Envoi</key>` | function key badge, in reverse video (`bg`: around it): a space at `col`, the label in reverse video with a space on each side, and a space ending it, so the label's length + 4 cells (`col="32"` for `Envoi` to end the row). What would go past the last column, the space after the label or the one ending the badge, is left out rather than written on the next row |
 | `<endkey row color/>` | "Connexion/fin" hint, centered, with "[Maj] +" for ESP32/Minimit adapters (messages `endkey`, `endkey.shift`) |
 | `<input row col length lines validwith/>` | input field read by `Page::inputCommand()` (default: row 13, 2 lines, to the end of the row) |
+| `<form validwith>` with `<input name row col length/>` in it | form read by `Page::inputCommand()`, instead of an `<input>`: a one-line field per `<input>` (default: row 1, column 1, to the end of the row), read by its `name` (`Page::inputValues()`); see below |
 
 - `validwith`: keys validating the input, separated by spaces (default `envoi`): envoi, sommaire,
   annulation, retour, repetition, guide, correction, suite (`FunctionKey::xmlName()`). A one-line field is a text input
   where every key validates; with several lines, Suite and Retour move between them.
+- `<form>`: at the top level of the page, one per page (and not with an `<input>`), without
+  placeholders. Its fields are its `<input>`s (1 to 30, nothing else), each with a `name`
+  unique in the form, on rows 1 to 24, not sharing a cell, without `lines` or `validwith`.
+  The gateway draws them over the page, as dots of their length, with their prefill; the
+  cursor starts in the first. Suite and Retour move to the next field and back, Correction
+  and Annulation edit the field, so they can't validate the form: its `validwith` keys can
+  only be envoi (the default), repetition, guide and sommaire. Sommaire always validates a
+  form, as the gateway doesn't let it be turned off (`InputForm` adds it). What is typed comes
+  back one text per field, in their order.
 - Colors: black, red, green, yellow, blue, magenta, cyan, white.
 - Without them, `row` and `col` are 1 (`row` is 0 in a `<foreach>`: the item's first row);
   `color` is white for `<text>` and `<line>`, green for `<key>` and `<endkey>`; a `<text>` is
@@ -900,7 +937,7 @@ parser gives it the file and line, as for the framework's elements. Any other ex
 bug of the builder, and goes through as it is, as does an exception of a variable's own code
 (its `__get()`, `__toString()`...) read by a template or a message.
 
-A tag of the format's instructions (`foreach`, `if`, `input`, `message`) can't be taken by an
+A tag of the format's instructions (`foreach`, `if`, `input`, `form`, `message`) can't be taken by an
 element, nor one tag by two elements (e.g. a service's `<text>` with the framework's): building
 the `PageXmlParser` then throws a `LogicException`, at boot. For this check, `builders()` is
 also called once with a placeholder folder: building the builders must not read the files. The
@@ -923,7 +960,7 @@ relative to the page, e.g. from a service's `config/pages/`:
 `xmllint --noout --schema vendor/remi-san/minipavi-service/schema/page.xsd config/pages/*.xml`
 checks pages from the command line. The parser remains the reference: the schema can't
 express some of its rules, listed at the top of `page.xsd` (e.g. `<foreach>` or a
-placeholder in a static page, or a second `<input>`), and refuses unknown attributes, which
+placeholder in a static page, or a second `<input>` or `<form>`), and refuses unknown attributes, which
 the parser ignores. `tests/Page/Parser/PageXsdTest.php` keeps the two in agreement: when the
 format changes, change `page.xsd` with the parser.
 
@@ -1220,9 +1257,10 @@ A new display element of the framework is a `Page\Building\ElementBuilder` (see
 value is its tag, and its builder in `StandardElement::builder()` (whose `tag()` returns that
 value); then the XML Schema (`schema/page.xsd`) and the [Page XML format](#page-xml-format)
 above.
-The other tags (`<input>`, `<foreach>`, `<if>`, `<message>`) each have their
+The other tags (`<input>`, `<form>`, `<foreach>`, `<if>`, `<message>`) each have their
 `Page\Parser\Tag\TagParser`, by tag in `NodesParser::standard()`, which reads the children
-of an element with them, and gives the nodes and the page's `<input>` (`ParsedNodes`).
+of an element with them, and gives the nodes and the command reading the page's `<input>`
+or `<form>` (`ParsedNodes`).
 
 GitHub Actions runs the three checks on PHP 8.2, 8.3, 8.4 and 8.5 for every change to the
 framework, and the coverage (with its minimum) and the mutation testing (its MSI in the job's
