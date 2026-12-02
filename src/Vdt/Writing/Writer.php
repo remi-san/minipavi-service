@@ -143,7 +143,7 @@ final class Writer
     }
 
     /**
-     * The content written so far, with the repetitions still pending
+     * The content written so far, including the repetitions that were still pending
      */
     public function vdt(): string
     {
