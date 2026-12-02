@@ -58,10 +58,10 @@ reviews that PR, and a **tester**, who checks in the MiniPavi emulator what a Mi
 with it. The developer and the reviewer are strong in architecture, OOP and testing; all three
 follow this file. The main session doesn't write the code: it starts the agents, carries
 messages between them, and keeps the user informed. It does write the Claude files
-(`CLAUDE.md`, `.claude/`) itself. The order of the issues is the pinned roadmap, #80.
+(`CLAUDE.md`, `.claude/`) itself.
 
-1. **Start on the user's word.** When the user says to start an issue (or the next one on
-   the roadmap), start a new developer: the `Agent` tool with `subagent_type: "developer"`
+1. **Start on the user's word.** When the user says to start an issue, start a new
+   developer: the `Agent` tool with `subagent_type: "developer"`
    and `isolation: "worktree"`, giving it the issue number and any decision the user has
    already made. One issue at a time. Say then whether the issue changes what a Minitel
    shows (the bytes written, a page's layout, the Videotex engine), and so needs the tester.
