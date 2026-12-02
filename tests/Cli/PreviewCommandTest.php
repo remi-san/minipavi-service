@@ -19,6 +19,9 @@ use Symfony\Component\Console\Tester\CommandTester;
 
 final class PreviewCommandTest extends TestCase
 {
+    /** The files returning elements: PHP files, required from the disk */
+    private const ELEMENTS = __DIR__ . '/../fixtures/elements';
+
     private CommandTester $tester;
 
     public function testPrintsTheScreenOfAPage(): void
@@ -125,6 +128,38 @@ final class PreviewCommandTest extends TestCase
         self::assertSame('', $this->tester->getDisplay());
     }
 
+    public function testDrawsThePageWithTheElementsOfTheService(): void
+    {
+        $page = ['page.xml' => '<page type="static"><stars count="3" row="2"/><text row="1">Stars</text></page>'];
+
+        self::assertSame(Command::FAILURE, $this->preview($page, ['page.xml']));
+        self::assertStringStartsWith('page.xml line 1: ', $this->tester->getErrorOutput());
+
+        self::assertSame(Command::SUCCESS, $this->preview($page, [
+            '--elements',
+            self::ELEMENTS . '/stars.php',
+            'page.xml',
+        ]));
+        $rows = explode("\n", $this->tester->getDisplay());
+        self::assertSame([
+            ' 1|Stars                                   |',
+            ' 2|***                                     |',
+        ], [$rows[1], $rows[2]]);
+    }
+
+    public function testFailsOnElementsItCannotUse(): void
+    {
+        $file = self::ELEMENTS . '/not-elements.php';
+
+        self::assertSame(Command::FAILURE, $this->preview(['page.xml' => '<page type="static"/>'], [
+            '--elements',
+            $file,
+            'page.xml',
+        ]));
+        self::assertSame("{$file}: returns string, not a PageElements\n", $this->tester->getErrorOutput());
+        self::assertSame('', $this->tester->getDisplay());
+    }
+
     public function testNeedsAPage(): void
     {
         $this->expectException(RuntimeException::class);
@@ -134,14 +169,14 @@ final class PreviewCommandTest extends TestCase
 
     /**
      * @param array<string, string> $files the files the command reads, by path
-     * @param list<string> $arguments the command line: [--messages file] page [data]
+     * @param list<string> $arguments the command line: [--messages file] [--elements file] page [data]
      */
     private function preview(array $files, array $arguments): int
     {
         $this->tester = new CommandTester(new PreviewCommand(new MemoryFiles($files)));
         $input = [];
-        if (($arguments[0] ?? '') === '--messages') {
-            $input['--messages'] = $arguments[1] ?? '';
+        while (\in_array($arguments[0] ?? '', ['--messages', '--elements'], strict: true)) {
+            $input[$arguments[0]] = $arguments[1] ?? '';
             $arguments = \array_slice($arguments, offset: 2);
         }
         foreach (['page', 'data'] as $i => $name) {

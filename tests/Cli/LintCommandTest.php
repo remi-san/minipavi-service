@@ -20,6 +20,9 @@ use Symfony\Component\Console\Tester\CommandTester;
  */
 final class LintCommandTest extends TestCase
 {
+    /** The files returning elements: PHP files, required from the disk */
+    private const ELEMENTS = __DIR__ . '/../fixtures/elements';
+
     private CommandTester $tester;
 
     public function testChecksThePagesOfAFolderAndItsSubfolders(): void
@@ -204,6 +207,88 @@ final class LintCommandTest extends TestCase
         }
     }
 
+    public function testReadsThePagesWithTheElementsOfTheService(): void
+    {
+        $files = [
+            'pages/stars.xml' => '<page type="static"><stars count="3"/><text>Stars</text></page>',
+            'pages/image.xml' => '<page type="static"><image>logo.vdt</image></page>',
+            'pages/logo.vdt' => "\x0C",
+        ];
+
+        self::assertSame(Command::FAILURE, $this->lint($files, ['pages/stars.xml']));
+        self::assertStringStartsWith('stars.xml line 1: ', $this->tester->getErrorOutput());
+
+        // All the elements of the file: the framework's but <image>, and <stars>
+        self::assertSame(Command::FAILURE, $this->lint($files, ['--elements', self::ELEMENTS . '/stars.php', 'pages']));
+        self::assertSame("2 pages checked, 1 error\n", $this->tester->getDisplay());
+        self::assertStringStartsWith('image.xml line 1: ', $this->tester->getErrorOutput());
+        self::assertStringContainsString('<image>', $this->tester->getErrorOutput());
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function wrongElements(): iterable
+    {
+        $folder = self::ELEMENTS;
+        yield 'file not found' => ["{$folder}/nope.php", "{$folder}/nope.php: file not found\n"];
+        yield 'a folder' => [$folder, "{$folder}: file not found\n"];
+        yield 'not elements' => [
+            "{$folder}/not-elements.php",
+            "{$folder}/not-elements.php: returns string, not a PageElements\n",
+        ];
+        yield 'no return' => ["{$folder}/no-return.php", "{$folder}/no-return.php: returns int, not a PageElements\n"];
+    }
+
+    #[DataProvider('wrongElements')]
+    public function testFailsOnElementsItCannotUse(string $file, string $error): void
+    {
+        self::assertSame(Command::FAILURE, $this->lint(['pages/home.xml' => '<page type="static"/>'], [
+            '--elements',
+            $file,
+            'pages',
+        ]));
+        self::assertSame('', $this->tester->getDisplay());
+        self::assertSame($error, $this->tester->getErrorOutput());
+    }
+
+    public function testFailsOnAnElementsFileItCannotRead(): void
+    {
+        $file = (string) tempnam(sys_get_temp_dir(), prefix: 'elements');
+        file_put_contents($file, data: '<?php return new MiniPaviService\Page\Parser\StandardElements();');
+        chmod($file, permissions: 0o000);
+        try {
+            if (is_readable($file)) {
+                self::markTestSkipped('Run as a user who reads any file (root)');
+            }
+            self::assertSame(Command::FAILURE, $this->lint(['pages/home.xml' => '<page type="static"/>'], [
+                '--elements',
+                $file,
+                'pages',
+            ]));
+            self::assertSame("{$file}: file not found\n", $this->tester->getErrorOutput());
+        } finally {
+            unlink($file);
+        }
+    }
+
+    public function testFailsOnElementsOfATagTakenTwice(): void
+    {
+        $file = self::ELEMENTS . '/clashing.php';
+
+        self::assertSame(Command::FAILURE, $this->lint(['pages/home.xml' => '<page type="static"/>'], [
+            '--elements',
+            $file,
+            'pages',
+        ]));
+        self::assertSame('', $this->tester->getDisplay());
+        // The second element is an anonymous class, whose name ends with where it is declared
+        self::assertStringStartsWith(
+            "{$file}: Two elements <text>: MiniPaviService\\Page\\Parser\\Element\\TextBuilder and ",
+            $this->tester->getErrorOutput(),
+        );
+    }
+
     public function testFailsOnAMessagesFileItCannotRead(): void
     {
         self::assertSame(Command::FAILURE, $this->lint([], ['--messages', 'nope.xml', 'pages']));
@@ -228,8 +313,8 @@ final class LintCommandTest extends TestCase
         $input = [];
         $paths = [];
         for ($i = 0; $i < \count($arguments); $i++) {
-            if ($arguments[$i] === '--messages') {
-                $input['--messages'] = $arguments[++$i] ?? '';
+            if (\in_array($arguments[$i], ['--messages', '--elements'], strict: true)) {
+                $input[$arguments[$i]] = $arguments[++$i] ?? '';
                 continue;
             }
             $paths[] = $arguments[$i];
