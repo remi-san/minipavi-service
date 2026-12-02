@@ -23,7 +23,7 @@ final readonly class TextColor implements Attribute
 
     public function code(): string
     {
-        return Videotex::ESC . \chr(self::FIRST + $this->color->index());
+        return Videotex::escape(\chr(self::FIRST + $this->color->index()));
     }
 
     public function appliesOn(int $row): bool
