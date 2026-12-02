@@ -351,6 +351,22 @@ final class OffsetZonesTest extends TestCase
             0,
             [9 => [' :red', 'B:red'], 10 => [' :black', 'B:black']],
         ];
+        // A wide A in columns 2 and 3, then Z over its left half only: Z gives its place up,
+        // and A's right half, which still shows, is written as it is
+        yield 'a character over the left half of a double-width one' => [
+            "\x1F\x4A\x41\x1B\x51 \x1B\x4EAC\x1F\x4A\x42\x1B\x4CZ",
+            -1,
+            0,
+            [10 => [' :red', 'A:red', 'C:red', 'C:red']],
+        ];
+        // A tall A in column 2, then Z over its bottom half only: Z gives its place up, and
+        // A's top half, on row 9, which still shows, is written as it is
+        yield 'a character over the bottom half of a double-height one' => [
+            "\x1F\x4A\x41\x1B\x51 \x1B\x4DAC\x1F\x4A\x42\x1B\x4CZ",
+            -1,
+            0,
+            [9 => ['A:black', 'C:black'], 10 => [' :red', 'C:red']],
+        ];
         yield 'a double-size character' => [
             "\x1F\x4A\x41\x1B\x51\x1B\x4F AB",
             -2,

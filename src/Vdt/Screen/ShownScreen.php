@@ -67,7 +67,7 @@ final class ShownScreen
      * whose zone isn't the one the columns from first leave alone, drawn on row, or on
      * the row below when it is the top half of a tall one; the row and column it is drawn at
      * (the column before first for a double-width one whose right half only is from first),
-     * and whether it is a space. Null if none is, nor is any needed
+     * whether it is a space, and its size. Null if none is, nor is any needed
      */
     public function restart(int $row, int $first, int $last): ?ZoneRestart
     {
@@ -88,7 +88,7 @@ final class ShownScreen
                     && !$zone->showsBackgroundAndMaskAs($alone)
                 )
             ) {
-                return new ZoneRestart($text->position, $text->isSpace(), $zone);
+                return new ZoneRestart($text, $zone);
             }
         }
 
@@ -132,7 +132,9 @@ final class ShownScreen
      */
     private function cover(Position $position, string $bytes, Attributes $attributes): void
     {
-        $text = $attributes->isMosaic() ? null : new ShownText($position, space: $bytes === ' ');
+        $text = $attributes->isMosaic()
+            ? null
+            : new ShownText($position, $bytes === ' ', $attributes->width(), $attributes->height());
         $cells = Zones::cells($position->row, $position->col, $attributes->width(), $attributes->height());
         foreach ($cells as [$cellRow, $cellCol]) {
             $this->text[$cellRow][$cellCol] = $text;

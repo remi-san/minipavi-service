@@ -315,7 +315,7 @@ final class OffsetWriter implements ScreenListener
             return null;
         }
         $restart = $this->shown->restart($restarted, 1 - $this->x, ScreenSize::ROWS - $this->y);
-        if ($restart === null || !$restart->isAt($position, $moved->bytes)) {
+        if ($restart === null || !$restart->isAt($position, $moved->bytes, $attributes)) {
             return null;
         }
 
