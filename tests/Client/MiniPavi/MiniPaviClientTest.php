@@ -75,7 +75,7 @@ final class MiniPaviClientTest extends TestCase
             ->unreadable('http://services/Other/index.php')
             ->respond(new GatewayResponse($vdt, '{}'));
 
-        self::assertSame([[$vdt, 'http://services/Other/index.php', '{}', null, null]], $gateway->sent);
+        self::assertSame([['waitForKey', $vdt, 'http://services/Other/index.php', '{}']], $gateway->sent);
     }
 
     public function testRespondsWithWhatTheGatewayIsSent(): void
@@ -88,7 +88,7 @@ final class MiniPaviClientTest extends TestCase
         self::assertSame(200, $httpResponse->getStatusCode());
         self::assertSame('response 1', (string) $httpResponse->getBody());
         // Waits for a key, then calls this service
-        self::assertSame([[$vdt, self::SERVICE_URL, '{"route":"home"}', null, null]], $gateway->sent);
+        self::assertSame([['waitForKey', $vdt, self::SERVICE_URL, '{"route":"home"}']], $gateway->sent);
     }
 
     public function testSendsTheFieldToRead(): void
@@ -99,7 +99,7 @@ final class MiniPaviClientTest extends TestCase
 
         $this->exchange($gateway)->respond(new GatewayResponse($vdt, '{}', command: $input));
 
-        self::assertSame([[$vdt, self::SERVICE_URL, '{}', $input, null]], $gateway->sent);
+        self::assertSame([['readInput', $vdt, self::SERVICE_URL, '{}', $input]], $gateway->sent);
     }
 
     public function testSendsTheUserToAnotherService(): void
@@ -107,11 +107,11 @@ final class MiniPaviClientTest extends TestCase
         $gateway = new MemoryMiniPaviGateway(new GatewayRequest(FunctionKey::Send));
         $vdt = new Vdt('');
 
-        $this->exchange($gateway)->respond(
-            new GatewayResponse($vdt, '{}', new ServiceCallCommand('https://example.org/service', CallMode::Connect)),
-        );
+        $call = new ServiceCallCommand('https://example.org/service', CallMode::Connect);
 
-        self::assertSame([[$vdt, 'https://example.org/service', '{}', null, CallMode::Connect]], $gateway->sent);
+        $this->exchange($gateway)->respond(new GatewayResponse($vdt, '{}', $call));
+
+        self::assertSame([['callService', $vdt, '{}', $call]], $gateway->sent);
     }
 
     private function exchange(MemoryMiniPaviGateway $gateway): ClientExchange

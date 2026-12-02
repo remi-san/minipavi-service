@@ -7,6 +7,7 @@ namespace MiniPaviService\Tests\Client\MiniPavi;
 use MiniPaviService\Client\MiniPavi\MiniPaviCliGateway;
 use MiniPaviService\Gateway\Command\CallMode;
 use MiniPaviService\Gateway\Command\InputCommand;
+use MiniPaviService\Gateway\Command\ServiceCallCommand;
 use MiniPaviService\Gateway\GatewayRequest;
 use MiniPaviService\Minitel\ConnectionCode;
 use MiniPaviService\Minitel\FunctionKey;
@@ -112,7 +113,11 @@ final class MiniPaviCliGatewayTest extends TestCase
 
     public function testSendsTheResponse(): void
     {
-        $response = $this->sent(new Vdt('Hello'), next: 'http://services/Svc/index.php', context: '{"route":"home"}');
+        $response = $this->sent(static fn(MiniPaviCliGateway $gateway) => $gateway->waitForKey(
+            new Vdt('Hello'),
+            'http://services/Svc/index.php',
+            '{"route":"home"}',
+        ));
 
         self::assertSame(base64_encode('Hello'), $response['content']);
         self::assertSame('{"route":"home"}', $response['context']);
@@ -124,15 +129,15 @@ final class MiniPaviCliGatewayTest extends TestCase
 
     public function testSendsATextFieldAsInputTxt(): void
     {
-        $response = $this->sent(
+        $response = $this->sent(static fn(MiniPaviCliGateway $gateway) => $gateway->readInput(
             new Vdt('Code ?'),
-            next: 'http://services/Svc/index.php',
-            context: '{}',
-            input: new InputCommand(
+            'http://services/Svc/index.php',
+            '{}',
+            new InputCommand(
                 new InputField(new Span(new Position(20, 5), 10), validWith: [FunctionKey::Send, FunctionKey::Next]),
                 ['abc'],
             ),
-        );
+        ));
 
         self::assertSame(
             [
@@ -154,11 +159,11 @@ final class MiniPaviCliGatewayTest extends TestCase
 
     public function testSendsAMessageFieldAsInputMsg(): void
     {
-        $response = $this->sent(
+        $response = $this->sent(static fn(MiniPaviCliGateway $gateway) => $gateway->readInput(
             new Vdt('Message ?'),
-            next: 'http://services/Svc/index.php',
-            context: '{}',
-            input: new InputCommand(
+            'http://services/Svc/index.php',
+            '{}',
+            new InputCommand(
                 new InputField(
                     new Span(new Position(13, 1), 40),
                     lines: 2,
@@ -167,7 +172,7 @@ final class MiniPaviCliGatewayTest extends TestCase
                 ),
                 ['l1', 'l2'],
             ),
-        );
+        ));
 
         self::assertSame(
             [
@@ -189,18 +194,16 @@ final class MiniPaviCliGatewayTest extends TestCase
 
     public function testCallsTheNextUrlAtOnce(): void
     {
-        $connect = $this->sent(
+        $connect = $this->sent(static fn(MiniPaviCliGateway $gateway) => $gateway->callService(
             new Vdt(''),
-            next: 'https://example.org/service',
-            context: '{}',
-            directCall: CallMode::Connect,
-        );
-        $direct = $this->sent(
+            '{}',
+            new ServiceCallCommand('https://example.org/service', CallMode::Connect),
+        ));
+        $direct = $this->sent(static fn(MiniPaviCliGateway $gateway) => $gateway->callService(
             new Vdt(''),
-            next: 'https://example.org/service',
-            context: '{}',
-            directCall: CallMode::Direct,
-        );
+            '{}',
+            new ServiceCallCommand('https://example.org/service', CallMode::Direct),
+        ));
 
         self::assertSame(['https://example.org/service', 'yes-cnx'], [$connect['next'], $connect['directcall']]);
         self::assertSame(['yes', 'on'], [$direct['directcall'], $direct['echo']]);
@@ -244,18 +247,15 @@ final class MiniPaviCliGatewayTest extends TestCase
     /**
      * The response MiniPavi is sent, decoded
      *
+     * @param \Closure(MiniPaviCliGateway): string $send sends a response through the gateway
+     *
      * @return array<mixed>
      */
-    private function sent(
-        Vdt $vdt,
-        string $next,
-        string $context,
-        ?InputCommand $input = null,
-        ?CallMode $directCall = null,
-    ): array {
+    private function sent(\Closure $send): array
+    {
         ob_start();
         try {
-            $body = (new MiniPaviCliGateway())->send($vdt, $next, $context, $input, $directCall);
+            $body = $send(new MiniPaviCliGateway());
         } finally {
             $output = (string) ob_get_clean();
         }
