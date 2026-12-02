@@ -351,6 +351,22 @@ final class OffsetZonesTest extends TestCase
             0,
             [9 => [' :red', 'B:red'], 10 => [' :black', 'B:black']],
         ];
+        // Top row red, bottom row green, a tall A in column 2: each half a delimiter of its
+        // row's zone
+        yield 'a double-height character in another zone on each row' => [
+            "\x1F\x49\x41\x1B\x51 \x1F\x4A\x41\x1B\x52 \x1B\x4DAB",
+            -1,
+            0,
+            [9 => [' :red', 'B:red'], 10 => [' :green', 'B:green']],
+        ];
+        // Top row red, bottom row only underlined: a delimiter in the top half, a space in the
+        // bottom one, not underlined, as nothing is left of column 1 for the underline's
+        yield 'a double-height character, its bottom row only underlined' => [
+            "\x1F\x49\x41\x1B\x51 \x1F\x4A\x41\x1B\x5A \x1B\x4DAB",
+            -1,
+            0,
+            [9 => [' :red', 'B:red'], 10 => [' :black', 'B:black']],
+        ];
         // A wide A in columns 2 and 3, then Z over its left half only: Z gives its place up,
         // and A's right half, which still shows, is written as it is
         yield 'a character over the left half of a double-width one' => [
