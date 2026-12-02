@@ -84,17 +84,26 @@ final class ComposedElementsTest extends TestCase
         );
     }
 
+    /** An element of each tag of the framework, drawn without error */
+    private const ELEMENTS = [
+        'background' => '<background>images/logo.vdt</background>',
+        'image' => '<image row="2">images/logo.vdt</image>',
+        'text' => '<text row="2">Hello</text>',
+        'line' => '<line row="2" length="3"/>',
+        'key' => '<key row="2">Envoi</key>',
+        'endkey' => '<endkey/>',
+    ];
+
     /**
+     * Each framework element, with an element of its tag: a new one fails until it has its own
+     *
      * @return iterable<string, array{StandardElement, string}>
      */
     public static function frameworkElements(): iterable
     {
-        yield 'background' => [StandardElement::Background, '<background>images/logo.vdt</background>'];
-        yield 'image' => [StandardElement::Image, '<image row="2">images/logo.vdt</image>'];
-        yield 'text' => [StandardElement::Text, '<text row="2">Hello</text>'];
-        yield 'line' => [StandardElement::Line, '<line row="2" length="3"/>'];
-        yield 'key' => [StandardElement::Key, '<key row="2">Envoi</key>'];
-        yield 'endkey' => [StandardElement::EndKey, '<endkey/>'];
+        foreach (StandardElement::cases() as $element) {
+            yield $element->value => [$element, self::ELEMENTS[$element->value]];
+        }
     }
 
     /**

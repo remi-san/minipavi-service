@@ -5,23 +5,16 @@ declare(strict_types=1);
 namespace MiniPaviService\Page\Parser;
 
 use MiniPaviService\Message\Messages;
-use MiniPaviService\Page\Building\ElementBuilder;
-use MiniPaviService\Page\Parser\Element\BackgroundBuilder;
-use MiniPaviService\Page\Parser\Element\EndKeyBuilder;
-use MiniPaviService\Page\Parser\Element\ImageBuilder;
-use MiniPaviService\Page\Parser\Element\KeyBuilder;
-use MiniPaviService\Page\Parser\Element\LineBuilder;
-use MiniPaviService\Page\Parser\Element\TextBuilder;
 
 /**
- * The framework's display elements (StandardElement): <background>, <image>, <text>, <line>,
- * <key>, <endkey>, or those of them a service keeps (without()). Immutable: not readonly only
- * because without() sets the elements left out on a clone, its constructor building all of
- * them (e.g. PageXmlParser's default).
+ * The framework's display elements, those of StandardElement: <background>, <image>, <text>,
+ * <line>, <key>, <endkey>, or those of them a service keeps (without()). Immutable: not
+ * readonly only because without() sets the elements left out on a clone, its constructor
+ * building all of them (e.g. PageXmlParser's default).
  */
 final class StandardElements implements PageElements
 {
-    /** @var list<string> the tags of the elements left out */
+    /** @var list<StandardElement> the elements left out */
     private array $removed = [];
 
     /**
@@ -32,7 +25,7 @@ final class StandardElements implements PageElements
     {
         $without = clone $this;
         foreach ($elements as $element) {
-            $without->removed[] = $element->value;
+            $without->removed[] = $element;
         }
 
         return $without;
@@ -40,16 +33,14 @@ final class StandardElements implements PageElements
 
     public function builders(PageFiles $files, Messages $messages): array
     {
-        return array_filter(
-            [
-                new BackgroundBuilder($files),
-                new ImageBuilder($files),
-                new TextBuilder(),
-                new LineBuilder(),
-                new KeyBuilder(),
-                new EndKeyBuilder($messages),
-            ],
-            fn(ElementBuilder $builder): bool => !\in_array($builder->tag(), $this->removed, strict: true),
-        );
+        $builders = [];
+        foreach (StandardElement::cases() as $element) {
+            if (\in_array($element, $this->removed, strict: true)) {
+                continue;
+            }
+            $builders[] = $element->builder($files, $messages);
+        }
+
+        return $builders;
     }
 }
