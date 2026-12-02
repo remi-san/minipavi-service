@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MiniPaviService\Tests\Client\Html;
 
 use MiniPaviService\Client\Html\HtmlForm;
+use MiniPaviService\Client\Html\HtmlInput;
 use MiniPaviService\Client\Html\HtmlRenderer;
 use MiniPaviService\Gateway\Command\InputCommand;
 use MiniPaviService\Message\MessagesXmlParser;
@@ -53,7 +54,12 @@ final class HtmlFormTest extends TestCase
         );
 
         $html = self::form()
-            ->render(new Vdt("X\x0CY"), context: '{"route":"home"}', command: $command, title: 'Svc <1>');
+            ->render(
+                new Vdt("X\x0CY"),
+                context: '{"route":"home"}',
+                input: HtmlInput::ofField($command),
+                title: 'Svc <1>',
+            );
 
         self::assertSame(
             '<!doctype html><html><head><meta charset="utf-8">'
@@ -76,9 +82,10 @@ final class HtmlFormTest extends TestCase
             )
             // Posted back as they are
             . '<input type="hidden" name="context" value="{&quot;route&quot;:&quot;home&quot;}">'
-            . '<input type="hidden" name="command" value="{&quot;row&quot;:2,&quot;col&quot;:3,&quot;length&quot;:4,'
-            . '&quot;lines&quot;:2,&quot;validWith&quot;:[&quot;ENVOI&quot;,&quot;SUITE&quot;],&quot;cursor&quot;:true,'
-            . '&quot;spaceChar&quot;:&quot;.&quot;,&quot;prefill&quot;:[&quot;a\&quot;b&quot;]}">'
+            . '<input type="hidden" name="input" value="{&quot;fields&quot;:['
+            . '{&quot;row&quot;:2,&quot;col&quot;:3,&quot;length&quot;:4,&quot;text&quot;:&quot;a\&quot;b&quot;},'
+            . '{&quot;row&quot;:3,&quot;col&quot;:3,&quot;length&quot;:4,&quot;text&quot;:&quot;&quot;}],'
+            . '&quot;validWith&quot;:[&quot;ENVOI&quot;,&quot;SUITE&quot;]}">'
             . '<input type="hidden" name="screen" value="'
             . base64_encode("\x0CY")
             . '">'

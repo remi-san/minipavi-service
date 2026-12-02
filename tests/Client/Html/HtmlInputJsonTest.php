@@ -1,0 +1,91 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MiniPaviService\Tests\Client\Html;
+
+use MiniPaviService\Client\Html\HtmlField;
+use MiniPaviService\Client\Html\HtmlInput;
+use MiniPaviService\Client\Html\HtmlInputJson;
+use MiniPaviService\Minitel\FunctionKey;
+use MiniPaviService\Minitel\Position;
+use MiniPaviService\Minitel\Span;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+final class HtmlInputJsonTest extends TestCase
+{
+    public function testReadsBackTheInputItWrote(): void
+    {
+        $json = new HtmlInputJson();
+        $input = new HtmlInput([
+            new HtmlField(new Span(new Position(20, col: 5), length: 10), 'first'),
+            new HtmlField(new Span(new Position(22, col: 1), length: 3)),
+        ], [FunctionKey::Send, FunctionKey::Next]);
+
+        self::assertEquals($input, $json->decode($json->encode($input)));
+    }
+
+    public function testWritesTextThatIsntUtf8(): void
+    {
+        $json = new HtmlInputJson();
+        $input = new HtmlInput([new HtmlField(new Span(new Position(2), length: 5), "caf\xE9")], [FunctionKey::Send]);
+
+        // Not lost: what can't be UTF-8 is replaced
+        self::assertSame("caf\u{FFFD}", $json->decode($json->encode($input))?->fields[0]->text);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function unreadable(): iterable
+    {
+        yield 'nothing' => [''];
+        yield 'not JSON' => ['{row'];
+        yield 'not an object' => ['"input"'];
+        yield 'no field' => ['{"fields": [], "validWith": ["ENVOI"]}'];
+        yield 'fields not a list' => ['{"fields": "a", "validWith": ["ENVOI"]}'];
+        yield 'a field not an object' => ['{"fields": [1]}'];
+        yield 'a length missing' => ['{"fields": [{"row": 1, "col": 1}]}'];
+        yield 'a row not a number' => ['{"fields": [{"row": "1", "col": 1, "length": 1}]}'];
+        yield 'a column not a number' => ['{"fields": [{"row": 1, "col": "1", "length": 1}]}'];
+        yield 'a length not a number' => ['{"fields": [{"row": 1, "col": 1, "length": "1"}]}'];
+        // Refused by Span and Position
+        yield 'below the last row' => ['{"fields": [{"row": 30, "col": 1, "length": 1}]}'];
+        yield 'column 0' => ['{"fields": [{"row": 2, "col": 0, "length": 1}]}'];
+        yield 'a length past the last column' => ['{"fields": [{"row": 2, "col": 38, "length": 4}]}'];
+        yield 'one field of two unreadable' => [
+            '{"fields": [{"row": 2, "col": 1, "length": 4}, {"row": 2, "col": 41, "length": 1}]}',
+        ];
+    }
+
+    #[DataProvider('unreadable')]
+    public function testWhatItCantReadIsNoInput(string $json): void
+    {
+        self::assertNull((new HtmlInputJson())->decode($json));
+    }
+
+    public function testWithoutAKnownKeyTheInputIsValidatedWithSend(): void
+    {
+        // Rather than no key at all, which would disable every key of the page
+        $input = (new HtmlInputJson())->decode(
+            '{"fields": [{"row": 2, "col": 3, "length": 4}], "validWith": ["NOPE"]}',
+        );
+
+        self::assertEquals(
+            new HtmlInput([new HtmlField(new Span(new Position(2, col: 3), length: 4))], [FunctionKey::Send]),
+            $input,
+        );
+    }
+
+    public function testIgnoresUnknownKeysAndTextsThatArentText(): void
+    {
+        $input = (new HtmlInputJson())->decode(
+            '{"fields": [{"row": 2, "col": 3, "length": 4, "text": 1}], "validWith": ["BOGUS", "ENVOI", 3, "SUITE"]}',
+        );
+
+        self::assertNotNull($input);
+        self::assertSame([FunctionKey::Send, FunctionKey::Next], $input->validWith);
+        self::assertSame('', $input->fields[0]->text);
+    }
+}

@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Client\Html;
 
-use MiniPaviService\Gateway\Command\InputCommand;
 use MiniPaviService\Message\FrameworkMessage;
 use MiniPaviService\Message\Messages;
 use MiniPaviService\Minitel\FunctionKey;
-use MiniPaviService\Minitel\Position;
 use MiniPaviService\Vdt\ClearScreens;
 use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Vdt;
@@ -16,11 +14,10 @@ use Psr\Http\Message\ServerRequestInterface;
 
 /**
  * The page of HtmlClient, a form, both ways: render() draws the page, the screen
- * (HtmlRenderer) with the input fields of the command over it, the function keys under it
- * (those the input doesn't accept disabled), and, hidden, the context, the command and the
- * screen so far; read() gives back what the page posted (PostedForm). The page, its style and
- * its fields are this class's alone; the command is posted back as InputCommandJson writes
- * it. Self-contained: inline CSS and font, no JavaScript.
+ * (HtmlRenderer) with the fields of its input over it, the function keys under it (those the
+ * input doesn't accept disabled), and, hidden, the context, the input and the screen so far;
+ * read() gives back what the page posted (PostedForm). The page, its style and its fields are
+ * this class's alone; the input is posted back as HtmlInputJson writes it. Self-contained: inline CSS and font, no JavaScript.
  */
 final readonly class HtmlForm
 {
@@ -28,7 +25,7 @@ final readonly class HtmlForm
     private const KEY = 'key';
     private const CONTENT = 'content';
     private const CONTEXT = 'context';
-    private const COMMAND = 'command';
+    private const INPUT = 'input';
     private const SCREEN = 'screen';
 
     // The page around the screen: HtmlRenderer::style() styles the screen, and sets --font,
@@ -50,29 +47,29 @@ final readonly class HtmlForm
 
     /**
      * @param Messages $messages the service's: the labels of the keys
-     * @param InputCommandJson $commands how the command is posted back with the page
+     * @param HtmlInputJson $inputs how the input is posted back with the page
      * @param ClearScreens $clearScreens what still shows of the screen, from its last clear
      *                                   screen
      */
     public function __construct(
         private HtmlRenderer $renderer,
         private Messages $messages,
-        private InputCommandJson $commands = new InputCommandJson(),
+        private HtmlInputJson $inputs = new HtmlInputJson(),
         private ClearScreens $clearScreens = new ClearScreens(),
     ) {}
 
     /**
      * The page showing the screen (from its last clear screen, what still shows), with the
-     * input fields of the command, the keys, and, hidden, the context and command to post back
+     * fields of the input, the keys, and, hidden, the context and input to post back
      *
      * @param string $title of the page, in the browser (e.g. the URL of the service)
      */
-    public function render(Vdt $screen, string $context, ?InputCommand $command, string $title): string
+    public function render(Vdt $screen, string $context, ?HtmlInput $input, string $title): string
     {
         $screen = $this->clearScreens->fromLast($screen);
         $hidden =
             self::hidden(self::CONTEXT, $context)
-            . self::hidden(self::COMMAND, $command === null ? '' : $this->commands->encode($command))
+            . self::hidden(self::INPUT, $input === null ? '' : $this->inputs->encode($input))
             . self::hidden(self::SCREEN, base64_encode($screen->toString()));
 
         return (
@@ -85,9 +82,9 @@ final readonly class HtmlForm
             . self::STYLE
             . '</style></head>'
             . '<body><form method="post" class="page">'
-            . $this->renderer->render(Screen::of($screen), $this->fields($command))
+            . $this->renderer->render(Screen::of($screen), $this->fields($input))
             . $hidden
-            . $this->keys($command)
+            . $this->keys($input)
             . '</form></body></html>'
         );
     }
@@ -110,24 +107,18 @@ final readonly class HtmlForm
             self::text($form, self::CONTEXT),
             new HtmlPageState(
                 new Vdt((string) base64_decode(self::text($form, self::SCREEN), strict: true)),
-                $this->commands->decode(self::text($form, self::COMMAND)),
+                $this->inputs->decode(self::text($form, self::INPUT)),
             ),
         );
     }
 
     /**
-     * Inputs of the command's field, over the screen: one per line (one for a text field),
-     * prefilled as the command says
+     * The fields of the input, over the screen, prefilled; the first has the focus
      */
-    private function fields(?InputCommand $command): string
+    private function fields(?HtmlInput $input): string
     {
-        if ($command === null) {
-            return '';
-        }
-
-        $field = $command->field;
         $fields = '';
-        for ($line = 0; $line < $field->lines; $line++) {
+        foreach ($input->fields ?? [] as $index => $field) {
             $fields .=
                 '<input class="field" name="'
                 . self::CONTENT
@@ -135,15 +126,12 @@ final readonly class HtmlForm
                 . $field->span->length
                 . '"'
                 . ' value="'
-                . Html::escape($command->prefill->texts()[$line] ?? '')
+                . Html::escape($field->text)
                 . '"'
                 . ' style="'
-                . $this->renderer->place(
-                    new Position($field->span->start->row + $line, $field->span->start->col),
-                    $field->span->length,
-                )
+                . $this->renderer->place($field->span->start, $field->span->length)
                 . '"'
-                . ($line === 0 ? ' autofocus' : '')
+                . ($index === 0 ? ' autofocus' : '')
                 . ' autocomplete="off">';
         }
 
@@ -152,14 +140,14 @@ final readonly class HtmlForm
 
     /**
      * The function keys, in the Minitel's 2 × 4 layout (FunctionKey's order): those the
-     * command doesn't accept are disabled. Envoi comes first in the form, as the key Enter
+     * input doesn't accept are disabled. Envoi comes first in the form, as the key Enter
      * presses in a field.
      */
-    private function keys(?InputCommand $command): string
+    private function keys(?HtmlInput $input): string
     {
         $buttons = '';
         foreach (FunctionKey::cases() as $position => $key) {
-            $enabled = $command === null || $command->field->isValidatedWith($key);
+            $enabled = $input === null || $input->isValidatedWith($key);
             $button =
                 '<button type="submit" name="'
                 . self::KEY

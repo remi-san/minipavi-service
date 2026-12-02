@@ -53,7 +53,7 @@ final readonly class HtmlCommandRenderer implements CommandSender
      */
     public function waitForKey(WaitForKeyCommand $command): string
     {
-        return $this->shown(command: null);
+        return $this->shown(input: null);
     }
 
     /**
@@ -61,7 +61,7 @@ final readonly class HtmlCommandRenderer implements CommandSender
      */
     public function readInput(InputCommand $command): string
     {
-        return $this->shown($command);
+        return $this->shown(HtmlInput::ofField($command));
     }
 
     /**
@@ -72,26 +72,26 @@ final readonly class HtmlCommandRenderer implements CommandSender
     public function callService(ServiceCallCommand $command): string
     {
         if ($command->url === $this->serviceUrl) {
-            return $this->shown(command: null);
+            return $this->shown(input: null);
         }
 
         return $this->form->render(
             $this->page->screen->append(Vdt::line0($this->messages->get(FrameworkMessage::WebLeave))),
             $this->context,
-            $this->page->command,
+            $this->page->input,
             $this->serviceUrl,
         );
     }
 
     /**
-     * The response's screen over the page's, with the field of command, if any
+     * The response's screen over the page's, with its input, if any
      */
-    private function shown(?InputCommand $command): string
+    private function shown(?HtmlInput $input): string
     {
         return $this->form->render(
             $this->page->screen->append($this->response->vdt),
             $this->response->context,
-            $command,
+            $input,
             $this->serviceUrl,
         );
     }

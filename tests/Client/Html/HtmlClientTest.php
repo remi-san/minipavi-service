@@ -127,24 +127,24 @@ final class HtmlClientTest extends TestCase
         }
         // Its keys: Envoi and Suite only
         self::assertSame(['SUITE', 'ENVOI'], self::enabledKeys($html));
-        // The whole command, cursor and space character included, posted back as it came
-        self::assertSame(self::hiddenValues($page)['command'], self::hiddenValues($html)['command']);
+        // The whole input posted back as it came
+        self::assertSame(self::hiddenValues($page)['input'], self::hiddenValues($html)['input']);
     }
 
     /**
      * @return iterable<string, array{string}>
      */
-    public static function commandsThatCantBeRead(): iterable
+    public static function inputsThatCantBeRead(): iterable
     {
-        yield 'not JSON' => ['not a command'];
-        yield 'without its field' => ['{"validWith":["ENVOI"]}'];
-        yield 'off the screen' => ['{"row":30,"col":1,"length":4,"lines":1}'];
+        yield 'not JSON' => ['not an input'];
+        yield 'without its fields' => ['{"validWith":["ENVOI"]}'];
+        yield 'off the screen' => ['{"fields":[{"row":30,"col":1,"length":4}]}'];
     }
 
-    #[DataProvider('commandsThatCantBeRead')]
-    public function testCommandPostedBackThatCantBeReadIsNone(string $command): void
+    #[DataProvider('inputsThatCantBeRead')]
+    public function testInputPostedBackThatCantBeReadIsNone(string $input): void
     {
-        $form = ['key' => 'ENVOI', 'command' => $command];
+        $form = ['key' => 'ENVOI', 'input' => $input];
 
         $exchange = self::client()
             ->exchange(HttpRequests::posting('Mozilla/5.0', ['web' => 'true'], $form), self::SERVICE_URL);
@@ -204,7 +204,7 @@ final class HtmlClientTest extends TestCase
         self::assertSame(
             [
                 'context' => '{"route":"home"}',
-                'command' => '',
+                'input' => '',
                 'screen' => base64_encode(
                     (new ClearScreens())
                         ->fromLast($vdt)
@@ -244,7 +244,7 @@ final class HtmlClientTest extends TestCase
         $messages = (new MessagesXmlParser())->defaults();
         $form = new HtmlForm(new HtmlRenderer(HtmlRenderer::MINITEL_FONT), $messages);
 
-        $html = $form->render(new Vdt(), context: '', command: null, title: 'Svc <a & "b">');
+        $html = $form->render(new Vdt(), context: '', input: null, title: 'Svc <a & "b">');
 
         self::assertSame('Svc <a & "b">', self::title($html));
         // No markup injected
