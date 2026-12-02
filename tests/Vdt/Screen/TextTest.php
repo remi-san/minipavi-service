@@ -330,5 +330,8 @@ final class TextTest extends TestCase
         $screen = Screen::of(new Vdt("\x1F\x41\x41A" . Videotex::SUB . 'B'));
 
         self::assertSame('A█B', rtrim($screen->line(1)));
+        // Its cell keeps the byte sent, and shows 0x7F
+        $cell = $screen->cell(row: 1, col: 2) ?? self::fail('No error character');
+        self::assertSame([Videotex::SUB, "\x7F"], [$cell->bytes, $cell->shownBytes()]);
     }
 }

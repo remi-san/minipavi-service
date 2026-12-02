@@ -5,17 +5,56 @@ declare(strict_types=1);
 namespace MiniPaviService\Tests\Minitel;
 
 use MiniPaviService\InvalidValueException;
+use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\InputField;
 use MiniPaviService\Minitel\InputValues;
 use MiniPaviService\Minitel\Mask;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Span;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(InputField::class)]
 final class InputFieldTest extends TestCase
 {
+    public function testIsValidatedWithEnvoiShowingTheCursorAndDotsByDefault(): void
+    {
+        $field = new InputField(new Span(new Position(5, 1), 10));
+
+        self::assertSame([1, [FunctionKey::Send], true, '.'], [
+            $field->lines,
+            $field->validWith,
+            $field->cursor,
+            $field->spaceChar,
+        ]);
+    }
+
+    public function testCanEndOnTheLastRow(): void
+    {
+        self::assertSame(1, (new InputField(new Span(new Position(24, 1), 10)))->lines);
+        self::assertSame(2, (new InputField(new Span(new Position(23, 1), 40), lines: 2))->lines);
+    }
+
+    /**
+     * @return iterable<string, array{int, int, string}>
+     */
+    public static function linesPastTheScreen(): iterable
+    {
+        yield 'two lines from the last row' => [24, 2, 'Input of 2 lines from row 24 goes past row 24'];
+        yield 'three lines from the row before the last' => [23, 3, 'Input of 3 lines from row 23 goes past row 24'];
+        yield 'no line' => [5, 0, 'Input of 0 lines from row 5 goes past row 24'];
+    }
+
+    #[DataProvider('linesPastTheScreen')]
+    public function testCantGoPastTheLastRow(int $row, int $lines, string $error): void
+    {
+        $this->expectException(InvalidValueException::class);
+        $this->expectExceptionMessage($error);
+
+        new InputField(new Span(new Position($row, 1), 40), lines: $lines);
+    }
+
     public function testIsAMessageWithSeveralLines(): void
     {
         self::assertFalse((new InputField(new Span(new Position(5, 1), 10)))->isMessage());

@@ -181,6 +181,14 @@ final class MessagesTest extends TestCase
         ]);
     }
 
+    public function testHasOnlyTheMessagesWithAText(): void
+    {
+        $messages = new Messages(['greeting' => 'Bonjour']);
+
+        self::assertTrue($messages->has('greeting'));
+        self::assertFalse($messages->has('farewell'));
+    }
+
     public function testMessageWithoutTextIsAnError(): void
     {
         $this->expectException(MessagesException::class);

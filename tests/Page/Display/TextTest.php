@@ -118,6 +118,28 @@ final class TextTest extends TestCase
         ];
     }
 
+    /**
+     * Centered by its characters, not its bytes, each as wide as its size makes it
+     *
+     * @return iterable<string, array{Text, string}>
+     */
+    public static function centeredTexts(): iterable
+    {
+        // 3 columns: from column 19, 18 columns on its left, 19 on its right
+        yield 'accented' => [self::text('Été', centered: true), str_repeat(' ', times: 18) . 'Été'];
+        // 8 columns: from column 17
+        yield 'double width' => [
+            self::text('Sans', centered: true, size: Size::DoubleWidth),
+            str_repeat(' ', times: 16) . 'SSaannss',
+        ];
+    }
+
+    #[DataProvider('centeredTexts')]
+    public function testCenteredTextIsCenteredByItsColumns(Text $text, string $shown): void
+    {
+        self::assertSame($shown, rtrim(Screen::of($text->toVdt(new Terminal()))->line(self::ROW)));
+    }
+
     #[DataProvider('texts')]
     public function testTextIsShownOnItsBackground(Text $text, string $shown, string $backgrounds): void
     {

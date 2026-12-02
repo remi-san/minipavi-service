@@ -43,6 +43,14 @@ final class InputValuesTest extends TestCase
         self::assertSame(['name', 'city'], $values->names());
     }
 
+    public function testNamesAreTexts(): void
+    {
+        // A name of digits, e.g. a form's field named "1", is an integer key of an array
+        $byName = array_combine(['1', 'name'], ['a', 'b']);
+
+        self::assertSame(['1', 'name'], InputValues::fields($byName)->names());
+    }
+
     public function testLinesHaveNoNames(): void
     {
         self::assertSame([], InputValues::lines('a', 'b')->names());

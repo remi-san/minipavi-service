@@ -20,6 +20,12 @@ final class SpanTest extends TestCase
         self::assertSame(40, (new Span(new Position(0)))->length);
     }
 
+    public function testCanEndOnTheLastColumn(): void
+    {
+        self::assertSame(6, (new Span(new Position(1, col: 35), length: 6))->length);
+        self::assertSame(1, (new Span(new Position(1, col: 40), length: 1))->length);
+    }
+
     /**
      * @return iterable<string, array{\Closure(): mixed, string}>
      */

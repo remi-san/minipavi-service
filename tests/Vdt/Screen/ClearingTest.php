@@ -81,9 +81,10 @@ final class ClearingTest extends TestCase
 {
     public function testClearScreenEmptiesEveryRowButTheStatusRow(): void
     {
-        $screen = Screen::of(new Vdt("\x1F\x40\x41S\x1F\x45\x45X\x1F\x58\x41Y\x0C"));
+        $screen = Screen::of(new Vdt("\x1F\x40\x41S\x1F\x41\x41R\x1F\x45\x45X\x1F\x58\x41Y\x0C"));
 
         self::assertSame('S', $screen->cell(row: 0, col: 1)?->bytes);
+        self::assertNull($screen->cell(row: 1, col: 1));
         self::assertNull($screen->cell(row: 5, col: 5));
         self::assertNull($screen->cell(row: 24, col: 1));
     }

@@ -50,6 +50,13 @@ final class ImageTest extends TestCase
         self::assertSame($expected, $actual);
     }
 
+    public function testAnImageCanStartOnRow1(): void
+    {
+        $drawn = Screen::of((new Image(new Vdt("\x1F\x41\x41X"), new Position(1, 1)))->toVdt(new Terminal()));
+
+        self::assertStringStartsWith('X', $drawn->line(1));
+    }
+
     public function testAnImageIsntOnTheStatusRow(): void
     {
         $this->expectException(InvalidValueException::class);

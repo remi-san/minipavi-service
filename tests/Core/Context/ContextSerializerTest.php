@@ -114,6 +114,18 @@ final class ContextSerializerTest extends TestCase
         );
     }
 
+    public function testSerializesWhatIsKeptAsObjectsEvenEmpty(): void
+    {
+        $context = new Context($this->router, 'menu');
+
+        self::assertSame('{"route":"menu","states":{},"parameters":{}}', $this->serializer()->serialize($context));
+        $context->keep(ControllerState::ReadInput, new NoParameters());
+        self::assertSame(
+            '{"route":"menu","states":{"menu":"read-input"},"parameters":{"menu":{}}}',
+            $this->serializer()->serialize($context),
+        );
+    }
+
     public function testSerializesTextAsItIs(): void
     {
         $context = new Context($this->router, 'origin');

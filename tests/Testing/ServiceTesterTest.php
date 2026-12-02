@@ -121,6 +121,26 @@ final class ServiceTesterTest extends TestCase
         self::fail('The assertion passed');
     }
 
+    public function testFailsWhenTheRowDoesntShowTheText(): void
+    {
+        try {
+            $this->tester->connect()->assertLineContains(2, text: 'MENU');
+        } catch (AssertionFailedError $e) {
+            self::assertStringStartsWith("Row 2 doesn't show \"MENU\". Screen:\n", $e->getMessage());
+
+            return;
+        }
+        self::fail('The assertion passed');
+    }
+
+    public function testGivesTheContextTheServiceWillRestore(): void
+    {
+        $context = $this->tester->connect()->type('2')->press(FunctionKey::Send)->context();
+
+        self::assertSame('directory', $context->route());
+        self::assertSame(ControllerState::ReadInput, $context->state());
+    }
+
     public function testConnectStartsANewSession(): void
     {
         $this->tester
