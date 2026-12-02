@@ -28,6 +28,15 @@ final class InputFormTest extends TestCase
         self::assertSame([FunctionKey::Send, FunctionKey::Summary], $form->validWith);
     }
 
+    public function testIsValidatedWithEnvoiShowingTheCursorAndDotsByDefault(): void
+    {
+        $form = new InputForm([new FormField('name', new Span(new Position(5, 10), 10))]);
+
+        self::assertSame([FunctionKey::Send, FunctionKey::Summary], $form->validWith);
+        self::assertTrue($form->cursor);
+        self::assertSame('.', $form->spaceChar);
+    }
+
     public function testSommaireGivenIsntAddedAgain(): void
     {
         $form = self::form(['name'], [FunctionKey::Summary, FunctionKey::Guide]);
