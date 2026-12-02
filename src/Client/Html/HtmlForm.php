@@ -17,7 +17,8 @@ use Psr\Http\Message\ServerRequestInterface;
  * (HtmlRenderer) with the fields of its input over it, the function keys under it (those the
  * input doesn't accept disabled), and, hidden, the context, the input and the screen so far;
  * read() gives back what the page posted (PostedForm). The page, its style and its fields are
- * this class's alone; the input is posted back as HtmlInputJson writes it. Self-contained: inline CSS and font, no JavaScript.
+ * this class's alone; the input is posted back as HtmlInputJson writes it. Self-contained:
+ * inline CSS and font, no JavaScript.
  */
 final readonly class HtmlForm
 {

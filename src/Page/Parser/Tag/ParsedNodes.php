@@ -9,8 +9,7 @@ use MiniPaviService\Page\Template\Node;
 
 /**
  * What elements of a page XML file are read as: the nodes that draw the page, and the command
- * reading its <input> or <form> if one is
- * among them
+ * reading its <input> or <form> if one is among them
  */
 final readonly class ParsedNodes
 {

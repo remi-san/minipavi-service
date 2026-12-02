@@ -93,8 +93,8 @@ final readonly class NodesParser
     }
 
     /**
-     * The nodes of the children of parent, and the command reading the <input> or <form> among
-     * them
+     * The nodes of the children of parent, and the command reading the <input> or
+     * <form> among them
      *
      * @throws PageXmlException giving the file and line
      */
