@@ -861,10 +861,18 @@ final readonly class ScoreBuilder implements ElementBuilder
 }
 
 $parser = new PageXmlParser($messages, new ElementSets(new StandardElements(), new GameElements()));
-// With PHP-DI: PageXmlParser::class => create()->constructor(
-//     get(Messages::class),
-//     create(ElementSets::class)->constructor(create(StandardElements::class), get(GameElements::class)),
-// )
+```
+
+The command line reads the pages with the same elements when given a PHP file returning them
+(`--elements`, see [Command line](#command-line)). The service's container can require that
+file too, so that the set is written once:
+
+```php
+// config/elements.php
+return new ElementSets(new StandardElements(), new GameElements());
+
+// The container (PHP-DI)
+PageXmlParser::class => create()->constructor(get(Messages::class), require __DIR__ . '/elements.php'),
 ```
 
 `ElementSets` takes any number of sets. A service leaves out framework elements with
@@ -895,7 +903,7 @@ the `PageXmlParser` then throws a `LogicException`, at boot. For this check, `bu
 also called once with a placeholder folder: building the builders must not read the files. The
 keys of the array it returns are ignored. The elements of a service aren't in the XML Schema,
 which rejects them, and an element it leaves out or replaces is still described there as the
-framework's; `minipavi lint` and `minipavi preview` only know the framework's elements.
+framework's.
 
 ### XML Schema
 
@@ -1122,24 +1130,33 @@ echo Screen::of($moved)->preview();              // the screen, as text
 
 `bin/minipavi` is the framework's command line, built with `symfony/console`: Composer installs
 it in a service as `vendor/bin/minipavi` (`minipavi list` lists its commands, `minipavi help
-<command>` describes one). The commands reading pages take
-the service's messages with `--messages`, as the service reads them (a page's `<message>`
-must be one of them); without it, the framework's only.
+<command>` describes one). The commands reading pages read them as the service does, given:
+
+- `--messages <messages.xml>`: the service's messages, over the framework's (a page's
+  `<message>` must be one of them); without it, the framework's only;
+- `--elements <elements.php>`: a PHP file returning all the display elements of the pages,
+  the `PageElements` the service gives `PageXmlParser` (see
+  [Elements of a service](#elements-of-a-service)), the framework's included if it keeps them;
+  without it, the framework's (`StandardElements`). The file is run with the service's
+  autoloader. The command fails if it can't be read, doesn't return a `PageElements`, or
+  gives two elements of one tag.
 
 ```sh
-vendor/bin/minipavi lint --messages config/messages.xml config         # every page, for CI
+vendor/bin/minipavi lint --messages config/messages.xml \
+  --elements config/elements.php config                                # every page, for CI
 vendor/bin/minipavi preview config/pages/games.xml games.json          # the screen of a page
 vendor/bin/minipavi vdt-offset --preview -- images/background.vdt 8 -2 # move a Videotex page
 ```
 
-- **`lint [--messages <messages.xml>] <path>...`** parses every page (XML file whose root is
-  `<page>`) of the files and folders given, with their subfolders, as the service does: other
-  XML files are skipped. Each error is printed with its file and line, and the command exits
-  with 1 on an error, or if it found no page. [The skeleton](https://github.com/remi-san/minipavi-service-skeleton) runs it with
+- **`lint [--messages <messages.xml>] [--elements <elements.php>] <path>...`** parses every
+  page (XML file whose root is `<page>`) of the files and folders given, with their
+  subfolders, as the service does: other XML files are skipped. Each error is printed with its
+  file and line, and the command exits with 1 on an error, or if it found no page.
+  [The skeleton](https://github.com/remi-san/minipavi-service-skeleton) runs it with
   `composer lint`, in CI.
-- **`preview [--messages <messages.xml>] <page.xml> [<data.json>]`** prints the screen a page
-  draws, as text (`Screen::preview()`): a template with the variables of a JSON object (e.g.
-  `{"games": [{"name": "Rocket Rescue"}]}`).
+- **`preview [--messages <messages.xml>] [--elements <elements.php>] <page.xml> [<data.json>]`**
+  prints the screen a page draws, as text (`Screen::preview()`): a template with the variables
+  of a JSON object (e.g. `{"games": [{"name": "Rocket Rescue"}]}`).
 - **`vdt-offset [--preview] <input.vdt> <x> <y> [<output.vdt>]`** moves the content of a
   Videotex page by `x` columns and `y` rows (negative: left, up), with `Offset` (see
   [Videotex content](#videotex-content)): to the output file, or the standard output; input `-`
