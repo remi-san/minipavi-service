@@ -32,6 +32,9 @@ use Psr\Log\LogLevel;
  */
 final class KernelBuilderTest extends TestCase
 {
+    // The context of the home page, as the service sends it to a browser
+    private const HOME_CONTEXT = '{"route":"home","states":{"home":"read-input"},"parameters":{"home":{}}}';
+
     private KernelBuilder $builder;
 
     protected function setUp(): void
@@ -58,7 +61,7 @@ final class KernelBuilderTest extends TestCase
         $context = [];
         preg_match('#name="context" value="([^"]*)"#', $html, $context);
         self::assertSame(
-            '{"route":"home","states":{"home":"read-input"},"parameters":{"home":{}}}',
+            self::HOME_CONTEXT,
             (new HmacContextSigner('secret'))->verify(html_entity_decode($context[1] ?? '')),
         );
         // The page's title is the service's URL, from the request
@@ -69,11 +72,9 @@ final class KernelBuilderTest extends TestCase
     public function testOtherBrowsersAreSentToTheEmulator(): void
     {
         $page = self::serve(
-            $this->builder->withEmulator(new EmulatorConfig(
-                'http://localhost:8081/',
-                'ws://localhost:8182/',
-                'services',
-            )),
+            $this->builder
+                ->withContextKey('secret')
+                ->withEmulator(new EmulatorConfig('http://localhost:8081/', 'ws://localhost:8182/', 'services')),
             query: '',
         );
 
@@ -91,6 +92,7 @@ final class KernelBuilderTest extends TestCase
         $logger = new MemoryLogger();
         self::serve(
             $this->builder
+                ->withContextKey('secret')
                 ->withEmulator(new EmulatorConfig('http://first:8081/', 'ws://first:8182/', 'services'))
                 ->withEmulator(new EmulatorConfig('http://second:8081/', 'ws://second:8182/', 'services'))
                 ->withLogger($logger),
@@ -111,9 +113,9 @@ final class KernelBuilderTest extends TestCase
         $api = new RecordingHandler('api');
 
         $page = self::serve(
-            $this->builder->withHandler(
-                new ConditionalRequestHandler('api', new QueryParameterEquals('web', 'true'), $api),
-            ),
+            $this->builder
+                ->withContextKey('secret')
+                ->withHandler(new ConditionalRequestHandler('api', new QueryParameterEquals('web', 'true'), $api)),
             query: 'web=true',
         );
 
@@ -126,6 +128,7 @@ final class KernelBuilderTest extends TestCase
     {
         $page = self::serve(
             $this->builder
+                ->withContextKey('secret')
                 ->withHandler(
                     new ConditionalRequestHandler(
                         'first',
@@ -150,26 +153,65 @@ final class KernelBuilderTest extends TestCase
     public function testComputesTheUrlsWithTheRequestUrl(): void
     {
         $html = self::serve(
-            $this->builder->withRequestUrl(new RequestUrl('https://minitel.example.org')),
+            $this->builder->withContextKey('secret')->withRequestUrl(new RequestUrl('https://minitel.example.org')),
             query: 'web=true',
         );
 
         self::assertStringContainsString('<title>https://minitel.example.org/Svc/index.php', $html);
     }
 
+    public function testBuildingWithoutAKeyIsAMistake(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage(
+            'No key signing the context: give one (withContextKey()), or say it is not signed (withUnsignedContext())',
+        );
+
+        $this->builder->build();
+    }
+
+    public function testAnEmptyKeyIsNoKey(): void
+    {
+        $this->expectException(\LogicException::class);
+
+        $this->builder->withUnsignedContext()->withContextKey('')->build();
+    }
+
     #[RunInSeparateProcess]
-    public function testLogsAndWarnsThatTheContextIsNotSignedWithoutKey(): void
+    public function testAnUnsignedContextIsLoggedWithAWarning(): void
     {
         $logger = new MemoryLogger();
 
-        self::serve($this->builder->withLogger($logger), query: 'web=true');
+        $html = self::serve($this->builder->withLogger($logger)->withUnsignedContext(), query: 'web=true');
 
-        self::assertSame([LogLevel::WARNING, 'No key signing the context: it is not signed, and can be forged'], [
+        self::assertStringContainsString('value="' . htmlspecialchars(self::HOME_CONTEXT) . '"', $html);
+        self::assertSame([LogLevel::WARNING, 'The context is not signed: it can be forged'], [
             $logger->records[0][0],
             $logger->records[0][1],
         ]);
         // Every part logs to it: the Dispatcher, the Service
         self::assertContains([LogLevel::INFO, 'Connection', ['fctn' => 'CNX']], $logger->records);
+    }
+
+    #[RunInSeparateProcess]
+    public function testTheKeyGivenAfterAnUnsignedContextSignsIt(): void
+    {
+        $html = self::serve($this->builder->withUnsignedContext()->withContextKey('secret'), query: 'web=true');
+
+        $context = [];
+        preg_match('#name="context" value="([^"]*)"#', $html, $context);
+        self::assertSame(
+            self::HOME_CONTEXT,
+            (new HmacContextSigner('secret'))->verify(html_entity_decode($context[1] ?? '')),
+        );
+    }
+
+    #[RunInSeparateProcess]
+    public function testAnUnsignedContextAfterTheKeyIsNotSigned(): void
+    {
+        $html = self::serve($this->builder->withContextKey('secret')->withUnsignedContext(), query: 'web=true');
+
+        self::assertStringContainsString('value="' . htmlspecialchars(self::HOME_CONTEXT) . '"', $html);
     }
 
     #[RunInSeparateProcess]

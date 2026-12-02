@@ -40,14 +40,16 @@ use Psr\Log\NullLogger;
  * asking ?web=true with HtmlClient, and the others are sent to the emulator (EmulatorRedirect);
  * the URLs are computed by WithUrls, the request created with nyholm/psr7-server.
  *
- * Each with...() gives a builder changing one thing; the defaults: no logger, the context not
- * signed (with a warning), the request's URL as it comes, the minipavi.fr emulator and gateway,
- * no other handler, Service's maximum of page changes, and the Minitel font of the HTML client.
+ * Each with...() gives a builder changing one thing; the defaults: no logger, the request's URL
+ * as it comes, the minipavi.fr emulator and gateway, no other handler, Service's maximum of page
+ * changes, and the Minitel font of the HTML client. The context has no default: build() needs a
+ * key signing it (withContextKey()), or to be told it isn't signed (withUnsignedContext()).
  */
 final readonly class KernelBuilder
 {
     /**
-     * @param string $contextKey key signing the context (HmacContextSigner); '': not signed
+     * @param string $contextKey key signing the context (HmacContextSigner); '': none
+     * @param bool $unsignedContext whether the context isn't signed, without a key
      * @param list<ConditionalRequestHandler> $handlers the service's, tried first
      */
     private function __construct(
@@ -55,6 +57,7 @@ final readonly class KernelBuilder
         private Messages $messages,
         private LoggerInterface $logger,
         private string $contextKey,
+        private bool $unsignedContext,
         private RequestUrl $requestUrl,
         private EmulatorConfig $emulator,
         private array $handlers,
@@ -72,6 +75,7 @@ final readonly class KernelBuilder
             $messages,
             new NullLogger(),
             contextKey: '',
+            unsignedContext: false,
             requestUrl: new RequestUrl(),
             emulator: new EmulatorConfig(),
             handlers: [],
@@ -90,11 +94,21 @@ final readonly class KernelBuilder
 
     /**
      * The secret key signing the context (HmacContextSigner), so that it can't be forged, e.g.
-     * read from the environment; '' doesn't sign it, with a warning on each request
+     * read from the environment; '' is no key, which build() refuses
      */
     public function withContextKey(#[\SensitiveParameter] string $key): self
     {
-        return $this->with(contextKey: $key);
+        return $this->with(contextKey: $key, unsignedContext: false);
+    }
+
+    /**
+     * The context isn't signed, instead of a key (withContextKey()): a user can forge it, to
+     * go to any route's state with any parameters. For local development: each request logs a
+     * warning
+     */
+    public function withUnsignedContext(): self
+    {
+        return $this->with(contextKey: '', unsignedContext: true);
     }
 
     /**
@@ -158,6 +172,7 @@ final readonly class KernelBuilder
         ?LoggerInterface $logger = null,
         #[\SensitiveParameter]
         ?string $contextKey = null,
+        ?bool $unsignedContext = null,
         ?RequestUrl $requestUrl = null,
         ?EmulatorConfig $emulator = null,
         ?array $handlers = null,
@@ -169,6 +184,7 @@ final readonly class KernelBuilder
             $this->messages,
             $logger ?? $this->logger,
             $contextKey ?? $this->contextKey,
+            $unsignedContext ?? $this->unsignedContext,
             $requestUrl ?? $this->requestUrl,
             $emulator ?? $this->emulator,
             $handlers ?? $this->handlers,
@@ -178,6 +194,7 @@ final readonly class KernelBuilder
     }
 
     /**
+     * @throws \LogicException without a key signing the context, nor withUnsignedContext()
      * @throws MessagesException if the messages miss some of the framework's
      * @throws InvalidValueException if the max page changes are negative (Sessions)
      */
@@ -193,18 +210,31 @@ final readonly class KernelBuilder
     }
 
     /**
+     * The Service the Kernel runs, wired as build() does, and the serializer of its contexts:
+     * for ServiceTester, which runs it without HTTP. Without a key signing the context, nor
+     * withUnsignedContext(), it signs the context with $signer instead of throwing
+     *
+     * @param ContextSigner $signer signs the context when the service gives neither, e.g.
+     *                              UnsignedContext
+     *
+     * @throws MessagesException if the messages miss some of the framework's
+     * @throws InvalidValueException if the max page changes are negative (Sessions)
+     */
+    public function wiredService(ContextSigner $signer): WiredService
+    {
+        return $this->wire($this->chosenSigner() ?? $signer);
+    }
+
+    /**
      * What the Kernel has handle the request: WithUrls, then the Dispatcher
      *
+     * @throws \LogicException without a key signing the context, nor withUnsignedContext()
      * @throws MessagesException if the messages miss some of the framework's
      * @throws InvalidValueException if the max page changes are negative (Sessions)
      */
     private function handler(): RequestHandlerInterface
     {
-        $service = new Service(
-            new Sessions(new ContextSerializer($this->router, $this->signer()), $this->router, $this->maxPageChanges),
-            $this->messages,
-            $this->logger,
-        );
+        $service = $this->wire($this->signer())->service;
 
         return new WithUrls(
             new Dispatcher(
@@ -235,14 +265,52 @@ final readonly class KernelBuilder
         );
     }
 
+    /**
+     * The Service, with the serializer of its contexts signing them with this signer
+     *
+     * @throws MessagesException if the messages miss some of the framework's
+     * @throws InvalidValueException if the max page changes are negative (Sessions)
+     */
+    private function wire(ContextSigner $signer): WiredService
+    {
+        $serializer = new ContextSerializer($this->router, $signer);
+
+        return new WiredService(
+            new Service(
+                new Sessions($serializer, $this->router, $this->maxPageChanges),
+                $this->messages,
+                $this->logger,
+            ),
+            $serializer,
+        );
+    }
+
+    /**
+     * The signer the service chose
+     *
+     * @throws \LogicException without a key signing the context, nor withUnsignedContext()
+     */
     private function signer(): ContextSigner
     {
-        if ($this->contextKey === '') {
-            $this->logger->warning('No key signing the context: it is not signed, and can be forged');
+        return $this->chosenSigner() ?? throw new \LogicException(
+            'No key signing the context: give one (withContextKey()), or say it is not signed (withUnsignedContext())',
+        );
+    }
 
-            return new UnsignedContext();
+    /**
+     * The signer the service chose: with its key, or none (UnsignedContext, logging a
+     * warning); null if it chose neither
+     */
+    private function chosenSigner(): ?ContextSigner
+    {
+        if ($this->contextKey !== '') {
+            return new HmacContextSigner($this->contextKey);
         }
+        if (!$this->unsignedContext) {
+            return null;
+        }
+        $this->logger->warning('The context is not signed: it can be forged');
 
-        return new HmacContextSigner($this->contextKey);
+        return new UnsignedContext();
     }
 }

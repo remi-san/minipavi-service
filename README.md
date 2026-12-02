@@ -18,7 +18,7 @@ below it (`mago guard` checks it, with the rules in `mago.toml`). At the bottom,
 then `Vdt\` (Videotex), then `Gateway\` (the requests, responses and commands); `Message\`
 beside them. Above them, `Page\` → `Controller\` → `Core\` (the runtime) → `Http\` (the
 entry point), which also uses `Client\` (the clients, on `Gateway\`). `Cli\` (on `Page\`)
-and `Testing\` (on `Core\`) sit on top. Some layers are layered inside too: `Page\`, `Core\`
+and `Testing\` (on `Http\`) sit on top. Some layers are layered inside too: `Page\`, `Core\`
 (`Routing\` → `Context\` → the rest), `Gateway\` (`Command\` → the rest) and `Client\` (the
 interfaces → `Html\` and `MiniPavi\`, which don't use each other).
 
@@ -35,7 +35,7 @@ interfaces → `Html\` and `MiniPavi\`, which don't use each other).
 | `Vdt\` | Videotex: the content and its codes (`Vdt`, `Videotex`, `G2`), its clear screens (`ClearScreens`), and moving it (`Offset`); in `Playing\`, playing it on a simulated screen (`Parser` and its `Token`s in `Playing\Token\`, `Player`, `Pen`, `ScreenListener`); in `Writing\`, writing it again (`Writer`, `OffsetWriter`); in `Screen\`, the Minitel screen it draws (`Screen`, `Cell`) |
 | `Gateway\` | the requests and responses the service handles (`GatewayRequest`, `GatewayResponse`), and, in `Command\`, the commands a response sends (`Command`: the `WaitForKeyCommand` waiting for a key, the `InputCommand` reading a field, the `ServiceCallCommand` calling a service, with its `CallMode`) and the `CommandSender` a client sends them with |
 | `Client\` | the clients, translating between HTTP and the service's values (`Client`, `ClientExchange`): in `MiniPavi\`, `MiniPaviClient` for the MiniPavi gateway (through `MiniPaviCliGateway`); in `Html\`, `HtmlClient` for a browser (`?web=true`, with its page, `HtmlForm`, and the screen drawn in HTML, `HtmlRenderer`) |
-| `Http\` | the entry point for the web server, on PSR-7 / PSR-15: `Kernel`, `ResponseEmitter`, `ServiceRunner`; in `Dispatch\`, who handles the request (`Dispatcher`, `ConditionalRequestHandler`, `RequestMatcher`s); in `Url\`, the request's URLs (`RequestUrl`, `UrlAttribute`, `WithUrls`); in `Emulator\`, the emulator browsers are sent to (`EmulatorConfig`, `EmulatorRedirect`) |
+| `Http\` | the entry point for the web server, on PSR-7 / PSR-15: `Kernel` (built by `KernelBuilder`, which gives `ServiceTester` the `WiredService` it runs), `ResponseEmitter`, `ServiceRunner`; in `Dispatch\`, who handles the request (`Dispatcher`, `ConditionalRequestHandler`, `RequestMatcher`s); in `Url\`, the request's URLs (`RequestUrl`, `UrlAttribute`, `WithUrls`); in `Emulator\`, the emulator browsers are sent to (`EmulatorConfig`, `EmulatorRedirect`) |
 | `Testing\` | `ServiceTester`, functional tests of a service (needs PHPUnit) |
 
 ## Installing
@@ -88,7 +88,7 @@ $router = (new RouterBuilder(HomeController::NAME))
 // The environment is read here (or in the container): the framework doesn't read it itself
 KernelBuilder::for($router, $messages)
     ->withLogger(new Logger('my-service', [new ErrorLogHandler()]))   // Monolog
-    ->withContextKey(getenv('CONTEXT_SECRET') ?: '')
+    ->withContextKey(getenv('CONTEXT_SECRET') ?: '')   // build() throws without a key
     ->withRequestUrl(new RequestUrl(getenv('SERVICE_URL') ?: null, getenv('TRUSTED_PROXIES') ?: ''))
     ->withEmulator(EmulatorConfig::fromValues(getenv('EMULATOR_URL') ?: null, getenv('GATEWAY_URL') ?: null, getenv('SERVICES_INTERNAL_HOST') ?: null))
     ->build()
@@ -100,10 +100,15 @@ KernelBuilder::for($router, $messages)
   `MiniPaviClient`, browsers asking `?web=true` with `HtmlClient`, the others are sent to the
   emulator (`EmulatorRedirect`); the URLs are computed by `WithUrls`, the request created with
   `nyholm/psr7-server`. It is immutable: each `with...()` gives a builder changing one thing.
-  What a service doesn't give has a default:
+  The context has no default: `build()` throws a `\LogicException` unless the service gives
+  one of these two (the last one given is used):
+  - `withContextKey()`: the key signing the context (`HmacContextSigner`); `''` is no key;
+  - `withUnsignedContext()`: the context isn't signed, and a warning is logged on each
+    request. A user can then forge it (go to any route's state, with any parameters): for
+    local development.
+
+  What else a service doesn't give has a default:
   - `withLogger()`: where every part logs (default: nowhere);
-  - `withContextKey()`: the key signing the context (`HmacContextSigner`); without it, or with
-    `''`, the context isn't signed, and a warning is logged on each request;
   - `withRequestUrl()`: how the service's URLs are computed (default: the request's);
   - `withEmulator()`: where browsers are sent (default: the minipavi.fr emulator and gateway);
   - `withHandler()`: a `ConditionalRequestHandler` of the service (e.g. an API, a health
@@ -183,10 +188,11 @@ KernelBuilder::for($router, $messages)
   the signer didn't sign (`ForgedContextException`) is responded to as one that can't be read
   (`UnreadableContextException`: not a JSON object).
   Keep the key out of the repository: the services read it from the environment,
-  **`CONTEXT_SECRET`** (`openssl rand -base64 32`), and don't sign the context without it, with
-  a warning. Changing the key makes the users of sessions in progress start again at the
-  default route. A serializer without signer (`new ContextSerializer($router)`, e.g. for a
-  `ServiceTester`) doesn't sign it (`UnsignedContext`). Two clients:
+  **`CONTEXT_SECRET`** (`openssl rand -base64 32`); `KernelBuilder::build()` refuses to run
+  without it, unless the service says the context isn't signed (`withUnsignedContext()`).
+  Changing the key makes the users of sessions in progress start again at the
+  default route. A serializer without signer (`new ContextSerializer($router)`) doesn't sign
+  it (`UnsignedContext`), nor does a `ServiceTester` given no key. Two clients:
   - **`MiniPaviClient`** (in `Client\MiniPavi\`), for the MiniPavi gateway, through a **`MiniPaviGateway`**, which
     reads the gateway's request (background calls included, which the service doesn't respond
     to) and sends it the response: its exchange and the commands it sends go through it.
@@ -577,8 +583,9 @@ parent.
 
 A mistake in the service's code that the framework finds is a `\LogicException`, not one of
 these: it is fixed in the code, not caught. It is found at boot for two display elements of
-the same tag, or of a tag of the page format (`PageXmlParser`), and a default route that isn't
-a route (`RouterBuilder::build()`); and when run for a controller keeping a state or
+the same tag, or of a tag of the page format (`PageXmlParser`), a default route that isn't
+a route (`RouterBuilder::build()`), and a context neither signed with a key nor said unsigned
+(`KernelBuilder::build()`); and when run for a controller keeping a state or
 parameters of another type than it declares, too many page changes in one request, a request
 that didn't go through `WithUrls`, a response sent once output has started
 (`ResponseEmitter`), or a `ServiceTester` without PHPUnit, or asked for a response there
@@ -591,16 +598,18 @@ Console.
 
 ## Testing a service
 
-`Testing\ServiceTester` scripts a session of a user against a `Service`, without the gateway,
+`Testing\ServiceTester` scripts a session of a user against a service, without the gateway,
 in a PHPUnit test (PHPUnit is suggested by the framework, not required: add it to the
-service's `require-dev`; without it, `ServiceTester`'s constructor says so). It runs the
-service on requests built in memory, gives the context of each response back with the next
+service's `require-dev`; without it, `ServiceTester::for()` says so). It is built from the
+service's `KernelBuilder`, and runs the `Service` its `Kernel` would, wired the same way (its
+context key, maximum of page changes, messages and logger: `KernelBuilder::wiredService()`).
+Without a key nor `withUnsignedContext()`, which `build()` requires, it doesn't sign the
+context, which never leaves the test. It runs the service on requests built in memory, gives the context of each response back with the next
 request, and plays every response since the connection on a simulated `Screen`, as the Minitel
 keeps what isn't cleared:
 
 ```php
-$serializer = new ContextSerializer($router);
-$tester = new ServiceTester(new Service(new Sessions($serializer, $router), $messages), $serializer);   // optionally, a Terminal
+$tester = ServiceTester::for(KernelBuilder::for($router, $messages));   // optionally, a Terminal
 
 $tester->connect()->assertRoute('home')->assertScreenContains('BIENVENUE')
     ->type('2')->press(FunctionKey::Send)->assertRoute('games')
@@ -618,8 +627,8 @@ $tester->connect()->assertRoute('home')->assertScreenContains('BIENVENUE')
 - `screen()`, `response()` (the last `GatewayResponse`) and `context()` give the rest, for
   other assertions.
 
-To test the service as it is served, build its `Service` from the same wiring as its
-`public/index.php`: [the skeleton](https://github.com/remi-san/minipavi-service-skeleton) keeps it in `config/container.php`, which
+To test the service as it is served, give the tester the same `KernelBuilder` as its
+`public/index.php`, from the same wiring: [the skeleton](https://github.com/remi-san/minipavi-service-skeleton) keeps it in `config/container.php`, which
 its `public/index.php` and its `tests/` both require.
 
 ## Messages

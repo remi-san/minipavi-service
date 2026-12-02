@@ -11,23 +11,25 @@ use MiniPaviService\Controller\Response;
 use MiniPaviService\Controller\Response\ChangePage;
 use MiniPaviService\Controller\Response\DisplayPage;
 use MiniPaviService\Controller\Response\RunCommand;
-use MiniPaviService\Core\Context\ContextSerializer;
+use MiniPaviService\Core\Context\Signing\HmacContextSigner;
 use MiniPaviService\Core\Routing\RouterBuilder;
-use MiniPaviService\Core\Service;
-use MiniPaviService\Core\Sessions;
+use MiniPaviService\Http\KernelBuilder;
 use MiniPaviService\Message\MessagesXmlParser;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Terminal;
 use MiniPaviService\Testing\ServiceTester;
 use MiniPaviService\Tests\Support\CallbackController;
-use MiniPaviService\Tests\Support\FailingSigner;
+use MiniPaviService\Tests\Support\MemoryLogger;
 use MiniPaviService\Vdt\Vdt;
 use PHPUnit\Framework\AssertionFailedError;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LogLevel;
 
 final class ServiceTesterTest extends TestCase
 {
+    private KernelBuilder $builder;
+
     private ServiceTester $tester;
 
     /** @var list<Request<ControllerState, NoParameters>> requests the controllers ran on */
@@ -57,12 +59,8 @@ final class ServiceTesterTest extends TestCase
                 ))));
         $router = $routes->build();
 
-        $serializer = new ContextSerializer($router);
-        $this->tester = new ServiceTester(
-            new Service(new Sessions($serializer, $router), (new MessagesXmlParser())->defaults()),
-            $serializer,
-            new Terminal('192.0.2.1', 'websocket', 'Cv5'),
-        );
+        $this->builder = KernelBuilder::for($router, (new MessagesXmlParser())->defaults());
+        $this->tester = ServiceTester::for($this->builder, new Terminal('192.0.2.1', 'websocket', 'Cv5'));
     }
 
     public function testScriptsASessionKeepingTheContext(): void
@@ -194,15 +192,13 @@ final class ServiceTesterTest extends TestCase
 
     public function testNoResponseIsAnError(): void
     {
-        // Not even to the error: the context can't be sent
+        // The controller fails, and the error message too: the service can't respond
         $router = (new RouterBuilder('menu'))
-            ->addRoute('menu', $this->controller(static fn() => new DisplayPage(Vdt::text('MENU'))))
+            ->addRoute('menu', $this->controller(static fn() => throw new \RuntimeException('Failing')))
             ->build();
-        $serializer = new ContextSerializer($router, new FailingSigner());
-        $tester = new ServiceTester(
-            new Service(new Sessions($serializer, $router), (new MessagesXmlParser())->defaults()),
-            $serializer,
-        );
+        $tester = ServiceTester::for(KernelBuilder::for($router, (new MessagesXmlParser())
+            ->defaults()
+            ->with(['error' => 'Erreur {{missing}}'])));
 
         try {
             $tester->connect();
@@ -212,6 +208,45 @@ final class ServiceTesterTest extends TestCase
             return;
         }
         self::fail('A connection without response was taken for one');
+    }
+
+    public function testRunsTheServiceWithTheContextKeyOfTheKernel(): void
+    {
+        $tester = ServiceTester::for($this->builder->withContextKey('secret'))->connect();
+
+        self::assertSame(
+            '{"route":"menu","states":{"menu":"read-input"},"parameters":{"menu":{}}}',
+            (new HmacContextSigner('secret'))->verify($tester->response()->context),
+        );
+        $tester->type('2')->press(FunctionKey::Send)->assertRoute('directory');
+    }
+
+    public function testRunsTheServiceWithAnUnsignedContextWithoutKey(): void
+    {
+        self::assertSame(
+            '{"route":"menu","states":{"menu":"read-input"},"parameters":{"menu":{}}}',
+            ServiceTester::for($this->builder)->connect()->response()->context,
+        );
+    }
+
+    public function testRunsTheServiceWithTheMaxPageChangesOfTheKernel(): void
+    {
+        // The menu's "2" changes page once: an error when none is allowed
+        ServiceTester::for($this->builder->withMaxPageChanges(0))
+            ->connect()
+            ->type('2')
+            ->press(FunctionKey::Send)
+            ->assertLine0('Erreur ! Sommaire pour revenir')
+            ->assertScreenNotContains('Annuaire');
+    }
+
+    public function testRunsTheServiceWithTheLoggerOfTheKernel(): void
+    {
+        $logger = new MemoryLogger();
+
+        ServiceTester::for($this->builder->withLogger($logger))->connect();
+
+        self::assertContains([LogLevel::INFO, 'Connection', ['fctn' => 'CNX']], $logger->records);
     }
 
     public function testKeyBeforeConnectingIsAnError(): void
