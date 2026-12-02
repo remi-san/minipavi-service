@@ -10,9 +10,11 @@ use MiniPaviService\Client\Html\HtmlInputJson;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Span;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(HtmlInputJson::class)]
 final class HtmlInputJsonTest extends TestCase
 {
     public function testReadsBackTheInputItWrote(): void

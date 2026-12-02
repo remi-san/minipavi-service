@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace MiniPaviService\Tests\Io;
 
 use MiniPaviService\Io\Files;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Without PHP's warning on a failure: the tests fail on warnings (phpunit.xml.dist)
  */
+#[CoversClass(Files::class)]
 final class FilesTest extends TestCase
 {
     public function testReadsAndWritesAFile(): void

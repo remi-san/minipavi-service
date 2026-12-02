@@ -6,8 +6,10 @@ namespace MiniPaviService\Tests\Page\Display;
 
 use MiniPaviService\Page\Display\Size;
 use MiniPaviService\Vdt\Videotex;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(Size::class)]
 final class SizeTest extends TestCase
 {
     public function testEachSizeIsItsVideotexAttributeAndWidth(): void

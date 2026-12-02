@@ -7,9 +7,11 @@ namespace MiniPaviService\Tests\Message;
 use MiniPaviService\Message\FrameworkMessage;
 use MiniPaviService\Message\MessagesXmlParser;
 use MiniPaviService\Minitel\FunctionKey;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(FrameworkMessage::class)]
 final class FrameworkMessageTest extends TestCase
 {
     /**

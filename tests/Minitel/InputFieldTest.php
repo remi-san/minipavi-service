@@ -10,8 +10,10 @@ use MiniPaviService\Minitel\InputValues;
 use MiniPaviService\Minitel\Mask;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Span;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(InputField::class)]
 final class InputFieldTest extends TestCase
 {
     public function testIsAMessageWithSeveralLines(): void

@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace MiniPaviService\Tests\Core\Context\Signing;
 
 use MiniPaviService\Core\Context\Signing\UnsignedContext;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(UnsignedContext::class)]
 final class UnsignedContextTest extends TestCase
 {
     public function testLeavesTheContextAsItIs(): void

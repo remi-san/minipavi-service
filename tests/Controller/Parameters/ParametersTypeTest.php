@@ -8,8 +8,10 @@ use MiniPaviService\Controller\Pagination\PageParameters;
 use MiniPaviService\Controller\Parameters\NoParameters;
 use MiniPaviService\Controller\Parameters\ParametersType;
 use MiniPaviService\Controller\Parameters\Values;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(ParametersType::class)]
 final class ParametersTypeTest extends TestCase
 {
     public function testReadsItsParametersFromValues(): void

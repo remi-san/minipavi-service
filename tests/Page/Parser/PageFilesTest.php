@@ -6,17 +6,75 @@ namespace MiniPaviService\Tests\Page\Parser;
 
 use MiniPaviService\Message\MessagesXmlParser;
 use MiniPaviService\Minitel\Terminal;
+use MiniPaviService\Page\Building\AttributeValues;
 use MiniPaviService\Page\Building\PageXmlException;
+use MiniPaviService\Page\Display\Background;
+use MiniPaviService\Page\Display\Display;
+use MiniPaviService\Page\MinitelPage;
+use MiniPaviService\Page\Parser\Element\BackgroundBuilder;
+use MiniPaviService\Page\Parser\Element\EndKeyBuilder;
+use MiniPaviService\Page\Parser\Element\ImageBuilder;
+use MiniPaviService\Page\Parser\Element\KeyBuilder;
+use MiniPaviService\Page\Parser\Element\LineBuilder;
+use MiniPaviService\Page\Parser\Element\TextBuilder;
+use MiniPaviService\Page\Parser\ElementFactory;
+use MiniPaviService\Page\Parser\PageFiles;
+use MiniPaviService\Page\Parser\PageMessages;
+use MiniPaviService\Page\Parser\PageSettings;
+use MiniPaviService\Page\Parser\PageType;
 use MiniPaviService\Page\Parser\PageXmlParser;
+use MiniPaviService\Page\Parser\StandardElement;
+use MiniPaviService\Page\Parser\StandardElements;
+use MiniPaviService\Page\Parser\Tag\ElementTagParser;
+use MiniPaviService\Page\Parser\Tag\NodesParser;
+use MiniPaviService\Page\Parser\Tag\ParsedNodes;
+use MiniPaviService\Page\Parser\Tag\TagPosition;
+use MiniPaviService\Page\Parser\Tag\XmlTag;
+use MiniPaviService\Page\Setup;
+use MiniPaviService\Page\StaticContent;
+use MiniPaviService\Page\Template\ElementNode;
+use MiniPaviService\Page\Template\Nodes;
 use MiniPaviService\Page\Template\TemplateException;
+use MiniPaviService\Page\TemplateContent;
 use MiniPaviService\Tests\Support\MemoryFiles;
 use MiniPaviService\Tests\Support\ParsedPages;
 use MiniPaviService\Tests\Support\ScreenRows;
+use MiniPaviService\Xml\XmlElements;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The files a page reads: the page itself, and its Videotex files
  */
+#[CoversClass(AttributeValues::class)]
+#[CoversClass(Background::class)]
+#[CoversClass(Display::class)]
+#[CoversClass(MinitelPage::class)]
+#[CoversClass(ElementFactory::class)]
+#[CoversClass(BackgroundBuilder::class)]
+#[CoversClass(EndKeyBuilder::class)]
+#[CoversClass(ImageBuilder::class)]
+#[CoversClass(KeyBuilder::class)]
+#[CoversClass(LineBuilder::class)]
+#[CoversClass(TextBuilder::class)]
+#[CoversClass(PageFiles::class)]
+#[CoversClass(PageMessages::class)]
+#[CoversClass(PageSettings::class)]
+#[CoversClass(PageType::class)]
+#[CoversClass(PageXmlParser::class)]
+#[CoversClass(StandardElement::class)]
+#[CoversClass(StandardElements::class)]
+#[CoversClass(ElementTagParser::class)]
+#[CoversClass(NodesParser::class)]
+#[CoversClass(ParsedNodes::class)]
+#[CoversClass(TagPosition::class)]
+#[CoversClass(XmlTag::class)]
+#[CoversClass(Setup::class)]
+#[CoversClass(StaticContent::class)]
+#[CoversClass(TemplateContent::class)]
+#[CoversClass(ElementNode::class)]
+#[CoversClass(Nodes::class)]
+#[CoversClass(XmlElements::class)]
 final class PageFilesTest extends TestCase
 {
     private ParsedPages $pages;

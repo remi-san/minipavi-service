@@ -6,14 +6,35 @@ namespace MiniPaviService\Tests\Core\Service;
 
 use MiniPaviService\Controller\ControllerState;
 use MiniPaviService\Controller\Pagination\PageParameters;
+use MiniPaviService\Controller\Parameters\NoParameters;
+use MiniPaviService\Controller\Response\ChangePage;
+use MiniPaviService\Controller\Response\DisplayPage;
+use MiniPaviService\Controller\Response\KeepingResponse;
+use MiniPaviService\Core\Context\KeptRoute;
+use MiniPaviService\Core\RequestFlow;
+use MiniPaviService\Core\RequestServer;
+use MiniPaviService\Core\Service;
+use MiniPaviService\Core\Sessions;
+use MiniPaviService\Gateway\GatewayResponse;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Tests\Support\RecordingService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The service's page changes, as the gateway sees them (Service::handle()): the controller they
  * start and the one they leave, and how many one request allows
  */
+#[CoversClass(NoParameters::class)]
+#[CoversClass(ChangePage::class)]
+#[CoversClass(DisplayPage::class)]
+#[CoversClass(KeepingResponse::class)]
+#[CoversClass(KeptRoute::class)]
+#[CoversClass(RequestFlow::class)]
+#[CoversClass(RequestServer::class)]
+#[CoversClass(Service::class)]
+#[CoversClass(Sessions::class)]
+#[CoversClass(GatewayResponse::class)]
 final class ServicePageChangesTest extends TestCase
 {
     private RecordingService $service;

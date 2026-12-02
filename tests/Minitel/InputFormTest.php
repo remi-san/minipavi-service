@@ -12,9 +12,12 @@ use MiniPaviService\Minitel\InputValues;
 use MiniPaviService\Minitel\Mask;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Span;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(FormField::class)]
+#[CoversClass(InputForm::class)]
 final class InputFormTest extends TestCase
 {
     public function testSommaireAlwaysValidatesAForm(): void

@@ -6,8 +6,10 @@ namespace MiniPaviService\Tests\Minitel;
 
 use MiniPaviService\InvalidValueException;
 use MiniPaviService\Minitel\InputValues;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(InputValues::class)]
 final class InputValuesTest extends TestCase
 {
     public function testNoneHasNoText(): void

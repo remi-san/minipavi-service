@@ -6,9 +6,11 @@ namespace MiniPaviService\Tests\Minitel;
 
 use MiniPaviService\InvalidValueException;
 use MiniPaviService\Minitel\Mask;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(Mask::class)]
 final class MaskTest extends TestCase
 {
     /**

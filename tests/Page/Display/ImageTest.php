@@ -12,9 +12,11 @@ use MiniPaviService\Minitel\Terminal;
 use MiniPaviService\Page\Display\Image;
 use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Vdt;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(Image::class)]
 final class ImageTest extends TestCase
 {
     /**

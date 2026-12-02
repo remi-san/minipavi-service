@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Tests\Controller;
 
+use MiniPaviService\Controller\ConnectionCodeReader;
 use MiniPaviService\Controller\ControllerState;
+use MiniPaviService\Controller\FunctionKeyReader;
 use MiniPaviService\Controller\Pagination\PageParameters;
 use MiniPaviService\Controller\Parameters\NoParameters;
 use MiniPaviService\Controller\Request;
@@ -12,9 +14,15 @@ use MiniPaviService\Minitel\ConnectionCode;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\Key;
 use MiniPaviService\Minitel\Terminal;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(ConnectionCodeReader::class)]
+#[CoversClass(FunctionKeyReader::class)]
+#[CoversClass(Request::class)]
+#[CoversClass(ConnectionCode::class)]
+#[CoversClass(Terminal::class)]
 final class RequestTest extends TestCase
 {
     public function testCarriesTheUserInput(): void

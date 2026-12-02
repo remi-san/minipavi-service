@@ -8,8 +8,11 @@ use MiniPaviService\Http\Dispatch\FromMiniPaviGateway;
 use MiniPaviService\Http\Dispatch\QueryParameterEquals;
 use MiniPaviService\Tests\Support\HttpRequests;
 use Nyholm\Psr7\ServerRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(FromMiniPaviGateway::class)]
+#[CoversClass(QueryParameterEquals::class)]
 final class RequestMatcherTest extends TestCase
 {
     public function testFromMiniPaviGatewayMatchesItsUserAgent(): void

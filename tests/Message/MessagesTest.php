@@ -6,17 +6,26 @@ namespace MiniPaviService\Tests\Message;
 
 use MiniPaviService\InvalidValueException;
 use MiniPaviService\Message\FrameworkMessage;
+use MiniPaviService\Message\MessageElement;
 use MiniPaviService\Message\Messages;
 use MiniPaviService\Message\MessagesException;
 use MiniPaviService\Message\MessagesXmlParser;
+use MiniPaviService\Message\MessageTexts;
 use MiniPaviService\Tests\Support\FailingProperties;
 use MiniPaviService\Tests\Support\MemoryFiles;
 use MiniPaviService\Tests\Support\PrivateProperties;
 use MiniPaviService\Tests\Support\SharingMessage;
 use MiniPaviService\Tests\Support\TestMessage;
+use MiniPaviService\Xml\XmlElements;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(MessageElement::class)]
+#[CoversClass(MessageTexts::class)]
+#[CoversClass(Messages::class)]
+#[CoversClass(MessagesXmlParser::class)]
+#[CoversClass(XmlElements::class)]
 final class MessagesTest extends TestCase
 {
     public function testTheFrameworkDefinesItsMessages(): void

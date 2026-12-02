@@ -9,9 +9,21 @@ use MiniPaviService\Tests\Support\VdtFixtures;
 use MiniPaviService\Tests\Vdt\Screen\CursorTest;
 use MiniPaviService\Tests\Vdt\Screen\SequencesTest;
 use MiniPaviService\Vdt\Offset;
+use MiniPaviService\Vdt\Playing\Token\CarriageReturn;
+use MiniPaviService\Vdt\Screen\Attributes;
+use MiniPaviService\Vdt\Screen\Cursor;
 use MiniPaviService\Vdt\Screen\Screen;
+use MiniPaviService\Vdt\Screen\ShownScreen;
+use MiniPaviService\Vdt\Screen\ShownScreens;
+use MiniPaviService\Vdt\Screen\ShownText;
+use MiniPaviService\Vdt\Screen\Zone;
+use MiniPaviService\Vdt\Screen\ZoneRestart;
 use MiniPaviService\Vdt\Vdt;
 use MiniPaviService\Vdt\Videotex;
+use MiniPaviService\Vdt\Writing\OffsetWriter;
+use MiniPaviService\Vdt\Writing\Writer;
+use MiniPaviService\Vdt\Writing\WrittenCharacter;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\DataProviderExternal;
 use PHPUnit\Framework\TestCase;
@@ -20,6 +32,18 @@ use PHPUnit\Framework\TestCase;
  * Offset moves the screen a content draws: what goes off it, the status row, and the golden
  * files
  */
+#[CoversClass(Offset::class)]
+#[CoversClass(CarriageReturn::class)]
+#[CoversClass(Attributes::class)]
+#[CoversClass(Cursor::class)]
+#[CoversClass(ShownScreen::class)]
+#[CoversClass(ShownScreens::class)]
+#[CoversClass(ShownText::class)]
+#[CoversClass(Zone::class)]
+#[CoversClass(ZoneRestart::class)]
+#[CoversClass(OffsetWriter::class)]
+#[CoversClass(Writer::class)]
+#[CoversClass(WrittenCharacter::class)]
 final class OffsetTest extends TestCase
 {
     // PHPUnit's assertions take no named arguments: their messages are constants

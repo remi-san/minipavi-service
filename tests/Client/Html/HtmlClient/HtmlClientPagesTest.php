@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Tests\Client\Html\HtmlClient;
 
+use MiniPaviService\Client\Html\HtmlClient;
+use MiniPaviService\Client\Html\HtmlCommandRenderer;
+use MiniPaviService\Client\Html\HtmlExchange;
 use MiniPaviService\Client\Html\HtmlForm;
+use MiniPaviService\Client\Html\HtmlPageState;
 use MiniPaviService\Client\Html\HtmlRenderer;
+use MiniPaviService\Client\Html\PostedForm;
 use MiniPaviService\Gateway\GatewayResponse;
 use MiniPaviService\Message\MessagesXmlParser;
 use MiniPaviService\Minitel\Position;
@@ -14,12 +19,18 @@ use MiniPaviService\Tests\Support\HtmlClients;
 use MiniPaviService\Tests\Support\HttpRequests;
 use MiniPaviService\Vdt\ClearScreens;
 use MiniPaviService\Vdt\Vdt;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The page the HTML view gives the browser, as the browser reads it: an HTML response, its
  * title, the screen it shows and keeps for the next response, and the context it posts back
  */
+#[CoversClass(HtmlClient::class)]
+#[CoversClass(HtmlCommandRenderer::class)]
+#[CoversClass(HtmlExchange::class)]
+#[CoversClass(HtmlPageState::class)]
+#[CoversClass(PostedForm::class)]
 final class HtmlClientPagesTest extends TestCase
 {
     public function testPageKeepsTheContextAndTheScreen(): void

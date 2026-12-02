@@ -8,9 +8,12 @@ use MiniPaviService\Minitel\ConnectionCode;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\Key;
 use MiniPaviService\Tests\Support\DescribedKey;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(ConnectionCode::class)]
+#[CoversClass(FunctionKey::class)]
 final class KeyTest extends TestCase
 {
     /**

@@ -9,8 +9,10 @@ use MiniPaviService\Http\Url\UrlAttribute;
 use MiniPaviService\Http\Url\WithUrls;
 use MiniPaviService\Tests\Support\RecordingHandler;
 use Nyholm\Psr7\ServerRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(WithUrls::class)]
 final class WithUrlsTest extends TestCase
 {
     public function testGivesTheRequestWithItsUrls(): void

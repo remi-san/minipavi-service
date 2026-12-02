@@ -4,6 +4,12 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Tests\Client\Html\HtmlClient;
 
+use MiniPaviService\Client\Html\HtmlClient;
+use MiniPaviService\Client\Html\HtmlCommandRenderer;
+use MiniPaviService\Client\Html\HtmlExchange;
+use MiniPaviService\Client\Html\HtmlField;
+use MiniPaviService\Client\Html\HtmlPageState;
+use MiniPaviService\Client\Html\PostedForm;
 use MiniPaviService\Controller\Parameters\NoParameters;
 use MiniPaviService\Controller\Request;
 use MiniPaviService\Controller\Response\ChangePage;
@@ -30,6 +36,7 @@ use MiniPaviService\Tests\Support\HtmlClients;
 use MiniPaviService\Tests\Support\HttpRequests;
 use MiniPaviService\Tests\Support\MemoryLogger;
 use MiniPaviService\Vdt\Vdt;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -37,6 +44,12 @@ use PHPUnit\Framework\TestCase;
  * The requests the HTML view reads from the browser: a connection, the key pressed with what
  * was typed and the page it was pressed on, and the service it navigates
  */
+#[CoversClass(HtmlClient::class)]
+#[CoversClass(HtmlCommandRenderer::class)]
+#[CoversClass(HtmlExchange::class)]
+#[CoversClass(HtmlField::class)]
+#[CoversClass(HtmlPageState::class)]
+#[CoversClass(PostedForm::class)]
 final class HtmlClientRequestsTest extends TestCase
 {
     /**

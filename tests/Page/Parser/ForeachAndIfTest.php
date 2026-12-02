@@ -5,14 +5,85 @@ declare(strict_types=1);
 namespace MiniPaviService\Tests\Page\Parser;
 
 use MiniPaviService\Minitel\Terminal;
+use MiniPaviService\Page\Building\AttributeValues;
+use MiniPaviService\Page\Display\Background;
+use MiniPaviService\Page\Display\Display;
+use MiniPaviService\Page\Display\Line;
+use MiniPaviService\Page\MinitelPage;
+use MiniPaviService\Page\Parser\Element\BackgroundBuilder;
+use MiniPaviService\Page\Parser\Element\EndKeyBuilder;
+use MiniPaviService\Page\Parser\Element\ImageBuilder;
+use MiniPaviService\Page\Parser\Element\KeyBuilder;
+use MiniPaviService\Page\Parser\Element\LineBuilder;
+use MiniPaviService\Page\Parser\Element\TextBuilder;
+use MiniPaviService\Page\Parser\ElementFactory;
+use MiniPaviService\Page\Parser\PageFiles;
+use MiniPaviService\Page\Parser\PageMessages;
+use MiniPaviService\Page\Parser\PageSettings;
+use MiniPaviService\Page\Parser\PageType;
+use MiniPaviService\Page\Parser\PageXmlParser;
+use MiniPaviService\Page\Parser\StandardElement;
+use MiniPaviService\Page\Parser\StandardElements;
+use MiniPaviService\Page\Parser\Tag\ElementTagParser;
+use MiniPaviService\Page\Parser\Tag\ForeachLoop;
+use MiniPaviService\Page\Parser\Tag\ForeachTagParser;
+use MiniPaviService\Page\Parser\Tag\IfTagParser;
+use MiniPaviService\Page\Parser\Tag\IfTest;
+use MiniPaviService\Page\Parser\Tag\NodesParser;
+use MiniPaviService\Page\Parser\Tag\ParsedNodes;
+use MiniPaviService\Page\Parser\Tag\TagPosition;
+use MiniPaviService\Page\Parser\Tag\XmlTag;
+use MiniPaviService\Page\Setup;
+use MiniPaviService\Page\Template\ElementNode;
+use MiniPaviService\Page\Template\ForeachNode;
+use MiniPaviService\Page\Template\IfNode;
+use MiniPaviService\Page\Template\Nodes;
+use MiniPaviService\Page\TemplateContent;
 use MiniPaviService\Tests\Support\ParsedPages;
 use MiniPaviService\Tests\Support\ScreenRows;
+use MiniPaviService\Xml\XmlElements;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
  * What a template draws with <foreach> and <if>, and with the data it is given
  */
+#[CoversClass(AttributeValues::class)]
+#[CoversClass(Background::class)]
+#[CoversClass(Display::class)]
+#[CoversClass(Line::class)]
+#[CoversClass(MinitelPage::class)]
+#[CoversClass(ElementFactory::class)]
+#[CoversClass(BackgroundBuilder::class)]
+#[CoversClass(EndKeyBuilder::class)]
+#[CoversClass(ImageBuilder::class)]
+#[CoversClass(KeyBuilder::class)]
+#[CoversClass(LineBuilder::class)]
+#[CoversClass(TextBuilder::class)]
+#[CoversClass(PageFiles::class)]
+#[CoversClass(PageMessages::class)]
+#[CoversClass(PageSettings::class)]
+#[CoversClass(PageType::class)]
+#[CoversClass(PageXmlParser::class)]
+#[CoversClass(StandardElement::class)]
+#[CoversClass(StandardElements::class)]
+#[CoversClass(ElementTagParser::class)]
+#[CoversClass(ForeachLoop::class)]
+#[CoversClass(ForeachTagParser::class)]
+#[CoversClass(IfTagParser::class)]
+#[CoversClass(IfTest::class)]
+#[CoversClass(NodesParser::class)]
+#[CoversClass(ParsedNodes::class)]
+#[CoversClass(TagPosition::class)]
+#[CoversClass(XmlTag::class)]
+#[CoversClass(Setup::class)]
+#[CoversClass(TemplateContent::class)]
+#[CoversClass(ElementNode::class)]
+#[CoversClass(ForeachNode::class)]
+#[CoversClass(IfNode::class)]
+#[CoversClass(Nodes::class)]
+#[CoversClass(XmlElements::class)]
 final class ForeachAndIfTest extends TestCase
 {
     private ParsedPages $pages;

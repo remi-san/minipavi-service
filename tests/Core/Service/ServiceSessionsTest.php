@@ -7,19 +7,26 @@ namespace MiniPaviService\Tests\Core\Service;
 use MiniPaviService\Controller\ControllerState;
 use MiniPaviService\Controller\Parameters\NoParameters;
 use MiniPaviService\Controller\Request;
+use MiniPaviService\Controller\Response\ChangePage;
 use MiniPaviService\Controller\Response\DisplayPage;
+use MiniPaviService\Controller\Response\KeepingResponse;
 use MiniPaviService\Core\Context\ContextSerializer;
+use MiniPaviService\Core\Context\KeptRoute;
 use MiniPaviService\Core\Context\Signing\ForgedContextException;
 use MiniPaviService\Core\Context\Signing\HmacContextSigner;
+use MiniPaviService\Core\RequestFlow;
+use MiniPaviService\Core\RequestServer;
 use MiniPaviService\Core\Routing\RouterBuilder;
 use MiniPaviService\Core\Service;
 use MiniPaviService\Core\Sessions;
 use MiniPaviService\Gateway\GatewayRequest;
+use MiniPaviService\Gateway\GatewayResponse;
 use MiniPaviService\Message\MessagesXmlParser;
 use MiniPaviService\Minitel\ConnectionCode;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Tests\Support\RecordingService;
 use MiniPaviService\Vdt\Vdt;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LogLevel;
@@ -28,6 +35,16 @@ use Psr\Log\LogLevel;
  * The service's sessions, as the gateway sees them (Service::handle()): connections,
  * disconnections and background calls, and the context each request comes back with
  */
+#[CoversClass(NoParameters::class)]
+#[CoversClass(ChangePage::class)]
+#[CoversClass(DisplayPage::class)]
+#[CoversClass(KeepingResponse::class)]
+#[CoversClass(KeptRoute::class)]
+#[CoversClass(RequestFlow::class)]
+#[CoversClass(RequestServer::class)]
+#[CoversClass(Service::class)]
+#[CoversClass(Sessions::class)]
+#[CoversClass(GatewayResponse::class)]
 final class ServiceSessionsTest extends TestCase
 {
     private RecordingService $service;

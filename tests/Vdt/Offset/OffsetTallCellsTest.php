@@ -10,10 +10,20 @@ use MiniPaviService\Vdt\Screen\Attribute\CharacterSize;
 use MiniPaviService\Vdt\Screen\Attribute\Underlining;
 use MiniPaviService\Vdt\Screen\Attributes;
 use MiniPaviService\Vdt\Screen\Cell;
+use MiniPaviService\Vdt\Screen\Cursor;
 use MiniPaviService\Vdt\Screen\Part;
 use MiniPaviService\Vdt\Screen\Screen;
+use MiniPaviService\Vdt\Screen\ShownScreen;
+use MiniPaviService\Vdt\Screen\ShownScreens;
+use MiniPaviService\Vdt\Screen\ShownText;
+use MiniPaviService\Vdt\Screen\Zone;
+use MiniPaviService\Vdt\Screen\ZoneRestart;
 use MiniPaviService\Vdt\Vdt;
+use MiniPaviService\Vdt\Writing\OffsetWriter;
+use MiniPaviService\Vdt\Writing\Writer;
+use MiniPaviService\Vdt\Writing\WrittenCharacter;
 use PHPUnit\Framework\AssertionFailedError;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -21,6 +31,17 @@ use PHPUnit\Framework\TestCase;
  * Double-height and double-size cells moved by Offset, and their halves on the rows they
  * are moved to
  */
+#[CoversClass(Offset::class)]
+#[CoversClass(Attributes::class)]
+#[CoversClass(Cursor::class)]
+#[CoversClass(ShownScreen::class)]
+#[CoversClass(ShownScreens::class)]
+#[CoversClass(ShownText::class)]
+#[CoversClass(Zone::class)]
+#[CoversClass(ZoneRestart::class)]
+#[CoversClass(OffsetWriter::class)]
+#[CoversClass(Writer::class)]
+#[CoversClass(WrittenCharacter::class)]
 final class OffsetTallCellsTest extends TestCase
 {
     public function testOffsetMovesATallCharacterWrappedTwoRowsDown(): void

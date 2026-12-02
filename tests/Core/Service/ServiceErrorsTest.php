@@ -5,11 +5,19 @@ declare(strict_types=1);
 namespace MiniPaviService\Tests\Core\Service;
 
 use MiniPaviService\Controller\ControllerState;
+use MiniPaviService\Controller\Parameters\NoParameters;
+use MiniPaviService\Controller\Response\ChangePage;
+use MiniPaviService\Controller\Response\DisplayPage;
+use MiniPaviService\Controller\Response\KeepingResponse;
 use MiniPaviService\Core\Context\ContextSerializer;
+use MiniPaviService\Core\Context\KeptRoute;
+use MiniPaviService\Core\RequestFlow;
+use MiniPaviService\Core\RequestServer;
 use MiniPaviService\Core\Service;
 use MiniPaviService\Core\Sessions;
 use MiniPaviService\Gateway\Command\WaitForKeyCommand;
 use MiniPaviService\Gateway\GatewayRequest;
+use MiniPaviService\Gateway\GatewayResponse;
 use MiniPaviService\Message\Messages;
 use MiniPaviService\Message\MessagesException;
 use MiniPaviService\Message\MessagesXmlParser;
@@ -17,6 +25,7 @@ use MiniPaviService\Minitel\ConnectionCode;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Tests\Support\FailingSigner;
 use MiniPaviService\Tests\Support\RecordingService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LogLevel;
 
@@ -24,6 +33,16 @@ use Psr\Log\LogLevel;
  * The service's errors, as the gateway sees them (Service::handle()): logged, responded to on
  * line 0, and the session starting again after them
  */
+#[CoversClass(NoParameters::class)]
+#[CoversClass(ChangePage::class)]
+#[CoversClass(DisplayPage::class)]
+#[CoversClass(KeepingResponse::class)]
+#[CoversClass(KeptRoute::class)]
+#[CoversClass(RequestFlow::class)]
+#[CoversClass(RequestServer::class)]
+#[CoversClass(Service::class)]
+#[CoversClass(Sessions::class)]
+#[CoversClass(GatewayResponse::class)]
 final class ServiceErrorsTest extends TestCase
 {
     private RecordingService $service;

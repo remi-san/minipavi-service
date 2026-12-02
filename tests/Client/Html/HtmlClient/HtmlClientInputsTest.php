@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Tests\Client\Html\HtmlClient;
 
+use MiniPaviService\Client\Html\HtmlClient;
+use MiniPaviService\Client\Html\HtmlCommandRenderer;
+use MiniPaviService\Client\Html\HtmlExchange;
+use MiniPaviService\Client\Html\HtmlField;
+use MiniPaviService\Client\Html\HtmlPageState;
 use MiniPaviService\Gateway\Command\FormCommand;
 use MiniPaviService\Gateway\Command\InputCommand;
 use MiniPaviService\Gateway\GatewayResponse;
@@ -18,12 +23,18 @@ use MiniPaviService\Minitel\Span;
 use MiniPaviService\Tests\Support\BrowserPages;
 use MiniPaviService\Tests\Support\HtmlClients;
 use MiniPaviService\Vdt\Vdt;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The input of a page of the HTML view, as the browser reads it: its fields, where they are
  * over the screen and what they show, and the keys the user can press
  */
+#[CoversClass(HtmlClient::class)]
+#[CoversClass(HtmlCommandRenderer::class)]
+#[CoversClass(HtmlExchange::class)]
+#[CoversClass(HtmlField::class)]
+#[CoversClass(HtmlPageState::class)]
 final class HtmlClientInputsTest extends TestCase
 {
     public function testTextFieldOverTheScreen(): void

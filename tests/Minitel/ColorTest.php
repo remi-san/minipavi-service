@@ -6,8 +6,10 @@ namespace MiniPaviService\Tests\Minitel;
 
 use MiniPaviService\InvalidValueException;
 use MiniPaviService\Minitel\Color;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(Color::class)]
 final class ColorTest extends TestCase
 {
     public function testEachColorIsItsIndex(): void

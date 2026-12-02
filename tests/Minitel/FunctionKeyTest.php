@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace MiniPaviService\Tests\Minitel;
 
 use MiniPaviService\Minitel\FunctionKey;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(FunctionKey::class)]
 final class FunctionKeyTest extends TestCase
 {
     public function testHasTheNamesTheGatewaySends(): void

@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace MiniPaviService\Tests\Controller\Parameters;
 
 use MiniPaviService\Controller\Parameters\Values;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Raw parameters from the context (possibly forged), read typed
  */
+#[CoversClass(Values::class)]
 final class ValuesTest extends TestCase
 {
     /**

@@ -7,14 +7,20 @@ namespace MiniPaviService\Tests\Vdt;
 use MiniPaviService\InvalidValueException;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Tests\Support\VdtFixtures;
+use MiniPaviService\Vdt\G2;
 use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Vdt;
+use MiniPaviService\Vdt\Videotex;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Videotex content: text, repetitions, and joining contents
  */
+#[CoversClass(G2::class)]
+#[CoversClass(Vdt::class)]
+#[CoversClass(Videotex::class)]
 final class VdtTest extends TestCase
 {
     public function testTextShowsItsAccents(): void

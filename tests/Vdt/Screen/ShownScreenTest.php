@@ -10,6 +10,7 @@ use MiniPaviService\Vdt\Screen\Attribute\Charset;
 use MiniPaviService\Vdt\Screen\Attributes;
 use MiniPaviService\Vdt\Screen\ShownScreen;
 use MiniPaviService\Vdt\Screen\Zone;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -17,6 +18,7 @@ use PHPUnit\Framework\TestCase;
  * while that row shows the same character there: drawn at the same row and column, a space or
  * not as it is (ShownScreen::showsOnTop())
  */
+#[CoversClass(ShownScreen::class)]
 final class ShownScreenTest extends TestCase
 {
     public function testTheTopHalfOfATallSpaceShows(): void

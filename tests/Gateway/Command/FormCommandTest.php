@@ -12,8 +12,11 @@ use MiniPaviService\Minitel\InputValues;
 use MiniPaviService\Minitel\Mask;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Span;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(FormCommand::class)]
+#[CoversClass(FormField::class)]
 final class FormCommandTest extends TestCase
 {
     public function testIsPrefilledWithTheValuesGiven(): void

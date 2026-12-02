@@ -11,8 +11,10 @@ use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Screen\Zone;
 use MiniPaviService\Vdt\Vdt;
 use MiniPaviService\Vdt\Writing\Writer;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(Writer::class)]
 final class WriterTest extends TestCase
 {
     public function testWritesASpaceAsADelimiterOfAZoneTheCellsBeforeItArentIn(): void

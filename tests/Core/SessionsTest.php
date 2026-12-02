@@ -9,8 +9,10 @@ use MiniPaviService\Core\Routing\RouterBuilder;
 use MiniPaviService\Core\Sessions;
 use MiniPaviService\InvalidValueException;
 use MiniPaviService\Tests\Support\StepController;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(Sessions::class)]
 final class SessionsTest extends TestCase
 {
     public function testThePageChangesAllowedCantBeNegative(): void

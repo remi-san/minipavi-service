@@ -7,9 +7,11 @@ namespace MiniPaviService\Tests\Text;
 use MiniPaviService\InvalidValueException;
 use MiniPaviService\Tests\Support\ExhaustedBacktrackLimit;
 use MiniPaviService\Text\Placeholders;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(Placeholders::class)]
 final class PlaceholdersTest extends TestCase
 {
     public function testReplacesVariables(): void

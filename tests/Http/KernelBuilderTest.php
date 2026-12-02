@@ -16,7 +16,10 @@ use MiniPaviService\Http\Dispatch\ConditionalRequestHandler;
 use MiniPaviService\Http\Dispatch\QueryParameterEquals;
 use MiniPaviService\Http\Emulator\EmulatorConfig;
 use MiniPaviService\Http\KernelBuilder;
+use MiniPaviService\Http\PhpHeaderSender;
 use MiniPaviService\Http\Url\RequestUrl;
+use MiniPaviService\Http\Url\UrlAttribute;
+use MiniPaviService\Http\WiredService;
 use MiniPaviService\InvalidValueException;
 use MiniPaviService\Message\MessagesXmlParser;
 use MiniPaviService\Minitel\ConnectionCode;
@@ -25,6 +28,7 @@ use MiniPaviService\Tests\Support\CallbackController;
 use MiniPaviService\Tests\Support\MemoryLogger;
 use MiniPaviService\Tests\Support\RecordingHandler;
 use MiniPaviService\Vdt\Vdt;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LogLevel;
@@ -33,6 +37,10 @@ use Psr\Log\LogLevel;
  * Runs the Kernel built, on requests set in the globals, and reads what it sends: in separate
  * processes. From the command line, PHP keeps the status code, but sends no headers.
  */
+#[CoversClass(KernelBuilder::class)]
+#[CoversClass(PhpHeaderSender::class)]
+#[CoversClass(UrlAttribute::class)]
+#[CoversClass(WiredService::class)]
 final class KernelBuilderTest extends TestCase
 {
     // The context of the home page, as the service sends it to a browser

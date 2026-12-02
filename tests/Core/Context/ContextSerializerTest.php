@@ -26,9 +26,13 @@ use MiniPaviService\Tests\Support\QueryParameters;
 use MiniPaviService\Tests\Support\SearchController;
 use MiniPaviService\Tests\Support\SearchState;
 use MiniPaviService\Vdt\Vdt;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(PageParameters::class)]
+#[CoversClass(ContextSerializer::class)]
+#[CoversClass(KeptRoute::class)]
 final class ContextSerializerTest extends TestCase
 {
     private Router $router;

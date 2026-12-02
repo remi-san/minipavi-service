@@ -19,6 +19,7 @@ use MiniPaviService\Tests\Support\HttpRequests;
 use MiniPaviService\Tests\Support\MemoryFiles;
 use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Vdt;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -26,6 +27,7 @@ use PHPUnit\Framework\TestCase;
  * The page's HTML as it is written (what the browser makes of it: the tests of
  * Tests\Client\Html\HtmlClient); the screen's own HTML is HtmlRendererTest's
  */
+#[CoversClass(HtmlForm::class)]
 final class HtmlFormTest extends TestCase
 {
     // The page's style, after the screen's

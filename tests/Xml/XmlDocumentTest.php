@@ -6,8 +6,10 @@ namespace MiniPaviService\Tests\Xml;
 
 use MiniPaviService\Xml\XmlDocument;
 use MiniPaviService\Xml\XmlException;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(XmlDocument::class)]
 final class XmlDocumentTest extends TestCase
 {
     public function testReadsTheRootWithCdataAsText(): void

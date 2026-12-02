@@ -12,6 +12,7 @@ use MiniPaviService\Page\Display\Size;
 use MiniPaviService\Page\Display\Text;
 use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Vdt;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -23,6 +24,7 @@ use PHPUnit\Framework\TestCase;
  * ends with a space on black, so that the colour doesn't run over what the row already shows
  * (MiniPavi's emulator, #92: each case checked on its screen)
  */
+#[CoversClass(Text::class)]
 final class TextTest extends TestCase
 {
     private const ROW = 10;

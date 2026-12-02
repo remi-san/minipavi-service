@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace MiniPaviService\Tests\Page\Building;
 
 use MiniPaviService\Page\Building\Rows;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(Rows::class)]
 final class RowsTest extends TestCase
 {
     public function testRowsOfThePageAreThemselves(): void

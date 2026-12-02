@@ -17,12 +17,24 @@ use MiniPaviService\Vdt\Screen\Attribute\Underlining;
 use MiniPaviService\Vdt\Screen\Attributes;
 use MiniPaviService\Vdt\Screen\Zone;
 use MiniPaviService\Vdt\Videotex;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The attributes Videotex content sets with ESC and a byte, read from it and written back
  */
+#[CoversClass(AttributeReader::class)]
+#[CoversClass(BackgroundColor::class)]
+#[CoversClass(Blinking::class)]
+#[CoversClass(CharacterSize::class)]
+#[CoversClass(Charset::class)]
+#[CoversClass(Inversion::class)]
+#[CoversClass(Masking::class)]
+#[CoversClass(TextColor::class)]
+#[CoversClass(Underlining::class)]
+#[CoversClass(Attributes::class)]
+#[CoversClass(Zone::class)]
 final class AttributeTest extends TestCase
 {
     // The bytes after ESC setting an attribute: the colours, the sizes, blinking, masking,

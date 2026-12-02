@@ -11,10 +11,13 @@ use MiniPaviService\Http\Dispatch\QueryParameterEquals;
 use MiniPaviService\Tests\Support\HttpRequests;
 use MiniPaviService\Tests\Support\MemoryLogger;
 use MiniPaviService\Tests\Support\RecordingHandler;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LogLevel;
 
+#[CoversClass(ConditionalRequestHandler::class)]
+#[CoversClass(Dispatcher::class)]
 final class DispatcherTest extends TestCase
 {
     private Dispatcher $dispatcher;

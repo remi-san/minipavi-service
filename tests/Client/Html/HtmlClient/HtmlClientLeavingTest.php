@@ -4,6 +4,12 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Tests\Client\Html\HtmlClient;
 
+use MiniPaviService\Client\Html\HtmlClient;
+use MiniPaviService\Client\Html\HtmlCommandRenderer;
+use MiniPaviService\Client\Html\HtmlExchange;
+use MiniPaviService\Client\Html\HtmlField;
+use MiniPaviService\Client\Html\HtmlPageState;
+use MiniPaviService\Client\Html\PostedForm;
 use MiniPaviService\Gateway\Command\CallMode;
 use MiniPaviService\Gateway\Command\FormCommand;
 use MiniPaviService\Gateway\Command\InputCommand;
@@ -22,6 +28,7 @@ use MiniPaviService\Tests\Support\BrowserPages;
 use MiniPaviService\Tests\Support\HtmlClients;
 use MiniPaviService\Tests\Support\HttpRequests;
 use MiniPaviService\Vdt\Vdt;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -29,6 +36,12 @@ use PHPUnit\Framework\TestCase;
  * Leaving the service, which the HTML view blocks: the page the user was on is shown again,
  * with what they typed
  */
+#[CoversClass(HtmlClient::class)]
+#[CoversClass(HtmlCommandRenderer::class)]
+#[CoversClass(HtmlExchange::class)]
+#[CoversClass(HtmlField::class)]
+#[CoversClass(HtmlPageState::class)]
+#[CoversClass(PostedForm::class)]
 final class HtmlClientLeavingTest extends TestCase
 {
     public function testLeavingTheServiceIsBlocked(): void

@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace MiniPaviService\Tests\Minitel;
 
 use MiniPaviService\Minitel\Terminal;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(Terminal::class)]
 final class TerminalTest extends TestCase
 {
     /**

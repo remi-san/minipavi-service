@@ -16,8 +16,10 @@ use MiniPaviService\Minitel\InputValues;
 use MiniPaviService\Minitel\Mask;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Span;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(HtmlInput::class)]
 final class HtmlInputTest extends TestCase
 {
     public function testAnInputFieldIsAFieldPerLinePrefilledWithItsLines(): void

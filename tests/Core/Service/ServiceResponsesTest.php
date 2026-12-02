@@ -8,11 +8,18 @@ use MiniPaviService\Controller\ControllerState;
 use MiniPaviService\Controller\Pagination\PageParameters;
 use MiniPaviService\Controller\Response;
 use MiniPaviService\Controller\Response\DisplayPage;
+use MiniPaviService\Controller\Response\KeepingResponse;
 use MiniPaviService\Controller\Response\RunCommand;
+use MiniPaviService\Core\Context\KeptRoute;
+use MiniPaviService\Core\RequestFlow;
+use MiniPaviService\Core\RequestServer;
+use MiniPaviService\Core\Service;
+use MiniPaviService\Core\Sessions;
 use MiniPaviService\Gateway\Command\CallMode;
 use MiniPaviService\Gateway\Command\InputCommand;
 use MiniPaviService\Gateway\Command\ServiceCallCommand;
 use MiniPaviService\Gateway\Command\WaitForKeyCommand;
+use MiniPaviService\Gateway\GatewayResponse;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\InputField;
 use MiniPaviService\Minitel\Position;
@@ -22,6 +29,7 @@ use MiniPaviService\Tests\Support\RecordingService;
 use MiniPaviService\Tests\Support\ShowOnly;
 use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Vdt;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -30,6 +38,15 @@ use PHPUnit\Framework\TestCase;
  * (Service::handle()): the content and the command, and the state and parameters the
  * controller runs on with the next key
  */
+#[CoversClass(DisplayPage::class)]
+#[CoversClass(KeepingResponse::class)]
+#[CoversClass(RunCommand::class)]
+#[CoversClass(KeptRoute::class)]
+#[CoversClass(RequestFlow::class)]
+#[CoversClass(RequestServer::class)]
+#[CoversClass(Service::class)]
+#[CoversClass(Sessions::class)]
+#[CoversClass(GatewayResponse::class)]
 final class ServiceResponsesTest extends TestCase
 {
     private RecordingService $service;

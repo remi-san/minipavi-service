@@ -16,6 +16,7 @@ use MiniPaviService\Minitel\InputForm;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Span;
 use MiniPaviService\Tests\Support\DescribedCommand;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -23,6 +24,10 @@ use PHPUnit\Framework\TestCase;
  * Each command reaches a client's sender as what the gateway does with it (Command::sendWith()):
  * what each client then sends is MiniPaviClientTest's and the HtmlClient tests'
  */
+#[CoversClass(FormCommand::class)]
+#[CoversClass(InputCommand::class)]
+#[CoversClass(ServiceCallCommand::class)]
+#[CoversClass(WaitForKeyCommand::class)]
 final class SentCommandsTest extends TestCase
 {
     /**
