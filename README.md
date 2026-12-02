@@ -430,6 +430,10 @@ KernelBuilder::for($router, $messages)
   }
   ```
 
+  On a form with a masked field (a password's), leave that field out of the values that
+  show it again, e.g. `InputValues::fields(['login' => $values->get('login')])`, so that it
+  comes back empty: a text typed in it would be a prefill, which `inputCommand()` refuses.
+
 - **`PaginatedController`** shows the items of a `PaginatedList` one page at a time: Suite
   and Retour change page, with "Première page" / "Dernière page" on line 0 at the ends
   (`FrameworkMessage::FirstPage`, `LastPage`: see [Messages](#messages)), Répétition redraws
