@@ -412,7 +412,8 @@ KernelBuilder::for($router, $messages)
   for a `<form>`, by field name (`get('name')`, which throws an `InvalidValueException` for
   a name the form doesn't have); for an `<input>`, its lines (`texts()`, as for every
   input). The same values prefill the input: `$page->inputCommand($prefill)`, with
-  `InputValues::fields(['name' => 'Rémi'])` for a form (a field left out is empty),
+  `InputValues::fields(['name' => 'Rémi'])` for a form (a field left out is empty; a name
+  the form doesn't have, or values by line, throw an `InvalidValueException`),
   `InputValues::lines('…')` for a field, or the values read, to show a form again with what
   was typed:
 

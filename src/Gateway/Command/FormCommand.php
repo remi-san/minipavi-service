@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Gateway\Command;
 
+use MiniPaviService\InvalidValueException;
 use MiniPaviService\Minitel\InputForm;
 use MiniPaviService\Minitel\InputValues;
 
@@ -20,12 +21,16 @@ final readonly class FormCommand implements ReadingCommand
     /**
      * @param ?InputValues $prefill texts of the fields, by name (InputValues::fields()); a
      *                              field left out is empty; null: none
+     *
+     * @throws InvalidValueException for a prefill by line, or naming a field the form doesn't
+     *                               have (InputForm::checkPrefill())
      */
     public function __construct(
         public InputForm $form,
         ?InputValues $prefill = null,
     ) {
         $this->prefill = $prefill ?? InputValues::none();
+        $form->checkPrefill($this->prefill);
     }
 
     public function sendWith(CommandSender $sender): mixed

@@ -38,6 +38,13 @@ final class InputValuesTest extends TestCase
         self::assertTrue($values->has('city'));
         self::assertFalse($values->has('code'));
         self::assertSame(['Rémi', 'Paris'], $values->texts());
+        self::assertSame(['name', 'city'], $values->names());
+    }
+
+    public function testLinesHaveNoNames(): void
+    {
+        self::assertSame([], InputValues::lines('a', 'b')->names());
+        self::assertSame([], InputValues::none()->names());
     }
 
     public function testAnUnknownFieldIsAnError(): void

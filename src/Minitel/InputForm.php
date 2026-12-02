@@ -84,6 +84,29 @@ final readonly class InputForm
     }
 
     /**
+     * Checks prefill names fields of this form, so that a misspelt name isn't left out
+     * unnoticed
+     *
+     * @throws InvalidValueException for texts by line (InputValues::lines()), not by field
+     *                               name, or for a name that isn't a field of the form
+     */
+    public function checkPrefill(InputValues $prefill): void
+    {
+        $names = $prefill->names();
+        if ($names === [] && $prefill->texts() !== []) {
+            throw new InvalidValueException('A form is prefilled by field name (InputValues::fields()), not by line');
+        }
+        $fields = array_map(static fn(FormField $field) => $field->name, $this->fields);
+        foreach ($names as $name) {
+            if (!\in_array($name, $fields, strict: true)) {
+                throw new InvalidValueException(
+                    "No field \"{$name}\" in the form to prefill (" . implode(', ', $fields) . ')',
+                );
+            }
+        }
+    }
+
+    /**
      * The text of each field in values, in the order of the fields; a field without text is
      * empty
      *

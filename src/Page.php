@@ -33,6 +33,9 @@ interface Page
      *                              (InputValues::lines()), the fields of a form by name
      *                              (InputValues::fields()), e.g. what inputValues() read; null:
      *                              none
+     *
+     * @throws InvalidValueException for a form's prefill by line, or naming a field it doesn't
+     *                               have
      */
     public function inputCommand(?InputValues $prefill = null): ?ReadingCommand;
 

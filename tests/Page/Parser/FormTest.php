@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MiniPaviService\Tests\Page\Parser;
 
 use MiniPaviService\Gateway\Command\FormCommand;
+use MiniPaviService\InvalidValueException;
 use MiniPaviService\Minitel\FormField;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\InputForm;
@@ -69,5 +70,44 @@ final class FormTest extends TestCase
 
         self::assertSame('Rémi', $values->get('name'));
         self::assertSame('Paris', $values->get('city'));
+    }
+
+    public function testAPrefillNamingAFieldTheFormDoesntHaveIsAnError(): void
+    {
+        $this->expectException(InvalidValueException::class);
+        $this->expectExceptionMessage('No field "nmae" in the form to prefill (name, city)');
+
+        $this->pages->parse(self::PAGE)->inputCommand(InputValues::fields(['nmae' => 'Rémi']));
+    }
+
+    public function testWhatWasTypedPrefillsTheFormAgain(): void
+    {
+        $page = $this->pages->parse(self::PAGE);
+        $values = $page->inputValues(['Rémi', 'Paris']);
+
+        self::assertEquals($values, $page->inputCommand($values)?->valuesOf(['Rémi', 'Paris']));
+        self::assertSame(['Rémi', 'Paris'], self::prefillOf($page->inputCommand($values)));
+    }
+
+    public function testAFieldNamedWithDigitsPrefillsItAgain(): void
+    {
+        // Its name, a key of a PHP array, is read back as an integer
+        $page = $this->pages->parse(
+            '<page type="static"><form><input name="1"/><input name="b" row="2"/></form></page>',
+        );
+        $values = $page->inputValues(['a', 'c']);
+
+        self::assertSame(['1', 'b'], $values->names());
+        self::assertSame(['a', 'c'], self::prefillOf($page->inputCommand($values)));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function prefillOf(mixed $command): array
+    {
+        self::assertInstanceOf(FormCommand::class, $command);
+
+        return $command->form->textsOf($command->prefill);
     }
 }

@@ -60,6 +60,16 @@ final readonly class InputValues
     }
 
     /**
+     * Names of the fields with a text, in their order (none for lines)
+     *
+     * @return list<string>
+     */
+    public function names(): array
+    {
+        return array_map(static fn(int|string $name) => (string) $name, array_keys($this->byName));
+    }
+
+    /**
      * Whether there is a text for the field named name (never for lines)
      */
     public function has(string $name): bool

@@ -183,11 +183,8 @@ final class InputFormTest extends TestCase
     {
         $form = self::form(['name', 'city', 'code']);
 
-        self::assertSame(
-            ['Rémi', '', '75'],
-            $form->textsOf(InputValues::fields(['code' => '75', 'name' => 'Rémi', 'other' => 'x'])),
-        );
-        self::assertSame(['', '', ''], $form->textsOf(InputValues::lines('a', 'b')));
+        self::assertSame(['Rémi', '', '75'], $form->textsOf(InputValues::fields(['code' => '75', 'name' => 'Rémi'])));
+        self::assertSame(['', '', ''], $form->textsOf(InputValues::none()));
     }
 
     /**
