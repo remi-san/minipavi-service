@@ -11,6 +11,7 @@ use MiniPaviService\Page\Building\ElementBuilder;
 use MiniPaviService\Page\Building\Placement;
 use MiniPaviService\Page\Display\Element;
 use MiniPaviService\Page\Display\Line;
+use MiniPaviService\Page\Parser\StandardElement;
 
 /**
  * <line row col length char color/>: a horizontal line of a repeated character (char: top,
@@ -22,7 +23,7 @@ final readonly class LineBuilder implements ElementBuilder
 
     public function tag(): string
     {
-        return 'line';
+        return StandardElement::Line->value;
     }
 
     public function checkPlacement(Placement $placement): void {}

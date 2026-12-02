@@ -39,24 +39,17 @@ final readonly class ElementFactory
     }
 
     /**
-     * The elements of a page, from those of each set
+     * The elements of a page
      *
      * @param PageFiles $files the files of the page's folder
      * @param Messages $messages the page's messages
      *
      * @throws \LogicException for two elements of the same tag
      */
-    public static function of(PageFiles $files, Messages $messages, PageElements ...$elements): self
+    public static function of(PageFiles $files, Messages $messages, PageElements $elements): self
     {
-        $builders = [];
-        foreach ($elements as $set) {
-            // Keys ignored: spreading string keys would pass them as named arguments
-            foreach ($set->builders($files, $messages) as $builder) {
-                $builders[] = $builder;
-            }
-        }
-
-        return new self(...$builders);
+        // Keys ignored: spreading string keys would pass them as named arguments
+        return new self(...array_values($elements->builders($files, $messages)));
     }
 
     /**

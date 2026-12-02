@@ -33,8 +33,9 @@ final readonly class PageXmlParser
     /**
      * @param Messages $messages the service's messages (e.g. MessagesXmlParser::defaults() for the
      *                           framework's only), which a page's <message> redefine
-     * @param PageElements $elements display elements of the service, besides the framework's
-     *                               (StandardElements); their tags must be new ones
+     * @param PageElements $elements all the display elements of the pages: the framework's
+     *                               (StandardElements) by default, or those the service composes
+     *                               (e.g. ElementSets of StandardElements and its own)
      * @param FileReader $files reads the page files and their Videotex files
      *
      * @throws \LogicException for an element whose tag is taken, by another element or by the
@@ -43,7 +44,7 @@ final readonly class PageXmlParser
      */
     public function __construct(
         Messages $messages,
-        private PageElements $elements = new NoElements(),
+        private PageElements $elements = new StandardElements(),
         private FileReader $files = new Files(),
     ) {
         $this->messages = new PageMessages($messages);
@@ -93,11 +94,11 @@ final readonly class PageXmlParser
     }
 
     /**
-     * The display elements of a page: the framework's, and the service's
+     * The display elements of a page
      */
     private function elementsOf(PageFiles $files, Messages $messages): ElementFactory
     {
-        return ElementFactory::of($files, $messages, new StandardElements(), $this->elements);
+        return ElementFactory::of($files, $messages, $this->elements);
     }
 
     /**

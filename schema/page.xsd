@@ -22,6 +22,10 @@ rejects:
   - values a placeholder is replaced with, only known when the page is displayed.
 
 Unknown elements and attributes are rejected, which the parser does for elements only.
+
+It describes the framework's display elements (StandardElements). The elements a service adds
+aren't in it, and it rejects them; an element a service leaves out or replaces
+(StandardElements::without()) is still described here, as the framework's.
 -->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="unqualified">
 

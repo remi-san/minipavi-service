@@ -21,7 +21,8 @@ use MiniPaviService\Vdt\Vdt;
  * Display elements of a service: <stars count="n" row="r"/>, a row of n stars (its row
  * relative to the item in a <foreach>), <picture>file</picture>, a Videotex file of the page's
  * folder (at its own place), <signature/>, a text at the bottom of the page, once per page (not
- * in a <foreach>), and <broken/>, whose builder fails; or, given a tag, one element of that tag
+ * in a <foreach>), and <broken/>, whose builder fails; or, given a tag, one element of that tag,
+ * its name as a text on row 1
  */
 final readonly class StarsElements implements PageElements
 {
@@ -32,10 +33,23 @@ final readonly class StarsElements implements PageElements
     public function builders(PageFiles $files, Messages $messages): array
     {
         if ($this->tag !== null) {
-            return [self::builder($this->tag, static fn() => new Background(new Vdt()))];
+            $tag = $this->tag;
+
+            return [self::builder(
+                $tag,
+                static fn() => new Text(
+                    $tag,
+                    new Position(1),
+                    centered: false,
+                    color: Color::White,
+                    bg: null,
+                    size: null,
+                    fill: false,
+                ),
+            )];
         }
 
-        // Keyed by tag, which the parser ignores
+        // Keyed by tag but the last, which the parser ignores (spread, a key before none would fail)
         return [
             'stars' => self::builder(
                 'stars',
@@ -67,10 +81,7 @@ final readonly class StarsElements implements PageElements
                 static fn(Placement $placement) => $placement->refuseInLoop(),
             ),
             // A bug in the service's code, not in the page
-            'broken' => self::builder(
-                'broken',
-                static fn() => throw new \InvalidArgumentException('a bug building <broken>'),
-            ),
+            self::builder('broken', static fn() => throw new \InvalidArgumentException('a bug building <broken>')),
         ];
     }
 

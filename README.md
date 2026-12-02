@@ -786,17 +786,19 @@ instructions, filled in with the data given to `Page::display($terminal, $data)`
 
 ### Elements of a service
 
-A service adds its own display elements by giving `PageXmlParser` a `Page\Parser\PageElements`
-after its messages. For each page, `builders()` gets the files of the page's folder
-(`PageFiles`) and the page's messages, and returns a `Page\Building\ElementBuilder` per
-element: its tag, and how it is built from its attributes (an `AttributeValues`, reading them
-typed: `int()`, `enum('color', ...Color::cases())`, `position()` for `row` and `col`...) and
-text (placeholders already replaced). The builder is also told where the element is, a
-`Placement`, and decides what that means for it: `checkPlacement()`, when the page is read,
-may refuse it there (`$placement->refuseInLoop()` for an element drawn once per page, as
-`<endkey>`), and `build()` places it, e.g. with `$placement->placeByRow($attributes)`, whose
-`row` is then relative to the item inside a `<foreach>` (0 by default), or ignores it for an
-element that positions itself (as `<background>`).
+`PageXmlParser` takes, after the messages, all the display elements of the pages: a
+`Page\Parser\PageElements`, the framework's (`StandardElements`) by default. A service adds its
+own by giving its `PageElements` with the framework's, in an `ElementSets`. For each page,
+`builders()` gets the files of the page's folder (`PageFiles`) and the page's messages, and
+returns a `Page\Building\ElementBuilder` per element: its tag, and how it is built from its
+attributes (an `AttributeValues`, reading them typed: `int()`,
+`enum('color', ...Color::cases())`, `position()` for `row` and `col`...) and text (placeholders
+already replaced). The builder is also told where the element is, a `Placement`, and decides what that
+means for it: `checkPlacement()`, when the page is read, may refuse it there
+(`$placement->refuseInLoop()` for an element drawn once per page, as `<endkey>`), and `build()`
+places it, e.g. with `$placement->placeByRow($attributes)`, whose `row` is then relative to the
+item inside a `<foreach>` (0 by default), or ignores it for an element that positions itself
+(as `<background>`).
 
 ```php
 final readonly class GameElements implements PageElements
@@ -824,12 +826,28 @@ final readonly class ScoreBuilder implements ElementBuilder
     }
 }
 
-$parser = new PageXmlParser($messages, new GameElements());
-// With PHP-DI: PageXmlParser::class => create()->constructor(get(Messages::class), get(GameElements::class))
+$parser = new PageXmlParser($messages, new ElementSets(new StandardElements(), new GameElements()));
+// With PHP-DI: PageXmlParser::class => create()->constructor(
+//     get(Messages::class),
+//     create(ElementSets::class)->constructor(create(StandardElements::class), get(GameElements::class)),
+// )
 ```
 
-The parser takes one `PageElements`: a service with several sets of elements returns all their
-builders from one.
+`ElementSets` takes any number of sets. A service leaves out framework elements with
+`StandardElements::without()`, naming them with the `StandardElement` enum: their tags are then
+unknown elements in its pages. It replaces one by leaving it out and giving its own element of
+that tag:
+
+```php
+$elements = new ElementSets(
+    (new StandardElements())->without(StandardElement::Image),   // no framework <image>
+    new GameElements(),                                          // with its own element of tag 'image'
+);
+```
+
+Without `without()`, its `<image>` would take the tag of the framework's, which is refused:
+nothing is replaced silently. Given alone, a service's `PageElements` (or an empty
+`new ElementSets()`) has none of the framework's elements.
 
 A builder reports what is wrong in the page with a `PageXmlException` or an
 `InvalidValueException`, as `Position`, `Span`, `InputField` and `PageFiles::read()` do: the
@@ -837,12 +855,13 @@ parser gives it the file and line, as for the framework's elements. Any other ex
 bug of the builder, and goes through as it is, as does an exception of a variable's own code
 (its `__get()`, `__toString()`...) read by a template or a message.
 
-A tag of the format (`text`, `foreach`, `input`...) can't be taken again, nor one tag by two
-elements: building the `PageXmlParser` then throws a `LogicException`, at boot. For this check,
-`builders()` is also called once with a placeholder folder: building the builders must not
-read the files. The keys of the array it returns are ignored. These elements aren't in the XML
-Schema, which rejects them, and `minipavi lint` and `minipavi preview` only know the
-framework's.
+A tag of the format's instructions (`foreach`, `if`, `input`, `message`) can't be taken by an
+element, nor one tag by two elements (e.g. a service's `<text>` with the framework's): building
+the `PageXmlParser` then throws a `LogicException`, at boot. For this check, `builders()` is
+also called once with a placeholder folder: building the builders must not read the files. The
+keys of the array it returns are ignored. The elements of a service aren't in the XML Schema,
+which rejects them, and an element it leaves out or replaces is still described there as the
+framework's; `minipavi lint` and `minipavi preview` only know the framework's elements.
 
 ### XML Schema
 
@@ -1143,8 +1162,10 @@ files (`tests/fixtures/vdt/*.offset_*.vdt`). Run `UPDATE_GOLDEN=1 composer test`
 the golden files after an intended change.
 
 A new display element of the framework is a `Page\Building\ElementBuilder` (see
-[Elements of a service](#elements-of-a-service)), added to `StandardElements`; then the XML
-Schema (`schema/page.xsd`) and the [Page XML format](#page-xml-format) above.
+[Elements of a service](#elements-of-a-service)): a case of the `StandardElement` enum, whose
+value is its tag, and its builder in `StandardElement::builder()` (whose `tag()` returns that
+value); then the XML Schema (`schema/page.xsd`) and the [Page XML format](#page-xml-format)
+above.
 The other tags (`<input>`, `<foreach>`, `<if>`, `<message>`) each have their
 `Page\Parser\Tag\TagParser`, by tag in `NodesParser::standard()`, which reads the children
 of an element with them, and gives the nodes and the page's `<input>` (`ParsedNodes`).

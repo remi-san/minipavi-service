@@ -13,6 +13,7 @@ use MiniPaviService\Page\Building\ElementBuilder;
 use MiniPaviService\Page\Building\Placement;
 use MiniPaviService\Page\Display\Element;
 use MiniPaviService\Page\Display\EndKey;
+use MiniPaviService\Page\Parser\StandardElement;
 
 /**
  * <endkey row color/>: how to come back to the screen, its labels the page's messages
@@ -29,7 +30,7 @@ final readonly class EndKeyBuilder implements ElementBuilder
 
     public function tag(): string
     {
-        return 'endkey';
+        return StandardElement::EndKey->value;
     }
 
     // Once per page

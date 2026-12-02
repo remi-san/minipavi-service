@@ -10,6 +10,7 @@ use MiniPaviService\Page\Building\Placement;
 use MiniPaviService\Page\Display\Element;
 use MiniPaviService\Page\Display\Image;
 use MiniPaviService\Page\Parser\PageFiles;
+use MiniPaviService\Page\Parser\StandardElement;
 use MiniPaviService\Vdt\Vdt;
 
 /**
@@ -27,7 +28,7 @@ final class ImageBuilder implements ElementBuilder
 
     public function tag(): string
     {
-        return 'image';
+        return StandardElement::Image->value;
     }
 
     public function checkPlacement(Placement $placement): void {}

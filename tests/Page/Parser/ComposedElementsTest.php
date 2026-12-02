@@ -1,0 +1,195 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MiniPaviService\Tests\Page\Parser;
+
+use MiniPaviService\Message\MessagesXmlParser;
+use MiniPaviService\Minitel\Terminal;
+use MiniPaviService\Page;
+use MiniPaviService\Page\Building\PageXmlException;
+use MiniPaviService\Page\Parser\ElementSets;
+use MiniPaviService\Page\Parser\PageElements;
+use MiniPaviService\Page\Parser\PageXmlParser;
+use MiniPaviService\Page\Parser\StandardElement;
+use MiniPaviService\Page\Parser\StandardElements;
+use MiniPaviService\Tests\Support\ParsedPages;
+use MiniPaviService\Tests\Support\ScreenRows;
+use MiniPaviService\Tests\Support\StarsElements;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The display elements a service composes for its pages: the framework's, its own, or some
+ * of each
+ */
+final class ComposedElementsTest extends TestCase
+{
+    public function testParserHasTheFrameworkElementsByDefault(): void
+    {
+        $page = (new PageXmlParser((new MessagesXmlParser())->defaults()))->parse(
+            '<page type="static"><text row="3">Hello</text></page>',
+            ParsedPages::FOLDER,
+        );
+
+        self::assertSame(
+            [' 3|Hello                                   |'],
+            ScreenRows::drawn($page->display(new Terminal())),
+        );
+    }
+
+    public function testElementSetsAddTheElementsOfEachSet(): void
+    {
+        $page = self::parse(
+            new ElementSets(new StandardElements(), new StarsElements()),
+            '<page type="static"><text row="3">Hello</text><stars row="4" count="2"/></page>',
+        );
+
+        self::assertSame(
+            [' 3|Hello                                   |', ' 4|**                                      |'],
+            ScreenRows::drawn($page->display(new Terminal())),
+        );
+    }
+
+    /**
+     * @return iterable<string, array{PageElements}>
+     */
+    public static function setsWithoutTheFrameworkElements(): iterable
+    {
+        yield 'the service elements alone' => [new StarsElements()];
+        yield 'no elements' => [new ElementSets()];
+    }
+
+    /**
+     * The elements given are all those of the pages: the framework's aren't added to them
+     */
+    #[DataProvider('setsWithoutTheFrameworkElements')]
+    public function testParserHasOnlyTheElementsItIsGiven(PageElements $elements): void
+    {
+        $this->expectException(PageXmlException::class);
+        $this->expectExceptionMessage('f.xml line 2: <text>: unknown element');
+
+        self::parse($elements, "<page type=\"static\">\n<text>Hello</text></page>");
+    }
+
+    public function testElementSetsRefuseTwoElementsOfATag(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('Two elements <image>: MiniPaviService\Page\Parser\Element\ImageBuilder and ');
+
+        // When the parser is built (at boot), not when a page is first parsed
+        new PageXmlParser(
+            (new MessagesXmlParser())->defaults(),
+            new ElementSets(new StandardElements(), new StarsElements('image')),
+        );
+    }
+
+    /** An element of each tag of the framework, drawn without error */
+    private const ELEMENTS = [
+        'background' => '<background>images/logo.vdt</background>',
+        'image' => '<image row="2">images/logo.vdt</image>',
+        'text' => '<text row="2">Hello</text>',
+        'line' => '<line row="2" length="3"/>',
+        'key' => '<key row="2">Envoi</key>',
+        'endkey' => '<endkey/>',
+    ];
+
+    /**
+     * Each framework element, with an element of its tag: a new one fails until it has its own
+     *
+     * @return iterable<string, array{StandardElement, string}>
+     */
+    public static function frameworkElements(): iterable
+    {
+        foreach (StandardElement::cases() as $element) {
+            yield $element->value => [$element, self::ELEMENTS[$element->value]];
+        }
+    }
+
+    /**
+     * The other framework elements are kept
+     */
+    #[DataProvider('frameworkElements')]
+    public function testServiceRemovesAFrameworkElement(StandardElement $removed, string $element): void
+    {
+        $elements = (new StandardElements())->without($removed);
+        foreach (self::frameworkElements() as [$kept, $keptElement]) {
+            if ($kept === $removed) {
+                continue;
+            }
+            self::parse($elements, "<page type=\"static\">{$keptElement}</page>");
+        }
+
+        $this->expectException(PageXmlException::class);
+        $this->expectExceptionMessage("f.xml line 2: <{$removed->value}>: unknown element");
+
+        self::parse($elements, "<page type=\"static\">\n{$element}</page>");
+    }
+
+    public function testServiceRemovesSeveralFrameworkElements(): void
+    {
+        $elements = (new StandardElements())->without(StandardElement::Background, StandardElement::Image);
+        $page = self::parse($elements, '<page type="static"><text row="3">Hello</text></page>');
+
+        self::assertSame(
+            [' 3|Hello                                   |'],
+            ScreenRows::drawn($page->display(new Terminal())),
+        );
+        $this->expectException(PageXmlException::class);
+        $this->expectExceptionMessage('f.xml line 1: <image>: unknown element');
+
+        self::parse($elements, '<page type="static"><image>images/logo.vdt</image></page>');
+    }
+
+    public function testElementsAreLeftOutOfANewSet(): void
+    {
+        $all = new StandardElements();
+        $withoutImage = $all->without(StandardElement::Image);
+        $withoutBoth = $withoutImage->without(StandardElement::Text);
+        $xml = '<page type="static"><image row="2">images/logo.vdt</image><text row="5">Hello</text></page>';
+
+        // Neither the set it is left out of nor the elements left out before change
+        self::assertSame(
+            [
+                ' 2|##                                      |',
+                ' 3|ok                                      |',
+                ' 5|Hello                                   |',
+            ],
+            ScreenRows::drawn(self::parse($all, $xml)->display(new Terminal())),
+        );
+        self::assertSame(
+            [' 5|Hello                                   |'],
+            ScreenRows::drawn(
+                self::parse($withoutImage, '<page type="static"><text row="5">Hello</text></page>')
+                    ->display(new Terminal()),
+            ),
+        );
+        $this->expectException(PageXmlException::class);
+        $this->expectExceptionMessage('f.xml line 1: <image>: unknown element');
+
+        self::parse($withoutBoth, $xml);
+    }
+
+    public function testServiceReplacesAFrameworkElementByRemovingIt(): void
+    {
+        $page = self::parse(
+            new ElementSets((new StandardElements())->without(StandardElement::Image), new StarsElements('image')),
+            '<page type="static"><image>images/logo.vdt</image><text row="3">Hello</text></page>',
+        );
+
+        // The service's <image>: its tag as a text on row 1
+        self::assertSame(
+            [' 1|image                                   |', ' 3|Hello                                   |'],
+            ScreenRows::drawn($page->display(new Terminal())),
+        );
+    }
+
+    private static function parse(PageElements $elements, string $xml): Page
+    {
+        return (new PageXmlParser((new MessagesXmlParser())->defaults(), $elements))->parse(
+            $xml,
+            ParsedPages::FOLDER,
+            name: 'f.xml',
+        );
+    }
+}
