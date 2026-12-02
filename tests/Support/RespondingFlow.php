@@ -14,7 +14,8 @@ use MiniPaviService\Vdt\Vdt;
 
 /**
  * Flow responding with what a response sends, and an empty context, keeping nothing: to read
- * the content of a response without a service (what the service does with it: ServiceTest)
+ * the content of a response without a service (what the service does with it:
+ * ServiceResponsesTest)
  *
  * @implements Flow<State>
  */
