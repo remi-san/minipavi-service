@@ -65,6 +65,7 @@ final readonly class NodesParser
         return [
             'message' => new MessageTagParser(),
             'input' => new InputTagParser(),
+            'form' => new FormTagParser(),
             'foreach' => new ForeachTagParser(),
             'if' => new IfTagParser(),
         ];
@@ -92,7 +93,8 @@ final readonly class NodesParser
     }
 
     /**
-     * The nodes of the children of parent, and the field of the <input> among them
+     * The nodes of the children of parent, and the command reading the <input> or <form> among
+     * them
      *
      * @throws PageXmlException giving the file and line
      */
@@ -105,7 +107,7 @@ final readonly class NodesParser
                 $tag,
                 $position,
                 $this,
-            )) ?? throw $tag->error('only one <input> per page');
+            )) ?? throw $tag->error('only one <input> or <form> per page');
         }
 
         return $parsed;

@@ -9,7 +9,8 @@ use MiniPaviService\Page\Template\Node;
 
 /**
  * What elements of a page XML file are read as: the nodes that draw the page, and the command
- * reading its <input> if one is among them
+ * reading its <input> or <form> if one is
+ * among them
  */
 final readonly class ParsedNodes
 {
@@ -37,7 +38,7 @@ final readonly class ParsedNodes
     }
 
     /**
-     * These, then others; null if both have an <input>, which a page has once at most
+     * These, then others; null if both have an <input> or a <form>: a page has one at most
      */
     public function with(self $others): ?self
     {
