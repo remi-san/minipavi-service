@@ -9,7 +9,6 @@ use MiniPaviService\Io\FileReader;
 use MiniPaviService\Io\Files;
 use MiniPaviService\Message\MessagesException;
 use MiniPaviService\Page\Building\PageXmlException;
-use MiniPaviService\Page\Parser\PageXmlParser;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -45,14 +44,14 @@ final class LintCommand extends Command
             InputArgument::REQUIRED | InputArgument::IS_ARRAY,
             description: 'Page files, or folders of pages (with their subfolders)',
         );
-        MessagesOption::addTo($this);
+        PageParserOptions::addTo($this);
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $errorOutput = (new SymfonyStyle($input, $output))->getErrorStyle();
         try {
-            $parser = new PageXmlParser(MessagesOption::messages($input, $this->files), files: $this->files);
+            $parser = PageParserOptions::parser($input, $this->files);
         } catch (MessagesException $e) {
             $errorOutput->writeln(Input::escape($e->getMessage()));
 

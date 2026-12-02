@@ -9,7 +9,6 @@ use MiniPaviService\Io\Files;
 use MiniPaviService\Message\MessagesException;
 use MiniPaviService\Minitel\Terminal;
 use MiniPaviService\Page\Building\PageXmlException;
-use MiniPaviService\Page\Parser\PageXmlParser;
 use MiniPaviService\Page\Template\TemplateException;
 use MiniPaviService\Vdt\Screen\Screen;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -44,7 +43,7 @@ final class PreviewCommand extends Command
             InputArgument::OPTIONAL,
             description: 'The variables of a template: a JSON file, with an object',
         );
-        MessagesOption::addTo($this);
+        PageParserOptions::addTo($this);
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -52,10 +51,7 @@ final class PreviewCommand extends Command
         try {
             $data = $input->getArgument('data');
             $variables = \is_string($data) ? $this->data($data) : [];
-            $page = (new PageXmlParser(
-                MessagesOption::messages($input, $this->files),
-                files: $this->files,
-            ))->parseFile(Input::string($input, argument: 'page'));
+            $page = PageParserOptions::parser($input, $this->files)->parseFile(Input::string($input, argument: 'page'));
             $output->write(
                 Screen::of($page->display(new Terminal(), $variables))->preview(),
                 newline: false,
