@@ -20,7 +20,7 @@ final class AttributeReader
     public static function read(string $byte): ?Attribute
     {
         foreach (self::attributes() as $attribute) {
-            if ($attribute->code() === Videotex::ESC . $byte) {
+            if ($attribute->code() === Videotex::escape($byte)) {
                 return $attribute;
             }
         }

@@ -65,7 +65,7 @@ enum CharacterSize: string implements Attribute
 
     public function code(): string
     {
-        return Videotex::ESC . $this->value;
+        return Videotex::escape($this->value);
     }
 
     /**

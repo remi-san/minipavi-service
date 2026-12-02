@@ -75,6 +75,17 @@ final class Videotex
     public const RESET_CHARSETS = "\x1B\x28\x40\x1B\x29\x63";
 
     /**
+     * ESC and the byte after it: the code of an attribute (Screen\Attribute\Attribute::code()),
+     * which each attribute makes here from its byte. The constants above join ESC and the byte
+     * themselves, as a constant expression can't call a method (CodesTest checks them against
+     * MiniPaviCli's)
+     */
+    public static function escape(string $byte): string
+    {
+        return self::ESC . $byte;
+    }
+
+    /**
      * Positions the cursor at row, col: POSITION, then the row and the column, 0x40 + n each
      */
     public static function position(int $row, int $col): string
