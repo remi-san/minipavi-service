@@ -188,7 +188,7 @@ final class Writer
         $this->sendAttributes($zone->delimiterAttributesFrom($this->cursor->zone(), $this->cursor->attributes()));
     }
 
-    // Sends attributes (Attributes::changesFrom(), Zone::delimiterAttributesFrom()), the
+    // Sends attributes (AttributeChanges, Zone::delimiterAttributesFrom()), the
     // cursor following them as the Minitel does
     /** @param list<Attribute> $attributes */
     private function sendAttributes(array $attributes): void
@@ -235,7 +235,7 @@ final class Writer
             $this->cursor->switchCharset($attributes->charset());
             $this->send($attributes->charset()->code());
         }
-        $this->sendAttributes($attributes->changesFrom($current));
+        $this->sendAttributes((new AttributeChanges($current, $attributes))->attributes());
     }
 
     private function send(string $bytes): void

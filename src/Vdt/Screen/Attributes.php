@@ -248,35 +248,13 @@ final readonly class Attributes
     }
 
     /**
-     * The attributes setting these where current ones are, after the charset (charset(),
-     * which SI and SO set: withCharset()): each that differs, in this order: the text colour,
-     * the background colour, the size, blinking, masking, underlining and inverse video
+     * The attributes setting these, but the charset (charset(), which SI and SO set:
+     * withCharset()), one for each: the text colour, the background colour, the size,
+     * blinking, masking, underlining and inverse video, in this order
      *
      * @return list<Attribute>
      */
-    public function changesFrom(self $current): array
-    {
-        if ($this->charset !== $current->charset) {
-            $current = $current->withCharset($this->charset);
-        }
-        $was = $current->attributeList();
-        $changes = [];
-        foreach ($this->attributeList() as $i => $attribute) {
-            if ($attribute->code() === $was[$i]->code()) {
-                continue;
-            }
-            $changes[] = $attribute;
-        }
-
-        return $changes;
-    }
-
-    /**
-     * Each of these attributes, but the charset, in the order changesFrom() gives them
-     *
-     * @return list<Attribute>
-     */
-    private function attributeList(): array
+    public function settings(): array
     {
         return [
             new TextColor($this->foreground),

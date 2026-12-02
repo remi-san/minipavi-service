@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MiniPaviService\Tests\Vdt\Screen;
 
 use MiniPaviService\Minitel\Color;
+use MiniPaviService\Vdt\Screen\Attribute\Attribute;
 use MiniPaviService\Vdt\Screen\Attribute\AttributeReader;
 use MiniPaviService\Vdt\Screen\Attribute\BackgroundColor;
 use MiniPaviService\Vdt\Screen\Attribute\Blinking;
@@ -107,6 +108,44 @@ final class AttributeTest extends TestCase
             self::assertEquals($defaults, $defaults->with($on)->with($off), $on->code());
             self::assertNotEquals($defaults, $defaults->with($on), $on->code());
         }
+    }
+
+    /**
+     * The attributes setting a set of character attributes, one for each but the charset, set
+     * them: applied in their charset, from any others, they give them back
+     */
+    public function testTheSettingsOfAttributesSetThem(): void
+    {
+        $attributes = Attributes::defaults()
+            ->withCharset(Charset::Mosaic)
+            ->withForeground(Color::Red)
+            ->withBackground(Color::Blue)
+            ->with(CharacterSize::DoubleWidth)
+            ->with(Blinking::Blink)
+            ->with(Masking::Mask)
+            ->with(Underlining::Underline)
+            ->with(Inversion::Inverse);
+        $others = Attributes::defaults()->withCharset(Charset::Mosaic);
+
+        $settings = $attributes->settings();
+        foreach ($settings as $attribute) {
+            $others = $others->with($attribute);
+        }
+
+        self::assertCount(7, $settings);
+        self::assertEquals($attributes, $others);
+        self::assertSame(
+            [
+                Videotex::textColor(Color::White),
+                Videotex::backgroundColor(Color::Black),
+                Videotex::SIZE_NORMAL,
+                Videotex::BLINK_OFF,
+                Videotex::MASK_OFF,
+                Videotex::UNDERLINE_OFF,
+                Videotex::INVERSE_OFF,
+            ],
+            array_map(static fn(Attribute $attribute) => $attribute->code(), Attributes::defaults()->settings()),
+        );
     }
 
     /**
