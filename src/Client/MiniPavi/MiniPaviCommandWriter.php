@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MiniPaviService\Client\MiniPavi;
 
 use MiniPaviService\Gateway\Command\CommandSender;
+use MiniPaviService\Gateway\Command\FormCommand;
 use MiniPaviService\Gateway\Command\InputCommand;
 use MiniPaviService\Gateway\Command\ServiceCallCommand;
 use MiniPaviService\Gateway\Command\WaitForKeyCommand;
@@ -54,6 +55,14 @@ final readonly class MiniPaviCommandWriter implements CommandSender
     public function readInput(InputCommand $command): string
     {
         return $this->gateway->readInput($this->response->vdt, $this->serviceUrl, $this->response->context, $command);
+    }
+
+    /**
+     * This service, called with what was typed in the form's fields
+     */
+    public function readForm(FormCommand $command): string
+    {
+        return $this->gateway->readForm($this->response->vdt, $this->serviceUrl, $this->response->context, $command);
     }
 
     /**

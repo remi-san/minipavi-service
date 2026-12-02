@@ -10,6 +10,7 @@ use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\Keyboard;
 use MiniPaviService\Minitel\LocalEcho;
 use MiniPaviService\Minitel\Scroll;
+use MiniPaviService\Page\Building\PageXmlException;
 use MiniPaviService\Page\Display\Size;
 use MiniPaviService\Page\Parser\ElementFactory;
 use MiniPaviService\Page\Parser\PageFiles;
@@ -37,6 +38,11 @@ final class PageXsdTest extends TestCase
         'if in a static page',
         'foreach as loop',
         'two inputs',
+        'form and input',
+        'two forms',
+        'form: fields sharing a cell',
+        'form: a field with a placeholder',
+        'form: a field past the last column',
         'input past the last row',
         'image on line 0',
         'message of no service',
@@ -92,6 +98,16 @@ final class PageXsdTest extends TestCase
                 images/logo.vdt
               </image>
               <input row=" 20 " col=" 5 " length=" 10 " lines=" 1 " validwith="  envoi   suite  "/>
+            </page>
+            XML];
+        yield 'form' => [<<<'XML'
+            <page type="static">
+              <text row="6">Nom :</text>
+              <form validwith="envoi sommaire repetition guide">
+                <input name="name" row="6" col="8" length="15"/>
+                <input name="city" row="24"/>
+                <input name="code"/>
+              </form>
             </page>
             XML];
         yield 'test with spaces around it' => [
@@ -170,6 +186,16 @@ final class PageXsdTest extends TestCase
         ];
         yield 'foreach without items' => ['<page type="template"><foreach as="b"/></page>'];
         yield 'empty validwith' => ['<page type="static"><input validwith=""/></page>'];
+        yield 'empty form validwith' => ['<page type="static"><form validwith=""><input name="a"/></form></page>'];
+        yield 'a field with a blank name' => ['<page type="static"><form><input name=" "/></form></page>'];
+        yield 'form of 31 fields' => [
+            '<page type="static"><form>'
+                . implode('', array_map(
+                    static fn(int $row) => "<input name=\"f{$row}\" row=\"1\"/>",
+                    range(start: 1, end: 31),
+                ))
+                . '</form></page>',
+        ];
     }
 
     #[DataProvider('pagesRefusedBySchema')]
@@ -217,6 +243,27 @@ final class PageXsdTest extends TestCase
         self::assertSame($keys, $schemaKeys);
     }
 
+    public function testFormKeysAreThoseTheParserTakes(): void
+    {
+        $pages = new ParsedPages();
+        $taken = [];
+        foreach (FunctionKey::cases() as $key) {
+            try {
+                $pages->parse(
+                    "<page type=\"static\"><form validwith=\"{$key->xmlName()}\"><input name=\"a\"/></form></page>",
+                );
+            } catch (PageXmlException) {
+                continue;
+            }
+            $taken[] = $key->xmlName();
+        }
+        sort($taken);
+        $schemaKeys = self::enumeration('formKey');
+        sort($schemaKeys);
+
+        self::assertSame($taken, $schemaKeys);
+    }
+
     public function testElementsAreThoseOfTheParser(): void
     {
         $xpath = self::schema();
@@ -234,6 +281,7 @@ final class PageXsdTest extends TestCase
                 new StandardElements(),
             )->tags(),
             'input',
+            'form',
             'foreach',
             'if',
             'message',

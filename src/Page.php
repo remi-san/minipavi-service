@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace MiniPaviService;
 
-use MiniPaviService\Gateway\Command\InputCommand;
+use MiniPaviService\Gateway\Command\ReadingCommand;
 use MiniPaviService\Message\Message;
 use MiniPaviService\Message\MessagesException;
+use MiniPaviService\Minitel\InputValues;
 use MiniPaviService\Minitel\Terminal;
 use MiniPaviService\Vdt\Vdt;
 
@@ -25,11 +26,26 @@ interface Page
     public function display(Terminal $terminal, array $data = []): Vdt;
 
     /**
-     * Command reading the page's input field, null if the page has none
+     * Command reading the page's input (its field, InputCommand, or its form, FormCommand),
+     * null if the page has none
      *
-     * @param string[] $prefill text of the field, one string per line
+     * @param ?InputValues $prefill what its fields are prefilled with: the lines of a field
+     *                              (InputValues::lines()), the fields of a form by name
+     *                              (InputValues::fields()), e.g. what inputValues() read; null:
+     *                              none
+     *
+     * @throws InvalidValueException for a form's prefill by line, or naming a field it doesn't
+     *                               have
      */
-    public function inputCommand(array $prefill = []): ?InputCommand;
+    public function inputCommand(?InputValues $prefill = null): ?ReadingCommand;
+
+    /**
+     * What the user typed in the page's input (Request::$content), as its values: by name for
+     * a form (InputValues::get()), the lines of a field (and for a page without input)
+     *
+     * @param list<string> $content one text per line of the field, or per field of the form
+     */
+    public function inputValues(array $content): InputValues;
 
     /**
      * Text of a message for this page: the page's own (<message>), or the service's

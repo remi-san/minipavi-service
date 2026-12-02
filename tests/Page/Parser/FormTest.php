@@ -1,0 +1,113 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MiniPaviService\Tests\Page\Parser;
+
+use MiniPaviService\Gateway\Command\FormCommand;
+use MiniPaviService\InvalidValueException;
+use MiniPaviService\Minitel\FormField;
+use MiniPaviService\Minitel\FunctionKey;
+use MiniPaviService\Minitel\InputForm;
+use MiniPaviService\Minitel\InputValues;
+use MiniPaviService\Minitel\Position;
+use MiniPaviService\Minitel\Span;
+use MiniPaviService\Tests\Support\ParsedPages;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The form command of a page's <form>, and what it reads
+ */
+final class FormTest extends TestCase
+{
+    private const PAGE = <<<'XML'
+        <page type="static">
+            <text row="6">Nom :</text>
+            <form validwith="envoi guide">
+                <input name="name" row="6" col="8" length="15"/>
+                <input name="city" row="8" col="8"/>
+            </form>
+        </page>
+        XML;
+
+    private ParsedPages $pages;
+
+    protected function setUp(): void
+    {
+        $this->pages = new ParsedPages();
+    }
+
+    public function testInputCommandReadsTheForm(): void
+    {
+        $form = new InputForm(
+            [
+                new FormField('name', new Span(new Position(6, 8), 15)),
+                // To the end of the row, by default
+                new FormField('city', new Span(new Position(8, 8), 33)),
+            ],
+            validWith: [FunctionKey::Send, FunctionKey::Guide],
+        );
+
+        self::assertEquals(new FormCommand($form), $this->pages->parse(self::PAGE)->inputCommand());
+        self::assertEquals(
+            new FormCommand($form, InputValues::fields(['city' => 'Paris'])),
+            $this->pages->parse(self::PAGE)->inputCommand(InputValues::fields(['city' => 'Paris'])),
+        );
+    }
+
+    public function testFormIsValidatedWithEnvoiByDefault(): void
+    {
+        $command = $this->pages->parse('<page type="static"><form><input name="a"/></form></page>')->inputCommand();
+
+        self::assertEquals(new FormCommand(new InputForm([new FormField('a', new Span(new Position(1, 1)))], [
+            FunctionKey::Send,
+        ])), $command);
+    }
+
+    public function testInputValuesAreByName(): void
+    {
+        $values = $this->pages->parse(self::PAGE)->inputValues(['Rémi', 'Paris']);
+
+        self::assertSame('Rémi', $values->get('name'));
+        self::assertSame('Paris', $values->get('city'));
+    }
+
+    public function testAPrefillNamingAFieldTheFormDoesntHaveIsAnError(): void
+    {
+        $this->expectException(InvalidValueException::class);
+        $this->expectExceptionMessage('No field "nmae" in the form to prefill (name, city)');
+
+        $this->pages->parse(self::PAGE)->inputCommand(InputValues::fields(['nmae' => 'Rémi']));
+    }
+
+    public function testWhatWasTypedPrefillsTheFormAgain(): void
+    {
+        $page = $this->pages->parse(self::PAGE);
+        $values = $page->inputValues(['Rémi', 'Paris']);
+
+        self::assertEquals($values, $page->inputCommand($values)?->valuesOf(['Rémi', 'Paris']));
+        self::assertSame(['Rémi', 'Paris'], self::prefillOf($page->inputCommand($values)));
+    }
+
+    public function testAFieldNamedWithDigitsPrefillsItAgain(): void
+    {
+        // Its name, a key of a PHP array, is read back as an integer
+        $page = $this->pages->parse(
+            '<page type="static"><form><input name="1"/><input name="b" row="2"/></form></page>',
+        );
+        $values = $page->inputValues(['a', 'c']);
+
+        self::assertSame(['1', 'b'], $values->names());
+        self::assertSame(['a', 'c'], self::prefillOf($page->inputCommand($values)));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function prefillOf(mixed $command): array
+    {
+        self::assertInstanceOf(FormCommand::class, $command);
+
+        return $command->form->textsOf($command->prefill);
+    }
+}

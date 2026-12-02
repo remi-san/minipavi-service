@@ -7,12 +7,16 @@ namespace MiniPaviService\Tests\Client\MiniPavi;
 use MiniPaviService\Client\ClientExchange;
 use MiniPaviService\Client\MiniPavi\MiniPaviClient;
 use MiniPaviService\Gateway\Command\CallMode;
+use MiniPaviService\Gateway\Command\FormCommand;
 use MiniPaviService\Gateway\Command\InputCommand;
 use MiniPaviService\Gateway\Command\ServiceCallCommand;
 use MiniPaviService\Gateway\GatewayRequest;
 use MiniPaviService\Gateway\GatewayResponse;
+use MiniPaviService\Minitel\FormField;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\InputField;
+use MiniPaviService\Minitel\InputForm;
+use MiniPaviService\Minitel\InputValues;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Span;
 use MiniPaviService\Tests\Support\HttpRequests;
@@ -95,11 +99,22 @@ final class MiniPaviClientTest extends TestCase
     {
         $gateway = new MemoryMiniPaviGateway(new GatewayRequest(FunctionKey::Send));
         $vdt = new Vdt('Code ?');
-        $input = new InputCommand(new InputField(new Span(new Position(20, 5), 10)), ['abc']);
+        $input = new InputCommand(new InputField(new Span(new Position(20, 5), 10)), InputValues::lines('abc'));
 
         $this->exchange($gateway)->respond(new GatewayResponse($vdt, '{}', command: $input));
 
         self::assertSame([['readInput', $vdt, self::SERVICE_URL, '{}', $input]], $gateway->sent);
+    }
+
+    public function testSendsTheFormToRead(): void
+    {
+        $gateway = new MemoryMiniPaviGateway(new GatewayRequest(FunctionKey::Send));
+        $vdt = new Vdt('Nom ?');
+        $form = new FormCommand(new InputForm([new FormField('name', new Span(new Position(20, 5), 10))]));
+
+        $this->exchange($gateway)->respond(new GatewayResponse($vdt, '{}', command: $form));
+
+        self::assertSame([['readForm', $vdt, self::SERVICE_URL, '{}', $form]], $gateway->sent);
     }
 
     public function testSendsTheUserToAnotherService(): void

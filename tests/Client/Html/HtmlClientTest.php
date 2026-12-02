@@ -20,6 +20,7 @@ use MiniPaviService\Core\Routing\RouterBuilder;
 use MiniPaviService\Core\Service;
 use MiniPaviService\Core\Sessions;
 use MiniPaviService\Gateway\Command\CallMode;
+use MiniPaviService\Gateway\Command\FormCommand;
 use MiniPaviService\Gateway\Command\InputCommand;
 use MiniPaviService\Gateway\Command\ServiceCallCommand;
 use MiniPaviService\Gateway\GatewayRequest;
@@ -29,8 +30,11 @@ use MiniPaviService\Message\FrameworkMessage;
 use MiniPaviService\Message\Messages;
 use MiniPaviService\Message\MessagesXmlParser;
 use MiniPaviService\Minitel\ConnectionCode;
+use MiniPaviService\Minitel\FormField;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\InputField;
+use MiniPaviService\Minitel\InputForm;
+use MiniPaviService\Minitel\InputValues;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Span;
 use MiniPaviService\Tests\Support\CallbackController;
@@ -87,7 +91,7 @@ final class HtmlClientTest extends TestCase
                         cursor: false,
                         spaceChar: ' ',
                     ),
-                    ['ab'],
+                    InputValues::lines('ab'),
                 ),
             ),
         );
@@ -126,24 +130,24 @@ final class HtmlClientTest extends TestCase
         }
         // Its keys: Envoi and Suite only
         self::assertSame(['SUITE', 'ENVOI'], self::enabledKeys($html));
-        // The whole command, cursor and space character included, posted back as it came
-        self::assertSame(self::hiddenValues($page)['command'], self::hiddenValues($html)['command']);
+        // The whole input posted back as it came
+        self::assertSame(self::hiddenValues($page)['input'], self::hiddenValues($html)['input']);
     }
 
     /**
      * @return iterable<string, array{string}>
      */
-    public static function commandsThatCantBeRead(): iterable
+    public static function inputsThatCantBeRead(): iterable
     {
-        yield 'not JSON' => ['not a command'];
-        yield 'without its field' => ['{"validWith":["ENVOI"]}'];
-        yield 'off the screen' => ['{"row":30,"col":1,"length":4,"lines":1}'];
+        yield 'not JSON' => ['not an input'];
+        yield 'without its fields' => ['{"validWith":["ENVOI"]}'];
+        yield 'off the screen' => ['{"fields":[{"row":30,"col":1,"length":4}]}'];
     }
 
-    #[DataProvider('commandsThatCantBeRead')]
-    public function testCommandPostedBackThatCantBeReadIsNone(string $command): void
+    #[DataProvider('inputsThatCantBeRead')]
+    public function testInputPostedBackThatCantBeReadIsNone(string $input): void
     {
-        $form = ['key' => 'ENVOI', 'command' => $command];
+        $form = ['key' => 'ENVOI', 'input' => $input];
 
         $exchange = self::client()
             ->exchange(HttpRequests::posting('Mozilla/5.0', ['web' => 'true'], $form), self::SERVICE_URL);
@@ -203,7 +207,7 @@ final class HtmlClientTest extends TestCase
         self::assertSame(
             [
                 'context' => '{"route":"home"}',
-                'command' => '',
+                'input' => '',
                 'screen' => base64_encode(
                     (new ClearScreens())
                         ->fromLast($vdt)
@@ -243,7 +247,7 @@ final class HtmlClientTest extends TestCase
         $messages = (new MessagesXmlParser())->defaults();
         $form = new HtmlForm(new HtmlRenderer(HtmlRenderer::MINITEL_FONT), $messages);
 
-        $html = $form->render(new Vdt(), context: '', command: null, title: 'Svc <a & "b">');
+        $html = $form->render(new Vdt(), context: '', input: null, title: 'Svc <a & "b">');
 
         self::assertSame('Svc <a & "b">', self::title($html));
         // No markup injected
@@ -292,7 +296,7 @@ final class HtmlClientTest extends TestCase
                 '{}',
                 command: new InputCommand(
                     new InputField(new Span(new Position(24, 16), 2), validWith: [FunctionKey::Send]),
-                    ['ab'],
+                    InputValues::lines('ab'),
                 ),
             ),
         );
@@ -315,7 +319,7 @@ final class HtmlClientTest extends TestCase
                 '{}',
                 command: new InputCommand(
                     new InputField(new Span(new Position(13, 1), 40), lines: 2, validWith: [FunctionKey::Send]),
-                    ['l1', 'l2'],
+                    InputValues::lines('l1', 'l2'),
                 ),
             ),
         );
@@ -329,6 +333,53 @@ final class HtmlClientTest extends TestCase
         );
         // The first line typed in at once
         self::assertSame(['l1'], self::values($html, query: self::fieldInputs() . '[@autofocus]/@value'));
+    }
+
+    public function testFormHasAnInputPerFieldInTheirOrder(): void
+    {
+        $html = self::page(new GatewayResponse(new Vdt(), '{}', command: new FormCommand(
+            new InputForm([
+                new FormField('name', new Span(new Position(6, 8), 15)),
+                new FormField('code', new Span(new Position(10, 8), 6)),
+                new FormField('city', new Span(new Position(8, 8), 20)),
+            ], validWith: [FunctionKey::Guide]),
+            InputValues::fields(['city' => 'Paris', 'name' => 'Rémi']),
+        )));
+
+        // Posted back in the order of the form's fields: the content the gateway sends
+        self::assertSame(
+            [
+                ['value' => 'Rémi', 'style' => self::place(new Position(row: 6, col: 8), length: 15)],
+                ['value' => '', 'style' => self::place(new Position(row: 10, col: 8), length: 6)],
+                ['value' => 'Paris', 'style' => self::place(new Position(row: 8, col: 8), length: 20)],
+            ],
+            self::fields($html),
+        );
+        self::assertSame(['15', '6', '20'], self::values($html, query: self::fieldInputs() . '/@maxlength'));
+        self::assertSame(['Rémi'], self::values($html, query: self::fieldInputs() . '[@autofocus]/@value'));
+        // Its keys, and Sommaire, which always validates a form
+        self::assertSame(['SOMMAIRE', 'GUIDE'], self::enabledKeys($html));
+    }
+
+    public function testFormIsShownAgainWhenLeavingIsBlocked(): void
+    {
+        $page = self::page(new GatewayResponse(new Vdt(), '{}', command: new FormCommand(
+            new InputForm([
+                new FormField('name', new Span(new Position(6, 8), 15)),
+                new FormField('city', new Span(new Position(8, 8), 20)),
+            ]),
+            InputValues::fields(['city' => 'Paris']),
+        )));
+        $form = ['key' => 'ENVOI', 'content' => ['Rémi', 'Lyon']] + self::hiddenValues($page);
+
+        $exchange = self::client()
+            ->exchange(HttpRequests::posting('Mozilla/5.0', ['web' => 'true'], $form), self::SERVICE_URL);
+        $html = (string) $exchange->respond(new GatewayResponse(new Vdt(), '{}', self::leaving()))->getBody();
+
+        self::assertSame(['Rémi', 'Lyon'], $exchange->request()->content);
+        // As the page showed it
+        self::assertSame(self::fields($page), self::fields($html));
+        self::assertSame(['SOMMAIRE', 'ENVOI'], self::enabledKeys($html));
     }
 
     public function testKeysTheInputDoesntAcceptAreDisabled(): void

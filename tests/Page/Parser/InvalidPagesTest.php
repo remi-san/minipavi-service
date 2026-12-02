@@ -164,7 +164,7 @@ final class InvalidPagesTest extends TestCase
         ];
         yield 'two inputs' => [
             '<page type="static"><input/><input/></page>',
-            'f.xml line 1: <input>: only one <input> per page',
+            'f.xml line 1: <input>: only one <input> or <form> per page',
         ];
         yield 'input in a loop' => [
             '<page type="template"><foreach items="a" as="b"><input/></foreach></page>',
@@ -173,6 +173,70 @@ final class InvalidPagesTest extends TestCase
         yield 'input in an if' => [
             '<page type="template"><if test="a"><input/></if></page>',
             'f.xml line 1: <input>: only at the top level of the page',
+        ];
+        yield 'form and input' => [
+            '<page type="static"><input/><form><input name="a"/></form></page>',
+            'f.xml line 1: <form>: only one <input> or <form> per page',
+        ];
+        yield 'two forms' => [
+            "<page type=\"static\"><form><input name=\"a\"/></form>\n<form><input name=\"a\"/></form></page>",
+            'f.xml line 2: <form>: only one <input> or <form> per page',
+        ];
+        yield 'form: in a loop' => [
+            '<page type="template"><foreach items="a" as="b"><form><input name="a"/></form></foreach></page>',
+            'f.xml line 1: <form>: only at the top level of the page',
+        ];
+        yield 'form: with a placeholder' => [
+            '<page type="template"><form validwith="{{keys}}"><input name="a"/></form></page>',
+            'f.xml line 1: <form>: no {{placeholders}} in <form>',
+        ];
+        yield 'form: an unknown key' => [
+            '<page type="static"><form validwith="envoi nope"><input name="a"/></form></page>',
+            'f.xml line 1: <form>: unknown validwith key "nope" (sommaire, annulation, retour, repetition, guide, correction, suite, envoi)',
+        ];
+        yield 'form: a key moving between the fields' => [
+            '<page type="static"><form validwith="envoi suite"><input name="a"/></form></page>',
+            "f.xml line 1: <form>: SUITE can't validate a form: Suite, Retour, Correction and Annulation move between its fields or edit them",
+        ];
+        yield 'form: no field' => [
+            '<page type="static"><form/></page>',
+            'f.xml line 1: <form>: A form has 1 to 30 fields, not 0',
+        ];
+        yield 'form: two fields with the same name' => [
+            '<page type="static"><form><input name="a" row="2"/><input name="a" row="3"/></form></page>',
+            'f.xml line 1: <form>: Two fields of the form are named "a"',
+        ];
+        yield 'form: fields sharing a cell' => [
+            '<page type="static"><form><input name="a" row="2" length="5"/><input name="b" row="2" col="5"/></form></page>',
+            'f.xml line 1: <form>: Fields "a" and "b" overlap',
+        ];
+        yield 'form: another element in it' => [
+            "<page type=\"static\"><form>\n<text>a</text></form></page>",
+            'f.xml line 2: <text>: not a field: a <form> has only <input> fields',
+        ];
+        yield 'form: a field without a name' => [
+            "<page type=\"static\"><form>\n<input row=\"2\"/></form></page>",
+            'f.xml line 2: <input>: name is missing',
+        ];
+        yield 'form: a field of several lines' => [
+            '<page type="static"><form><input name="a" lines="2"/></form></page>',
+            "f.xml line 1: <input>: no lines on a field of a <form>: it is one line, validated with the form's keys",
+        ];
+        yield 'form: a field with its own keys' => [
+            '<page type="static"><form><input name="a" validwith="guide"/></form></page>',
+            "f.xml line 1: <input>: no validwith on a field of a <form>: it is one line, validated with the form's keys",
+        ];
+        yield 'form: a field with a placeholder' => [
+            '<page type="template"><form><input name="{{a}}"/></form></page>',
+            'f.xml line 1: <input>: no {{placeholders}} in <input>',
+        ];
+        yield 'form: a field on the status row' => [
+            '<page type="static"><form><input name="a" row="0"/></form></page>',
+            'f.xml line 1: <input>: Field "a" is on row 0: a form field is on rows 1 to 24',
+        ];
+        yield 'form: a field past the last column' => [
+            '<page type="static"><form><input name="a" col="38" length="4"/></form></page>',
+            'f.xml line 1: <input>: Length 4 from column 38 goes past column 40',
         ];
         yield 'placeholder in an input' => [
             '<page type="template"><input row="{{r}}"/></page>',

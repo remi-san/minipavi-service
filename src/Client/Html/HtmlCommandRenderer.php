@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MiniPaviService\Client\Html;
 
 use MiniPaviService\Gateway\Command\CommandSender;
+use MiniPaviService\Gateway\Command\FormCommand;
 use MiniPaviService\Gateway\Command\InputCommand;
 use MiniPaviService\Gateway\Command\ServiceCallCommand;
 use MiniPaviService\Gateway\Command\WaitForKeyCommand;
@@ -15,10 +16,10 @@ use MiniPaviService\Vdt\Vdt;
 
 /**
  * Renders a response as HtmlClient's next page (HtmlExchange), sending its command as what
- * the page shows. The response's screen is drawn over the one the page showed, with the field
- * of an input command; a call to another service is blocked, the page shown as it was, with
- * FrameworkMessage::WebLeave on line 0. A call to this service isn't made at once, as the
- * gateway makes it: the page waits for a key.
+ * the page shows. The response's screen is drawn over the one the page showed, with the
+ * fields of an input field or a form (HtmlInput); a call to another service is blocked, the
+ * page shown as it was, with FrameworkMessage::WebLeave on line 0. A call to this service
+ * isn't made at once, as the gateway makes it: the page waits for a key.
  *
  * @implements CommandSender<string>
  *
@@ -53,7 +54,7 @@ final readonly class HtmlCommandRenderer implements CommandSender
      */
     public function waitForKey(WaitForKeyCommand $command): string
     {
-        return $this->shown(command: null);
+        return $this->shown(input: null);
     }
 
     /**
@@ -61,7 +62,15 @@ final readonly class HtmlCommandRenderer implements CommandSender
      */
     public function readInput(InputCommand $command): string
     {
-        return $this->shown($command);
+        return $this->shown(HtmlInput::ofField($command));
+    }
+
+    /**
+     * The response, with the form's fields
+     */
+    public function readForm(FormCommand $command): string
+    {
+        return $this->shown(HtmlInput::ofForm($command));
     }
 
     /**
@@ -72,26 +81,26 @@ final readonly class HtmlCommandRenderer implements CommandSender
     public function callService(ServiceCallCommand $command): string
     {
         if ($command->url === $this->serviceUrl) {
-            return $this->shown(command: null);
+            return $this->shown(input: null);
         }
 
         return $this->form->render(
             $this->page->screen->append(Vdt::line0($this->messages->get(FrameworkMessage::WebLeave))),
             $this->context,
-            $this->page->command,
+            $this->page->input,
             $this->serviceUrl,
         );
     }
 
     /**
-     * The response's screen over the page's, with the field of command, if any
+     * The response's screen over the page's, with its input, if any
      */
-    private function shown(?InputCommand $command): string
+    private function shown(?HtmlInput $input): string
     {
         return $this->form->render(
             $this->page->screen->append($this->response->vdt),
             $this->response->context,
-            $command,
+            $input,
             $this->serviceUrl,
         );
     }

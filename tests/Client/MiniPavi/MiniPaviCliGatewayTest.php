@@ -6,12 +6,16 @@ namespace MiniPaviService\Tests\Client\MiniPavi;
 
 use MiniPaviService\Client\MiniPavi\MiniPaviCliGateway;
 use MiniPaviService\Gateway\Command\CallMode;
+use MiniPaviService\Gateway\Command\FormCommand;
 use MiniPaviService\Gateway\Command\InputCommand;
 use MiniPaviService\Gateway\Command\ServiceCallCommand;
 use MiniPaviService\Gateway\GatewayRequest;
 use MiniPaviService\Minitel\ConnectionCode;
+use MiniPaviService\Minitel\FormField;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\InputField;
+use MiniPaviService\Minitel\InputForm;
+use MiniPaviService\Minitel\InputValues;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Span;
 use MiniPaviService\Tests\Support\PhpInput;
@@ -135,7 +139,7 @@ final class MiniPaviCliGatewayTest extends TestCase
             '{}',
             new InputCommand(
                 new InputField(new Span(new Position(20, 5), 10), validWith: [FunctionKey::Send, FunctionKey::Next]),
-                ['abc'],
+                InputValues::lines('abc'),
             ),
         ));
 
@@ -170,7 +174,7 @@ final class MiniPaviCliGatewayTest extends TestCase
                     validWith: [FunctionKey::Send],
                     cursor: false,
                 ),
-                ['l1', 'l2'],
+                InputValues::lines('l1', 'l2'),
             ),
         ));
 
@@ -189,6 +193,70 @@ final class MiniPaviCliGatewayTest extends TestCase
                 ],
             ],
             $response['COMMAND'],
+        );
+    }
+
+    public function testSendsAFormAsInputForm(): void
+    {
+        $response = $this->sent(static fn(MiniPaviCliGateway $gateway) => $gateway->readForm(
+            new Vdt('Nom ?'),
+            'http://services/Svc/index.php',
+            '{"route":"form"}',
+            new FormCommand(
+                new InputForm(
+                    [
+                        new FormField('name', new Span(new Position(6, 8), 15)),
+                        new FormField('city', new Span(new Position(8, 8), 20)),
+                        new FormField('code', new Span(new Position(10, 8))),
+                    ],
+                    validWith: [FunctionKey::Guide],
+                    cursor: false,
+                    spaceChar: '_',
+                ),
+                InputValues::fields(['code' => '75', 'name' => 'Rémi']),
+            ),
+        ));
+
+        self::assertSame(base64_encode('Nom ?'), $response['content']);
+        self::assertSame('{"route":"form"}', $response['context']);
+        self::assertSame('http://services/Svc/index.php', $response['next']);
+        self::assertSame('no', $response['directcall']);
+        // The fields in their order, each prefilled by its name; Sommaire always validates
+        self::assertSame(
+            [
+                'name' => 'InputForm',
+                'param' => [
+                    'x' => [8, 8, 8],
+                    'y' => [6, 8, 10],
+                    'l' => [15, 20, 33],
+                    'spacechar' => '_',
+                    'char' => [],
+                    'prefill' => ['Rémi', '', '75'],
+                    'cursor' => 'off',
+                    'validwith' => FunctionKey::masks(FunctionKey::Guide, FunctionKey::Summary),
+                ],
+            ],
+            $response['COMMAND'],
+        );
+    }
+
+    public function testSendsAFormWithTheCursorAndDotsByDefault(): void
+    {
+        $response = $this->sent(static fn(MiniPaviCliGateway $gateway) => $gateway->readForm(
+            new Vdt(''),
+            'http://services/Svc/index.php',
+            '{}',
+            new FormCommand(new InputForm([new FormField('name', new Span(new Position(6, 8), 15))])),
+        ));
+
+        self::assertIsArray($response['COMMAND']);
+        self::assertIsArray($response['COMMAND']['param']);
+        self::assertSame('on', $response['COMMAND']['param']['cursor']);
+        self::assertSame('.', $response['COMMAND']['param']['spacechar']);
+        self::assertSame([''], $response['COMMAND']['param']['prefill']);
+        self::assertSame(
+            FunctionKey::masks(FunctionKey::Send, FunctionKey::Summary),
+            $response['COMMAND']['param']['validwith'],
         );
     }
 

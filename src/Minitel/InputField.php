@@ -43,12 +43,4 @@ final readonly class InputField
     {
         return $this->lines > 1;
     }
-
-    /**
-     * Whether the key validates the field
-     */
-    public function isValidatedWith(FunctionKey $key): bool
-    {
-        return \in_array($key, $this->validWith, strict: true);
-    }
 }

@@ -13,7 +13,8 @@ XML Schema 1.0 (as libxml, DOMDocument::schemaValidate() and xmllint read it) ca
 every rule of the parser, which remains the reference. The schema accepts, and the parser
 rejects:
   - <foreach>, <if> and {{placeholders}} in a page of type="static";
-  - more than one <input>;
+  - more than one <input> or <form>, or both;
+  - two fields of a <form> sharing a cell, a {{placeholder}} as a field's name;
   - <foreach as="loop">;
   - positions past the screen once added up (col + length past column 40, a row
     relative to a <foreach> item, an input's lines past row 24);
@@ -38,6 +39,12 @@ aren't in it, and it rejects them; an element a service leaves out or replaces
 				<xs:group ref="displayElement"/>
 				<xs:element name="endkey" type="endKey"/>
 				<xs:element name="input" type="input"/>
+				<xs:element name="form" type="form">
+					<xs:unique name="formFieldName">
+						<xs:selector xpath="input"/>
+						<xs:field xpath="@name"/>
+					</xs:unique>
+				</xs:element>
 				<xs:element name="foreach" type="foreach"/>
 				<xs:element name="if" type="if"/>
 				<xs:element name="message" type="message"/>
@@ -319,6 +326,60 @@ aren't in it, and it rejects them; an element a service leaves out or replaces
 		</xs:attribute>
 	</xs:complexType>
 
+	<xs:complexType name="form">
+		<xs:annotation>
+			<xs:documentation>Form read by Page::inputCommand(), instead of an input: one-line fields, each read by its name (Page::inputValues()). At the top level of the page only, one per page, without placeholders. Suite and Retour move between the fields, Correction and Annulation edit them; validwith keys validate the form, and so does Sommaire, always.</xs:documentation>
+		</xs:annotation>
+		<xs:sequence>
+			<xs:element name="input" type="formField" minOccurs="1" maxOccurs="30"/>
+		</xs:sequence>
+		<xs:attribute name="validwith">
+			<xs:annotation>
+				<xs:documentation>Keys validating the form, separated by spaces (default envoi): envoi, repetition, guide, sommaire (which always does)</xs:documentation>
+			</xs:annotation>
+			<xs:simpleType>
+				<xs:restriction>
+					<xs:simpleType>
+						<xs:list itemType="formKey"/>
+					</xs:simpleType>
+					<xs:minLength value="1"/>
+				</xs:restriction>
+			</xs:simpleType>
+		</xs:attribute>
+	</xs:complexType>
+
+	<xs:complexType name="formField">
+		<xs:annotation>
+			<xs:documentation>Field of a form: one line where the user types, in the order Suite moves through them, the cursor starting in the first</xs:documentation>
+		</xs:annotation>
+		<xs:attribute name="name" use="required">
+			<xs:annotation>
+				<xs:documentation>What the field's text is read and prefilled by, unique in the form</xs:documentation>
+			</xs:annotation>
+			<xs:simpleType>
+				<xs:restriction base="xs:string">
+					<xs:pattern value=".*\S.*"/>
+				</xs:restriction>
+			</xs:simpleType>
+		</xs:attribute>
+		<xs:attribute name="row">
+			<xs:annotation>
+				<xs:documentation>1 to 24, not the status line (default 1)</xs:documentation>
+			</xs:annotation>
+			<xs:simpleType>
+				<xs:restriction base="rowNumber">
+					<xs:minInclusive value="1"/>
+				</xs:restriction>
+			</xs:simpleType>
+		</xs:attribute>
+		<xs:attribute name="col" type="colNumber"/>
+		<xs:attribute name="length" type="lengthNumber">
+			<xs:annotation>
+				<xs:documentation>default: to the end of the row</xs:documentation>
+			</xs:annotation>
+		</xs:attribute>
+	</xs:complexType>
+
 	<!-- Values. Attributes of display elements can also be {{placeholders}} in templates -->
 
 	<xs:simpleType name="placeholder">
@@ -466,6 +527,18 @@ aren't in it, and it rejects them; an element a service leaves out or replaces
 				</xs:restriction>
 			</xs:simpleType>
 		</xs:union>
+	</xs:simpleType>
+
+	<xs:simpleType name="formKey">
+		<xs:annotation>
+			<xs:documentation>A key that can validate a form: the others move between its fields or edit them</xs:documentation>
+		</xs:annotation>
+		<xs:restriction base="functionKey">
+			<xs:enumeration value="envoi"/>
+			<xs:enumeration value="sommaire"/>
+			<xs:enumeration value="repetition"/>
+			<xs:enumeration value="guide"/>
+		</xs:restriction>
 	</xs:simpleType>
 
 	<xs:simpleType name="functionKey">

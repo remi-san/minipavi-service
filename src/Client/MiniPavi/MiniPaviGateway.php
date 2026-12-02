@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Client\MiniPavi;
 
+use MiniPaviService\Gateway\Command\FormCommand;
 use MiniPaviService\Gateway\Command\InputCommand;
 use MiniPaviService\Gateway\Command\ServiceCallCommand;
 use MiniPaviService\Gateway\GatewayRequest;
@@ -40,6 +41,14 @@ interface MiniPaviGateway
      * @return string what is sent to the gateway: the body of the HTTP response
      */
     public function readInput(Vdt $vdt, string $next, string $context, InputCommand $command): string;
+
+    /**
+     * Sends the response, the gateway then reading the command's form and calling next with
+     * what was typed in each field
+     *
+     * @return string what is sent to the gateway: the body of the HTTP response
+     */
+    public function readForm(Vdt $vdt, string $next, string $context, FormCommand $command): string;
 
     /**
      * Sends the response, the gateway then calling the command's service at once, without

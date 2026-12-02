@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MiniPaviService\Tests\Support;
 
 use MiniPaviService\Client\MiniPavi\MiniPaviGateway;
+use MiniPaviService\Gateway\Command\FormCommand;
 use MiniPaviService\Gateway\Command\InputCommand;
 use MiniPaviService\Gateway\Command\ServiceCallCommand;
 use MiniPaviService\Gateway\GatewayRequest;
@@ -44,6 +45,11 @@ final class MemoryMiniPaviGateway implements MiniPaviGateway
     public function readInput(Vdt $vdt, string $next, string $context, InputCommand $command): string
     {
         return $this->sent(['readInput', $vdt, $next, $context, $command]);
+    }
+
+    public function readForm(Vdt $vdt, string $next, string $context, FormCommand $command): string
+    {
+        return $this->sent(['readForm', $vdt, $next, $context, $command]);
     }
 
     public function callService(Vdt $vdt, string $context, ServiceCallCommand $command): string

@@ -7,6 +7,7 @@ namespace MiniPaviService\Tests\Page\Parser;
 use MiniPaviService\Gateway\Command\InputCommand;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\InputField;
+use MiniPaviService\Minitel\InputValues;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Span;
 use MiniPaviService\Tests\Support\ExhaustedBacktrackLimit;
@@ -35,9 +36,9 @@ final class InputTest extends TestCase
         self::assertEquals(
             new InputCommand(
                 new InputField(new Span(new Position(20, 5), 10), validWith: [FunctionKey::Send, FunctionKey::Next]),
-                ['abc'],
+                InputValues::lines('abc'),
             ),
-            $oneLine->inputCommand(['abc']),
+            $oneLine->inputCommand(InputValues::lines('abc')),
         );
         // By default: two lines from row 13, the whole width, validated with Envoi
         self::assertEquals(
@@ -49,11 +50,27 @@ final class InputTest extends TestCase
         self::assertNull($this->pages->parse('<page type="static"/>')->inputCommand());
     }
 
-    public function testInputCommandPrefillsTheLinesInOrder(): void
+    public function testInputCommandPrefillsTheFieldsLinesInOrder(): void
     {
         $page = $this->pages->parse('<page type="static"><input/></page>');
 
-        self::assertSame(['a', 'b'], $page->inputCommand(['first' => 'a', 'second' => 'b'])?->prefill);
+        self::assertEquals(
+            new InputCommand(new InputField(new Span(new Position(13, 1), 40), lines: 2), InputValues::lines('a', 'b')),
+            $page->inputCommand(InputValues::lines('a', 'b')),
+        );
+    }
+
+    public function testInputValuesAreTheLinesTyped(): void
+    {
+        $values = $this->pages->parse('<page type="static"><input/></page>')->inputValues(['a', 'b']);
+
+        self::assertSame(['a', 'b'], $values->texts());
+        self::assertFalse($values->has('a'));
+    }
+
+    public function testInputValuesOfAPageWithoutInputAreTheLinesSent(): void
+    {
+        self::assertSame(['a'], $this->pages->parse('<page type="static"/>')->inputValues(['a'])->texts());
     }
 
     public function testAFailureToSplitTheValidwithKeysIsAnError(): void

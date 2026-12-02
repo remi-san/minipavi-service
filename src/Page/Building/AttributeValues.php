@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MiniPaviService\Page\Building;
 
 use MiniPaviService\InvalidValueException;
+use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\Position;
 
 /**
@@ -84,6 +85,32 @@ final readonly class AttributeValues
     public function position(int $defaultRow = 1): Position
     {
         return new Position($this->int('row', $defaultRow), $this->int('col', default: 1));
+    }
+
+    /**
+     * Function keys named in the attribute, separated by spaces (FunctionKey::xmlName(): envoi,
+     * suite...), or in default if absent
+     *
+     * @return list<FunctionKey>
+     *
+     * @throws PageXmlException for an unknown key, or if the names can't be split
+     */
+    public function functionKeys(string $name, string $default): array
+    {
+        $names = preg_split('/\s+/', trim($this->string($name, $default)));
+        if ($names === false) {
+            throw new PageXmlException("{$name}: " . preg_last_error_msg());
+        }
+        $keys = [];
+        foreach ($names as $keyName) {
+            $keys[] = FunctionKey::fromXmlName($keyName) ?? throw new PageXmlException(
+                "unknown {$name} key \"{$keyName}\" ("
+                . implode(', ', array_map(static fn(FunctionKey $key) => $key->xmlName(), FunctionKey::cases()))
+                . ')',
+            );
+        }
+
+        return $keys;
     }
 
     /**

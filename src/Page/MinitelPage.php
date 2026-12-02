@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Page;
 
-use MiniPaviService\Gateway\Command\InputCommand;
+use MiniPaviService\Gateway\Command\ReadingCommand;
 use MiniPaviService\Message\Message;
 use MiniPaviService\Message\Messages;
-use MiniPaviService\Minitel\InputField;
+use MiniPaviService\Minitel\InputValues;
 use MiniPaviService\Minitel\Terminal;
 use MiniPaviService\Page;
 use MiniPaviService\Vdt\Vdt;
@@ -15,19 +15,20 @@ use MiniPaviService\Vdt\Videotex;
 
 /**
  * Page of the page XML format (PageXmlParser): sets the Minitel up, clears the screen and
- * draws its content, static or a template; reads its input field if it has one; has its
+ * draws its content, static or a template; reads its input field or form if it has one; has its
  * messages, the service's with those it redefines
  */
 final readonly class MinitelPage implements Page
 {
     /**
      * @param Messages $messages the page's
-     * @param ?InputField $input its field; null: none
+     * @param ?ReadingCommand $input the command reading its field or form, without prefill;
+     *                              null: none
      */
     public function __construct(
         private Content $content,
         private Messages $messages,
-        private ?InputField $input = null,
+        private ?ReadingCommand $input = null,
         private Setup $setup = new Setup(),
     ) {}
 
@@ -47,12 +48,14 @@ final readonly class MinitelPage implements Page
         );
     }
 
-    /**
-     * @param string[] $prefill
-     */
-    public function inputCommand(array $prefill = []): ?InputCommand
+    public function inputCommand(?InputValues $prefill = null): ?ReadingCommand
     {
-        return $this->input === null ? null : new InputCommand($this->input, array_values($prefill));
+        return $this->input?->prefilledWith($prefill ?? InputValues::none());
+    }
+
+    public function inputValues(array $content): InputValues
+    {
+        return $this->input?->valuesOf($content) ?? InputValues::lines(...$content);
     }
 
     public function message(Message $message, array $variables = []): string

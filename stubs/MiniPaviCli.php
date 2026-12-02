@@ -102,4 +102,17 @@ class MiniPaviCli
      * @return array<string, mixed>
      */
     public static function createInputMsgCmd($posX = 1, $posY = 1, $width = 1, $height = 1, $validWith = 128, $cursor = true, $spaceChar = ' ', $preFill = []) {}
+
+    /**
+     * @param int[] $posX
+     * @param int[] $posY
+     * @param int[] $length
+     * @param int $validWith
+     * @param bool $cursor
+     * @param string $spaceChar
+     * @param string[] $preFill
+     * @param string[] $char
+     * @return array<string, mixed>
+     */
+    public static function createInputFormCmd($posX = [1], $posY = [1], $length = [10], $validWith = 128, $cursor = true, $spaceChar = '.', $preFill = [], $char = []) {}
 }
