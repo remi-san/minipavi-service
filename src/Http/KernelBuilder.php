@@ -67,7 +67,7 @@ final readonly class KernelBuilder
      */
     public static function for(Router $router, Messages $messages): self
     {
-        return new self(
+        return (new self(
             $router,
             $messages,
             new NullLogger(),
@@ -76,12 +76,11 @@ final readonly class KernelBuilder
             requestUrl: new RequestUrl(),
             emulator: new EmulatorConfig(),
             handlers: [],
-            clients: [
-                'gateway' => ServiceClient::gateway(),
-                'web' => ServiceClient::web($messages, HtmlRenderer::MINITEL_FONT),
-            ],
+            clients: [],
             maxPageChanges: Sessions::MAX_PAGE_CHANGES,
-        );
+        ))
+            ->withClient(ServiceClient::gateway())
+            ->withClient(ServiceClient::web($messages, HtmlRenderer::MINITEL_FONT));
     }
 
     /**

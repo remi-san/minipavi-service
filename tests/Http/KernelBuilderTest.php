@@ -14,6 +14,7 @@ use MiniPaviService\Core\Context\Signing\UnsignedContext;
 use MiniPaviService\Core\Routing\RouterBuilder;
 use MiniPaviService\Gateway\GatewayRequest;
 use MiniPaviService\Http\Dispatch\ConditionalRequestHandler;
+use MiniPaviService\Http\Dispatch\FromMiniPaviGateway;
 use MiniPaviService\Http\Dispatch\QueryParameterEquals;
 use MiniPaviService\Http\Emulator\EmulatorConfig;
 use MiniPaviService\Http\KernelBuilder;
@@ -210,6 +211,22 @@ final class KernelBuilderTest extends TestCase
 
         self::assertCount(1, $replacing->responded);
         self::assertSame([], $other->responded);
+    }
+
+    #[RunInSeparateProcess]
+    public function testAClientNamedGatewayReplacesTheGatewaysClient(): void
+    {
+        $gateway = new MemoryClient(new GatewayRequest(ConnectionCode::Connect));
+
+        self::serve(
+            $this->builder
+                ->withContextKey('secret')
+                ->withClient(new ServiceClient('gateway', new FromMiniPaviGateway(), $gateway)),
+            query: '',
+            userAgent: 'MiniPAVI',
+        );
+
+        self::assertCount(1, $gateway->responded);
     }
 
     /**
