@@ -9,6 +9,7 @@ use MiniPaviService\InvalidValueException;
 use MiniPaviService\Minitel\FormField;
 use MiniPaviService\Minitel\InputForm;
 use MiniPaviService\Minitel\InputValues;
+use MiniPaviService\Minitel\Mask;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Span;
 use PHPUnit\Framework\TestCase;
@@ -55,6 +56,16 @@ final class FormCommandTest extends TestCase
         $this->expectExceptionMessage('A form is prefilled by field name (InputValues::fields()), not by line');
 
         (new FormCommand($form))->prefilledWith(InputValues::lines('Rémi'));
+    }
+
+    public function testAMaskedFieldIsntPrefilled(): void
+    {
+        $form = new InputForm([new FormField('pin', new Span(new Position(5, 10), 10), new Mask('*'))]);
+
+        $this->expectException(InvalidValueException::class);
+        $this->expectExceptionMessage("Field \"pin\": a masked field isn't prefilled");
+
+        (new FormCommand($form))->prefilledWith(InputValues::fields(['pin' => '1234']));
     }
 
     public function testNoPrefillLeavesEveryFieldEmpty(): void

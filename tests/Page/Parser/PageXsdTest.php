@@ -44,6 +44,7 @@ final class PageXsdTest extends TestCase
         'form: a field with a placeholder',
         'form: a field past the last column',
         'input past the last row',
+        'masked input of several lines',
         'image on line 0',
         'message of no service',
         'message with a malformed placeholder',
@@ -110,6 +111,11 @@ final class PageXsdTest extends TestCase
               </form>
             </page>
             XML];
+        yield 'masked input' => ['<page type="static"><input lines="1" mask="*"/></page>'];
+        yield 'masked by spaces' => ['<page type="static"><input lines="1" mask=" "/></page>'];
+        yield 'form with a masked field' => [
+            '<page type="static"><form><input name="login"/><input name="password" row="2" mask="~"/></form></page>',
+        ];
         yield 'test with spaces around it' => [
             '<page type="template"><if test=" !hidden "><text row="2">x</text></if></page>',
         ];

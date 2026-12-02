@@ -9,6 +9,7 @@ use MiniPaviService\Minitel\FormField;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\InputForm;
 use MiniPaviService\Minitel\InputValues;
+use MiniPaviService\Minitel\Mask;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Span;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -185,6 +186,34 @@ final class InputFormTest extends TestCase
 
         self::assertSame(['Rémi', '', '75'], $form->textsOf(InputValues::fields(['code' => '75', 'name' => 'Rémi'])));
         self::assertSame(['', '', ''], $form->textsOf(InputValues::none()));
+    }
+
+    public function testAMaskedFieldIsntPrefilled(): void
+    {
+        $form = new InputForm([
+            new FormField('login', new Span(new Position(5, 10), 10)),
+            new FormField('pin', new Span(new Position(6, 10), 10), new Mask('*')),
+        ]);
+
+        // The gateway draws a form's prefill as it is, masking it once the cursor reaches it
+        $this->expectException(InvalidValueException::class);
+        $this->expectExceptionMessage(
+            "Field \"pin\": a masked field isn't prefilled: the gateway would show its prefill as it is, not masked",
+        );
+
+        $form->checkPrefill(InputValues::fields(['login' => 'remi', 'pin' => '1234']));
+    }
+
+    public function testAMaskedFieldCanBePrefilledWithNothing(): void
+    {
+        $this->expectNotToPerformAssertions();
+
+        $form = new InputForm([
+            new FormField('login', new Span(new Position(5, 10), 10)),
+            new FormField('pin', new Span(new Position(6, 10), 10), new Mask('*')),
+        ]);
+        $form->checkPrefill(InputValues::fields(['login' => 'remi']));
+        $form->checkPrefill(InputValues::fields(['login' => 'remi', 'pin' => '']));
     }
 
     /**

@@ -10,6 +10,7 @@ use MiniPaviService\Minitel\FormField;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\InputForm;
 use MiniPaviService\Minitel\InputValues;
+use MiniPaviService\Minitel\Mask;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Span;
 use MiniPaviService\Tests\Support\ParsedPages;
@@ -62,6 +63,33 @@ final class FormTest extends TestCase
         self::assertEquals(new FormCommand(new InputForm([new FormField('a', new Span(new Position(1, 1)))], [
             FunctionKey::Send,
         ])), $command);
+    }
+
+    public function testAFieldIsMaskedByItsCharacter(): void
+    {
+        $command = $this->pages
+            ->parse('<page type="static"><form><input name="login"/><input name="pin" row="2" mask=" "/></form></page>')
+            ->inputCommand();
+
+        self::assertEquals(
+            new FormCommand(new InputForm([
+                new FormField('login', new Span(new Position(1, 1))),
+                new FormField('pin', new Span(new Position(2, 1)), new Mask(' ')),
+            ])),
+            $command,
+        );
+    }
+
+    public function testAMaskedFieldIsntPrefilled(): void
+    {
+        $page = $this->pages->parse(
+            '<page type="static"><form><input name="login"/><input name="pin" row="2" mask="*"/></form></page>',
+        );
+
+        $this->expectException(InvalidValueException::class);
+        $this->expectExceptionMessage("Field \"pin\": a masked field isn't prefilled");
+
+        $page->inputCommand(InputValues::fields(['login' => 'remi', 'pin' => '1234']));
     }
 
     public function testInputValuesAreByName(): void

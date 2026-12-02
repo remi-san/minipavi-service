@@ -22,8 +22,9 @@ final readonly class FormCommand implements ReadingCommand
      * @param ?InputValues $prefill texts of the fields, by name (InputValues::fields()); a
      *                              field left out is empty; null: none
      *
-     * @throws InvalidValueException for a prefill by line, or naming a field the form doesn't
-     *                               have (InputForm::checkPrefill())
+     * @throws InvalidValueException for a prefill by line, naming a field the form doesn't
+     *                               have, or a text for a masked field
+     *                               (InputForm::checkPrefill())
      */
     public function __construct(
         public InputForm $form,

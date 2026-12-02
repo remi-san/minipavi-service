@@ -71,7 +71,8 @@ final readonly class MiniPaviCliGateway implements MiniPaviGateway
 
     /**
      * What MiniPaviCli::send() writes for the response, with MiniPavi's command reading the
-     * form (InputForm): its fields' positions, lengths and prefill, in order
+     * form (InputForm): its fields' positions, lengths, prefill and masks, in order (no
+     * mask: '')
      */
     public function readForm(Vdt $vdt, string $next, string $context, FormCommand $command): string
     {
@@ -89,6 +90,7 @@ final readonly class MiniPaviCliGateway implements MiniPaviGateway
                 $form->cursor,
                 $form->spaceChar,
                 $form->textsOf($command->prefill),
+                array_map(static fn(FormField $field) => $field->mask->character ?? '', $form->fields),
             ),
         );
     }
@@ -133,7 +135,8 @@ final readonly class MiniPaviCliGateway implements MiniPaviGateway
     }
 
     /**
-     * MiniPavi's command reading the field: InputTxt for a text field, InputMsg for a message
+     * MiniPavi's command reading the field: InputTxt for a text field, with its mask (no
+     * mask: ''), InputMsg for a message (never masked)
      *
      * @return array<string, mixed>
      */
@@ -161,7 +164,7 @@ final readonly class MiniPaviCliGateway implements MiniPaviGateway
             $validWith,
             $field->cursor,
             $field->spaceChar,
-            char: '',
+            char: $field->mask->character ?? '',
             preFill: $command->prefill->texts()[0] ?? '',
         );
     }

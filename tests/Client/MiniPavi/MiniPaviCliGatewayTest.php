@@ -16,6 +16,7 @@ use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\InputField;
 use MiniPaviService\Minitel\InputForm;
 use MiniPaviService\Minitel\InputValues;
+use MiniPaviService\Minitel\Mask;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Span;
 use MiniPaviService\Tests\Support\PhpInput;
@@ -230,7 +231,8 @@ final class MiniPaviCliGatewayTest extends TestCase
                     'y' => [6, 8, 10],
                     'l' => [15, 20, 33],
                     'spacechar' => '_',
-                    'char' => [],
+                    // No field masked
+                    'char' => ['', '', ''],
                     'prefill' => ['Rémi', '', '75'],
                     'cursor' => 'off',
                     'validwith' => FunctionKey::masks(FunctionKey::Guide, FunctionKey::Summary),
@@ -238,6 +240,41 @@ final class MiniPaviCliGatewayTest extends TestCase
             ],
             $response['COMMAND'],
         );
+    }
+
+    public function testSendsAMaskedTextFieldWithItsMask(): void
+    {
+        $response = $this->sent(static fn(MiniPaviCliGateway $gateway) => $gateway->readInput(
+            new Vdt('Mot de passe ?'),
+            'http://services/Svc/index.php',
+            '{}',
+            new InputCommand(new InputField(new Span(new Position(20, 5), 10), mask: new Mask('*'))),
+        ));
+
+        self::assertIsArray($response['COMMAND']);
+        self::assertSame('InputTxt', $response['COMMAND']['name']);
+        self::assertIsArray($response['COMMAND']['param']);
+        self::assertSame('*', $response['COMMAND']['param']['char']);
+        self::assertSame('', $response['COMMAND']['param']['prefill']);
+    }
+
+    public function testSendsTheMaskOfEachFieldOfAForm(): void
+    {
+        $response = $this->sent(static fn(MiniPaviCliGateway $gateway) => $gateway->readForm(
+            new Vdt(''),
+            'http://services/Svc/index.php',
+            '{}',
+            new FormCommand(new InputForm([
+                new FormField('login', new Span(new Position(6, 8), 15)),
+                new FormField('password', new Span(new Position(8, 8), 15), new Mask('#')),
+                new FormField('code', new Span(new Position(10, 8), 4), new Mask(' ')),
+            ])),
+        ));
+
+        self::assertIsArray($response['COMMAND']);
+        self::assertIsArray($response['COMMAND']['param']);
+        // In the order of the fields, none for a field that isn't masked
+        self::assertSame(['', '#', ' '], $response['COMMAND']['param']['char']);
     }
 
     public function testSendsAFormWithTheCursorAndDotsByDefault(): void

@@ -85,10 +85,11 @@ final readonly class InputForm
 
     /**
      * Checks prefill names fields of this form, so that a misspelt name isn't left out
-     * unnoticed
+     * unnoticed, and prefills a masked field with nothing (FormField::checkPrefill())
      *
      * @throws InvalidValueException for texts by line (InputValues::lines()), not by field
-     *                               name, or for a name that isn't a field of the form
+     *                               name, for a name that isn't a field of the form, or for
+     *                               a masked field prefilled with a text
      */
     public function checkPrefill(InputValues $prefill): void
     {
@@ -103,6 +104,9 @@ final readonly class InputForm
                     "No field \"{$name}\" in the form to prefill (" . implode(', ', $fields) . ')',
                 );
             }
+        }
+        foreach ($this->textsOf($prefill) as $index => $text) {
+            $this->fields[$index]->checkPrefill($text);
         }
     }
 
