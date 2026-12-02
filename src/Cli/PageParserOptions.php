@@ -11,7 +11,8 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 
 /**
- * The options of the commands reading pages, --messages, and the parser they give: the pages are read as the service reads them
+ * The options of the commands reading pages, --messages and --elements, and the parser they
+ * give: the pages are read as the service reads them
  *
  * @internal
  */
@@ -20,6 +21,7 @@ final readonly class PageParserOptions
     public static function addTo(Command $command): void
     {
         MessagesOption::addTo($command);
+        ElementsOption::addTo($command);
     }
 
     /**
@@ -27,9 +29,11 @@ final readonly class PageParserOptions
      *                          files
      *
      * @throws MessagesException if the messages file can't be read
+     * @throws \UnexpectedValueException if the elements file can't be read, doesn't return a
+     *                                   PageElements, or gives an element whose tag is taken
      */
     public static function parser(InputInterface $input, FileReader $files): PageXmlParser
     {
-        return new PageXmlParser(MessagesOption::messages($input, $files), files: $files);
+        return ElementsOption::parser($input, MessagesOption::messages($input, $files), $files);
     }
 }

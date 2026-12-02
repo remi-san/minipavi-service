@@ -52,7 +52,7 @@ final class LintCommand extends Command
         $errorOutput = (new SymfonyStyle($input, $output))->getErrorStyle();
         try {
             $parser = PageParserOptions::parser($input, $this->files);
-        } catch (MessagesException $e) {
+        } catch (MessagesException|\UnexpectedValueException $e) {
             $errorOutput->writeln(Input::escape($e->getMessage()));
 
             return self::FAILURE;
