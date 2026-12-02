@@ -1235,11 +1235,17 @@ says why each rule turned off or ignored is, the ignored ones only in the files 
 occur. There is no baseline of known issues: a rule is turned on with its issues fixed. (A
 baseline brought back would need `--fail-on-out-of-sync-baseline` in `composer analyse` again,
 so that its stale entries fail.)
+Mago is pinned to an exact version in `composer.json` (`require-dev`), so that every install,
+local or in CI, checks the code the same way: a new release can change the formatting or
+report new issues. It is upgraded in its own change, with what the new version reports fixed.
+`composer.lock` isn't committed, and `composer install` keeps the version a local lock has:
+after the pinned version changes, run `composer update carthage-software/mago` to get it.
 `stubs/MiniPaviCli.php` gives the types `MiniPaviCli` doesn't declare (a patch of the library's
 class). Every file has `declare(strict_types=1)`.
 
 ```sh
 composer install    # once, in this folder: development tools in vendor/
+composer update carthage-software/mago  # after the pinned Mago version changes
 composer cs         # checks the formatting
 composer cs-fix     # formats the code
 composer analyse    # linter, static analysis and layers (mago lint, mago analyze, mago guard)
