@@ -14,7 +14,6 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
-use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
  * Checks pages, for CI: parses every page (XML file whose root is <page>) of the paths given,
@@ -49,22 +48,20 @@ final class LintCommand extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $errorOutput = (new SymfonyStyle($input, $output))->getErrorStyle();
+        $errors = ErrorOutput::of($input, $output);
         try {
             $parser = PageParserOptions::parser($input, $this->files);
         } catch (MessagesException|\UnexpectedValueException $e) {
-            $errorOutput->writeln(Input::escape($e->getMessage()));
-
-            return self::FAILURE;
+            return $errors->fail($e->getMessage());
         }
 
         $pages = 0;
-        $errors = 0;
+        $errorCount = 0;
         foreach (Input::strings($input, argument: 'paths') as $path) {
             $files = $this->finder->find($path, extension: 'xml');
             if ($files === null) {
-                $errorOutput->writeln(Input::escape("{$path}: not found"));
-                $errors++;
+                $errors->report("{$path}: not found");
+                $errorCount++;
                 continue;
             }
             foreach ($files as $file) {
@@ -75,22 +72,23 @@ final class LintCommand extends Command
                 try {
                     $parser->parseFile($file);
                 } catch (PageXmlException $e) {
-                    $errorOutput->writeln(Input::escape($e->getMessage()));
-                    $errors++;
+                    $errors->report($e->getMessage());
+                    $errorCount++;
                 }
             }
         }
 
-        if ($pages === 0 && $errors === 0) {
-            $errorOutput->writeln('No page found');
-
-            return self::FAILURE;
+        if ($pages === 0 && $errorCount === 0) {
+            return $errors->fail('No page found');
         }
         $output->writeln(
-            "{$pages} page" . ($pages === 1 ? '' : 's') . " checked, {$errors} error" . ($errors === 1 ? '' : 's'),
+            "{$pages} page"
+            . ($pages === 1 ? '' : 's')
+            . " checked, {$errorCount} error"
+            . ($errorCount === 1 ? '' : 's'),
         );
 
-        return $errors === 0 ? self::SUCCESS : self::FAILURE;
+        return $errorCount === 0 ? self::SUCCESS : self::FAILURE;
     }
 
     /**

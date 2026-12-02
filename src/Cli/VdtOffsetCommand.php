@@ -16,7 +16,6 @@ use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
-use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
  * Moves the content of a Videotex (.vdt) page by x columns and y rows (Vdt::offset()): x
@@ -70,20 +69,16 @@ final class VdtOffsetCommand extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $file = Input::string($input, argument: 'input');
-        $errors = (new SymfonyStyle($input, $output))->getErrorStyle();
+        $errors = ErrorOutput::of($input, $output);
         try {
             [$x, $y] = [self::int($input, name: 'x'), self::int($input, name: 'y')];
         } catch (\UnexpectedValueException $e) {
-            $errors->writeln(Input::escape($e->getMessage()));
-
-            return self::FAILURE;
+            return $errors->fail($e->getMessage());
         }
 
         $bytes = $this->reader->read($file === '-' ? 'php://stdin' : $file);
         if ($bytes === null) {
-            $errors->writeln(Input::escape("cannot read {$file}"));
-
-            return self::FAILURE;
+            return $errors->fail("cannot read {$file}");
         }
         $vdt = new Vdt($bytes);
         $moved = (new Offset($x, $y))->apply($vdt);
@@ -104,9 +99,7 @@ final class VdtOffsetCommand extends Command
             return self::SUCCESS;
         }
         if (!$this->writer->write($target, $moved->toString())) {
-            $errors->writeln(Input::escape("cannot write {$target}"));
-
-            return self::FAILURE;
+            return $errors->fail("cannot write {$target}");
         }
 
         return self::SUCCESS;

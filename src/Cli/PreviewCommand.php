@@ -16,7 +16,6 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
-use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
  * Prints the screen a page draws, as text (Screen::preview()): a template with the data of a
@@ -58,11 +57,7 @@ final class PreviewCommand extends Command
                 options: OutputInterface::OUTPUT_RAW,
             );
         } catch (MessagesException|PageXmlException|TemplateException|\UnexpectedValueException $e) {
-            (new SymfonyStyle($input, $output))
-                ->getErrorStyle()
-                ->writeln(Input::escape($e->getMessage()));
-
-            return self::FAILURE;
+            return ErrorOutput::of($input, $output)->fail($e->getMessage());
         }
 
         return self::SUCCESS;
