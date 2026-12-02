@@ -8,30 +8,47 @@ use Psr\Http\Message\ResponseInterface;
 
 /**
  * Sends a PSR-7 response to the client of the web server: its status, its headers, then its
- * body. With the Kernel reading the request, the only place writing headers and output (what
- * MiniPaviCli writes for the gateway is captured by MiniPaviCliGateway).
+ * body. With the Kernel reading the request, the only place writing headers (through its
+ * HeaderSender) and output (what MiniPaviCli writes for the gateway is captured by
+ * MiniPaviCliGateway).
  */
-final class ResponseEmitter
+final readonly class ResponseEmitter
 {
     // Bytes of the body written at a time
     private const CHUNK = 8192;
+
+    /**
+     * @param HeaderSender $headers sends the headers of the response: with PHP's header() by
+     *                              default
+     */
+    public function __construct(
+        private HeaderSender $headers = new PhpHeaderSender(),
+    ) {}
 
     /**
      * @throws \LogicException if output was already sent: the status and headers can't be
      */
     public function emit(ResponseInterface $response): void
     {
-        $file = '';
-        $line = 0;
+        // Set by headers_sent()
+        $file = null;
+        $line = null;
         if (headers_sent($file, $line)) {
             throw new \LogicException("Cannot send the response: output already started at {$file}:{$line}");
         }
 
         http_response_code($response->getStatusCode());
-        foreach ($response->getHeaders() as $name => $values) {
+        foreach ($response->getHeaders() as $key => $values) {
+            // An int key for a numeric name
+            $name = (string) $key;
+            // Each value of a header on its own line (e.g. Set-Cookie): the first one replacing
+            // what PHP set (e.g. its Content-Type)
             foreach ($values as $i => $value) {
-                // Each value of a header on its own line (e.g. Set-Cookie)
-                header("{$name}: {$value}", $i === 0);
+                if ($i === 0) {
+                    $this->headers->replace($name, $value);
+                    continue;
+                }
+                $this->headers->add($name, $value);
             }
         }
 
