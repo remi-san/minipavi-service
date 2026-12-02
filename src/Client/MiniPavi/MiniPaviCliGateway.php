@@ -7,6 +7,7 @@ namespace MiniPaviService\Client\MiniPavi;
 use MiniPavi\MiniPaviCli;
 use MiniPaviService\Gateway\Command\CallMode;
 use MiniPaviService\Gateway\Command\InputCommand;
+use MiniPaviService\Gateway\Command\ServiceCallCommand;
 use MiniPaviService\Gateway\GatewayRequest;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\Terminal;
@@ -50,18 +51,46 @@ final readonly class MiniPaviCliGateway implements MiniPaviGateway
     }
 
     /**
-     * What MiniPaviCli::send() writes for the response, captured
+     * What MiniPaviCli::send() writes for the response, without command
      */
-    public function send(
+    public function waitForKey(Vdt $vdt, string $next, string $context): string
+    {
+        return self::send($vdt, $next, $context);
+    }
+
+    /**
+     * What MiniPaviCli::send() writes for the response, with MiniPavi's command reading the
+     * field (InputTxt, InputMsg)
+     */
+    public function readInput(Vdt $vdt, string $next, string $context, InputCommand $command): string
+    {
+        return self::send($vdt, $next, $context, cmd: self::inputCmd($command));
+    }
+
+    /**
+     * What MiniPaviCli::send() writes for the response, with the service as the next URL,
+     * called directly in the command's mode
+     */
+    public function callService(Vdt $vdt, string $context, ServiceCallCommand $command): string
+    {
+        return self::send($vdt, $command->url, $context, directCall: $command->mode);
+    }
+
+    /**
+     * What MiniPaviCli::send() writes, captured. Its command is built before: MiniPaviCli::send()
+     * can't fail (only its json_encode() could, which it writes as false), so the buffer is
+     * always closed
+     *
+     * @param ?array<string, mixed> $cmd MiniPavi's command, if any
+     * @param ?CallMode $directCall how the next URL is called at once, if it is
+     */
+    private static function send(
         Vdt $vdt,
         string $next,
         string $context,
-        ?InputCommand $input = null,
+        ?array $cmd = null,
         ?CallMode $directCall = null,
     ): string {
-        // Its command built first: MiniPaviCli::send() can't fail (only its json_encode() could,
-        // which it writes as false), so the buffer is always closed
-        $cmd = $input === null ? null : self::inputCmd($input);
         ob_start();
         MiniPaviCli::send(
             $vdt->toString(),

@@ -5,18 +5,19 @@ declare(strict_types=1);
 namespace MiniPaviService\Tests\Support;
 
 use MiniPaviService\Client\MiniPavi\MiniPaviGateway;
-use MiniPaviService\Gateway\Command\CallMode;
 use MiniPaviService\Gateway\Command\InputCommand;
+use MiniPaviService\Gateway\Command\ServiceCallCommand;
 use MiniPaviService\Gateway\GatewayRequest;
 use MiniPaviService\Vdt\Vdt;
 
 /**
  * Gateway giving a request (or failing to read it), and keeping what it is sent in $sent:
- * each response as the arguments of send(). It writes each response as "response <n>".
+ * each response as the name of the method sending it, then its arguments. It writes each
+ * response as "response <n>".
  */
 final class MemoryMiniPaviGateway implements MiniPaviGateway
 {
-    /** @var list<array{Vdt, string, string, ?InputCommand, ?CallMode}> */
+    /** @var list<list<mixed>> */
     public array $sent = [];
 
     public int $reads = 0;
@@ -35,14 +36,27 @@ final class MemoryMiniPaviGateway implements MiniPaviGateway
         return $this->request;
     }
 
-    public function send(
-        Vdt $vdt,
-        string $next,
-        string $context,
-        ?InputCommand $input = null,
-        ?CallMode $directCall = null,
-    ): string {
-        $this->sent[] = [$vdt, $next, $context, $input, $directCall];
+    public function waitForKey(Vdt $vdt, string $next, string $context): string
+    {
+        return $this->sent(['waitForKey', $vdt, $next, $context]);
+    }
+
+    public function readInput(Vdt $vdt, string $next, string $context, InputCommand $command): string
+    {
+        return $this->sent(['readInput', $vdt, $next, $context, $command]);
+    }
+
+    public function callService(Vdt $vdt, string $context, ServiceCallCommand $command): string
+    {
+        return $this->sent(['callService', $vdt, $context, $command]);
+    }
+
+    /**
+     * @param list<mixed> $response
+     */
+    private function sent(array $response): string
+    {
+        $this->sent[] = $response;
 
         return 'response ' . \count($this->sent);
     }

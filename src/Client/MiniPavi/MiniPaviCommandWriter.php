@@ -11,8 +11,8 @@ use MiniPaviService\Gateway\Command\WaitForKeyCommand;
 use MiniPaviService\Gateway\GatewayResponse;
 
 /**
- * Writes a response through the MiniPaviGateway (MiniPaviExchange), sending its command as what
- * the gateway takes: the next URL, the input field and the direct call. By default
+ * Writes a response through the MiniPaviGateway (MiniPaviExchange), sending its command with
+ * the gateway's method for it, this service as the next URL unless it calls another. By default
  * (WaitForKeyCommand), the gateway waits for a key, then calls this service again.
  *
  * @implements CommandSender<string>
@@ -45,7 +45,7 @@ final readonly class MiniPaviCommandWriter implements CommandSender
      */
     public function waitForKey(WaitForKeyCommand $command): string
     {
-        return $this->gateway->send($this->response->vdt, $this->serviceUrl, $this->response->context);
+        return $this->gateway->waitForKey($this->response->vdt, $this->serviceUrl, $this->response->context);
     }
 
     /**
@@ -53,19 +53,14 @@ final readonly class MiniPaviCommandWriter implements CommandSender
      */
     public function readInput(InputCommand $command): string
     {
-        return $this->gateway->send($this->response->vdt, $this->serviceUrl, $this->response->context, input: $command);
+        return $this->gateway->readInput($this->response->vdt, $this->serviceUrl, $this->response->context, $command);
     }
 
     /**
-     * The service called as the next URL, at once (directCall)
+     * The command's service, called at once
      */
     public function callService(ServiceCallCommand $command): string
     {
-        return $this->gateway->send(
-            $this->response->vdt,
-            $command->url,
-            $this->response->context,
-            directCall: $command->mode,
-        );
+        return $this->gateway->callService($this->response->vdt, $this->response->context, $command);
     }
 }

@@ -28,7 +28,7 @@ interfaces → `Html\` and `MiniPavi\`, which don't use each other).
 | `Core\` | the runtime: `Service` and its `Sessions`, `RequestFlow`, `RequestServer`; in `Routing\`, the `Router` (built by `RouterBuilder`), its `Route`s and the `RouteContext` each keeps, `UnknownRouteException`; in `Context\`, the user's `Context`, its `KeptRoute`s and its `ContextSerializer`, which signs it with a `Signing\ContextSigner` (`HmacContextSigner`, `UnsignedContext`), and the `UnreadableContextException` and `Signing\ForgedContextException` of a context it can't restore |
 | `Controller\` | `AbstractController`, `Request`, `Response` and the response types, `Flow`, the states (`State`, `ControllerState`) |
 | `Controller\Parameters\` | what a controller keeps: `Parameters`, `NoParameters`, their `ParametersType` (what `Controller::parametersType()` returns), and the raw `Values` they are read from |
-| `Controller\Pagination\` | `PaginatedController`, the `PaginatedList` it shows and its `ShownPage`, `Paginator`, `PageParameters`, `OpeningPage` |
+| `Controller\Pagination\` | `PaginatedController`, the `PaginatedList` it shows, the `OtherKeys` handling the keys it doesn't (`StayOnPage`), and its `ShownPage`, `Paginator`, `PageParameters`, `OpeningPage` |
 | `Page\` | static and template pages, their display elements, and the page XML parser; inside it, layered too: `Display\` (what is drawn) → `Building\` (what building one needs: the `ElementBuilder` of a display element, the `AttributeValues` it reads, the `Placement` it is told, the `PageXmlException` it throws) → `Template\` (a template's nodes) → `Parser\` (reading the XML files into them) |
 | `Message\` | the messages shown on screen: `Message`, `FrameworkMessage`, `Messages` and their XML parser |
 | `Minitel\` | the user's terminal: `Terminal`, the `Key` a request comes with (its `FunctionKey`s, or a `ConnectionCode`) and the `KeyHandler` it tells what happened, its settings (`Keyboard`, `LocalEcho`, `Scroll`), its `ScreenSize` and `Color`s, and the `InputField` where the user types |
@@ -193,7 +193,9 @@ KernelBuilder::for($router, $messages)
     `KernelBuilder` gives it **`MiniPaviCliGateway`**, which does both through `MiniPaviCli`
     used unchanged: `MiniPaviCli` reads the request itself, and writes the response itself,
     captured as the body of the HTTP response. It is the only class calling `MiniPaviCli`. A
-    test can give the client a gateway of its own;
+    test can give the client a gateway of its own, which implements `read()` and a method
+    sending the response for each command: `waitForKey()`, `readInput()` (with the
+    `InputCommand`) and `callService()` (with the `ServiceCallCommand`);
   - **`HtmlClient`** (in `Client\Html\`), for a browser: it shows the service's screen as an HTML page
     (`HtmlRenderer`), and lets the user navigate it as on a Minitel. The first request is a
     connection, at the default route, as the gateway's. The page is a form posting back to its URL,
@@ -397,13 +399,19 @@ KernelBuilder::for($router, $messages)
   (`FrameworkMessage::FirstPage`, `LastPage`: see [Messages](#messages)), Répétition redraws
   the page, and the page index is kept in `PageParameters`. A `ChangePage` to it with
   `PageParameters` opens it at that page (`OpeningPage::Given`, the default), or at the first
-  one with `new PaginatedController($page, $list, OpeningPage::First)`; without parameters, as
-  when the user comes back to a list left before, at the first page. The list gives the number
-  of items and of items per page, the data of a page from its `Paginator`, and handles the
-  other keys on the `ShownPage`, with `$page->display()`, `$page->stay($vdt)` (reads the next
-  input on the page, after `$vdt`), `$page->next()` / `previous()` (the next or previous page,
-  or the end message), `$page->message()` (a message of the page) and `$page->parameters()`
-  (the `PageParameters` keeping the page, for a response leaving the list to come back to it):
+  one with `new PaginatedController($page, $list, $otherKeys, $itemsPerPage, OpeningPage::First)`;
+  without parameters, as when the user comes back to a list left before, at the first page.
+  It is built with:
+  - the `Page` showing the list;
+  - the **`PaginatedList`**: its data, the number of items and the data of a page from its
+    `Paginator`;
+  - the **`OtherKeys`**, which handle the other keys (`respond()`) on the `ShownPage`, with
+    `$page->display()`, `$page->stay($vdt)` (reads the next input on the page, after `$vdt`),
+    `$page->next()` / `previous()` (the next or previous page, or the end message),
+    `$page->message()` (a message of the page) and `$page->parameters()` (the `PageParameters`
+    keeping the page, for a response leaving the list to come back to it); **`StayOnPage`**
+    for a list that only turns its pages, the other keys staying on the page;
+  - the number of items per page (at least 1): as many as the page has room for.
 
   ```php
   final readonly class DirectoryList implements PaginatedList
@@ -415,18 +423,16 @@ KernelBuilder::for($router, $messages)
           return $this->directory->count();
       }
 
-      public function itemsPerPage(): int
-      {
-          return 4;
-      }
-
       // The template also gets the paginator's variables: {{page}}, {{pageCount}}, {{itemCount}}...
       public function pageData(Paginator $paginator): array
       {
           return ['services' => $this->directory->getServices($paginator->offset(), $paginator->perPage)];
       }
+  }
 
-      public function onOtherKey(Request $request, ShownPage $page): Response
+  final readonly class DirectoryKeys implements OtherKeys
+  {
+      public function respond(Request $request, ShownPage $page): Response
       {
           return match ($request->functionKey()) {
               FunctionKey::Summary => new ChangePage('home'),
@@ -436,8 +442,8 @@ KernelBuilder::for($router, $messages)
       }
   }
 
-  // The route's controller
-  new PaginatedController($page, new DirectoryList($directory));
+  // The route's controller: 4 services a page
+  new PaginatedController($page, new DirectoryList($directory), new DirectoryKeys(), 4);
   ```
 
 - **`Paginator`** (`new Paginator($itemCount, $perPage, $index)`) is a page of `$itemCount`

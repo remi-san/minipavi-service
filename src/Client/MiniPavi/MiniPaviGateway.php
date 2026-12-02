@@ -4,14 +4,16 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Client\MiniPavi;
 
-use MiniPaviService\Gateway\Command\CallMode;
 use MiniPaviService\Gateway\Command\InputCommand;
+use MiniPaviService\Gateway\Command\ServiceCallCommand;
 use MiniPaviService\Gateway\GatewayRequest;
 use MiniPaviService\Vdt\Vdt;
 
 /**
- * The MiniPavi gateway, as MiniPaviClient reads its request and sends it the response:
- * MiniPaviCliGateway, through the static MiniPaviCli
+ * The MiniPavi gateway, as MiniPaviClient reads its request and sends it the response, with
+ * a method per command (as MiniPaviCommandWriter sends them): MiniPaviCliGateway, through the
+ * static MiniPaviCli. Each sends the content and the context of the response, and returns what
+ * is sent to the gateway: the body of the HTTP response.
  */
 interface MiniPaviGateway
 {
@@ -24,19 +26,26 @@ interface MiniPaviGateway
     public function read(): GatewayRequest;
 
     /**
-     * Sends the response: the content and the context, the URL the gateway calls next, and
-     * what it does before
-     *
-     * @param ?InputCommand $input field the gateway reads
-     * @param ?CallMode $directCall calls next at once, without waiting for the user
+     * Sends the response, the gateway then waiting for the user's next key and calling next
+     * with it
      *
      * @return string what is sent to the gateway: the body of the HTTP response
      */
-    public function send(
-        Vdt $vdt,
-        string $next,
-        string $context,
-        ?InputCommand $input = null,
-        ?CallMode $directCall = null,
-    ): string;
+    public function waitForKey(Vdt $vdt, string $next, string $context): string;
+
+    /**
+     * Sends the response, the gateway then reading the command's field and calling next with
+     * what was typed
+     *
+     * @return string what is sent to the gateway: the body of the HTTP response
+     */
+    public function readInput(Vdt $vdt, string $next, string $context, InputCommand $command): string;
+
+    /**
+     * Sends the response, the gateway then calling the command's service at once, without
+     * waiting for the user
+     *
+     * @return string what is sent to the gateway: the body of the HTTP response
+     */
+    public function callService(Vdt $vdt, string $context, ServiceCallCommand $command): string;
 }
