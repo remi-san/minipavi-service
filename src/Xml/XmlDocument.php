@@ -7,8 +7,9 @@ namespace MiniPaviService\Xml;
 /**
  * Reads an XML file with SimpleXML, its errors as an XmlException giving the file and the
  * line of the first one, rather than PHP warnings. CDATA sections are read as text. libxml's
- * error handling is left as it was. The framework reads its XML files (pages, messages) with
- * it, and a service can read its own.
+ * setting (libxml_use_internal_errors()) is restored, and its error buffer cleared: errors left
+ * there before are lost. The framework reads its XML files (pages, messages) with it, and a
+ * service can read its own.
  */
 final readonly class XmlDocument
 {

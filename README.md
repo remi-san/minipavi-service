@@ -571,7 +571,8 @@ KernelBuilder::for($router, $messages)
 A service reading XML files of its own (a directory, articles...) reads them with
 **`Xml\XmlDocument`**, as the framework reads its pages and messages: with SimpleXML,
 CDATA sections as text, and each error as an `Xml\XmlException` giving the file and the line
-of the first one, rather than PHP warnings. libxml's error handling is left as it was.
+of the first one, rather than PHP warnings. libxml's setting (`libxml_use_internal_errors()`)
+is restored, and its error buffer cleared: read the errors left there before calling it.
 
 - `XmlDocument::withRoot($xml, $name, root: 'articles')` gives the root element, which must
   be `<articles>`: otherwise `"<name>: root element must be <articles>, not <other>"`.
