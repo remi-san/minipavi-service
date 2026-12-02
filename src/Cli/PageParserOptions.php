@@ -18,6 +18,9 @@ use Symfony\Component\Console\Input\InputInterface;
  */
 final readonly class PageParserOptions
 {
+    /**
+     * Adds the options to the command
+     */
     public static function addTo(Command $command): void
     {
         MessagesOption::addTo($command);

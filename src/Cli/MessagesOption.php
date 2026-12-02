@@ -22,6 +22,9 @@ final readonly class MessagesOption
 {
     private const NAME = 'messages';
 
+    /**
+     * Adds the option to the command
+     */
     public static function addTo(Command $command): void
     {
         $command->addOption(

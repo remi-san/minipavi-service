@@ -15,7 +15,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
-use Symfony\Component\Console\Exception\InvalidArgumentException;
 use Symfony\Component\Console\Exception\RuntimeException;
 use Symfony\Component\Console\Tester\CommandTester;
 
@@ -151,17 +150,23 @@ final class VdtOffsetCommandTest extends TestCase
     #[DataProvider('notIntegers')]
     public function testRefusesAnOffsetThatIsNotAnInteger(string $offset): void
     {
-        $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage("x must be an integer, not {$offset}");
-
-        $this->tester->execute(['input' => 'a.vdt', 'x' => $offset, 'y' => '1']);
+        self::assertSame(Command::FAILURE, $this->tester->execute([
+            'input' => 'background.vdt',
+            'x' => $offset,
+            'y' => '1',
+        ], ['capture_stderr_separately' => true]));
+        self::assertSame("x must be an integer, not {$offset}\n", $this->tester->getErrorOutput());
+        self::assertSame('', $this->tester->getDisplay());
     }
 
     public function testRefusesAYOffsetThatIsNotAnInteger(): void
     {
-        $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('y must be an integer, not 2abc');
-
-        $this->tester->execute(['input' => 'a.vdt', 'x' => '1', 'y' => '2abc']);
+        self::assertSame(Command::FAILURE, $this->tester->execute([
+            'input' => 'background.vdt',
+            'x' => '1',
+            'y' => '2abc',
+        ], ['capture_stderr_separately' => true]));
+        self::assertSame("y must be an integer, not 2abc\n", $this->tester->getErrorOutput());
+        self::assertSame('', $this->tester->getDisplay());
     }
 }

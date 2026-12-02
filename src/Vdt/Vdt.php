@@ -112,6 +112,9 @@ final readonly class Vdt
         return self::join($this, ...$parts);
     }
 
+    /**
+     * Whether it has no byte
+     */
     public function isEmpty(): bool
     {
         return $this->bytes === '';

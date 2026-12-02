@@ -24,11 +24,17 @@ final readonly class AttributeValues
         private array $values,
     ) {}
 
+    /**
+     * Whether the attribute is given (even empty)
+     */
     public function has(string $name): bool
     {
         return array_key_exists($name, $this->values);
     }
 
+    /**
+     * The value as it is (not trimmed), or default if absent
+     */
     public function string(string $name, string $default = ''): string
     {
         return $this->values[$name] ?? $default;

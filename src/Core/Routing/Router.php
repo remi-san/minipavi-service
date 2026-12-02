@@ -30,6 +30,9 @@ final readonly class Router
         }
     }
 
+    /**
+     * Whether a route has this name
+     */
     public function has(string $name): bool
     {
         return array_key_exists($name, $this->routes);

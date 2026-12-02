@@ -24,6 +24,9 @@ final readonly class Kernel
         private ResponseEmitter $emitter,
     ) {}
 
+    /**
+     * Handles the request of the globals and sends the response
+     */
     public function run(): void
     {
         $this->emitter->emit($this->handler->handle($this->requestCreator->fromGlobals()));

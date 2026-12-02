@@ -122,6 +122,9 @@ final class Writer
         $this->zones->clearLine($position, $this->cursor->attributes(), $delimits ? $this->cursor->zone() : null);
     }
 
+    /**
+     * A clear screen (FF): the cursor home, with the default attributes, and no zone left
+     */
     public function clear(): void
     {
         $this->send(Videotex::CLEAR_SCREEN);
@@ -131,11 +134,17 @@ final class Writer
         $this->zones->clear();
     }
 
+    /**
+     * Bytes sent as they are, which don't change what the screen shows (ScreenListener::raw())
+     */
     public function raw(string $bytes): void
     {
         $this->send($bytes);
     }
 
+    /**
+     * The content written so far, including the repetitions that were still pending
+     */
     public function vdt(): string
     {
         $this->flush();

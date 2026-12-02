@@ -22,6 +22,9 @@ final readonly class ConditionalRequestHandler implements RequestHandlerInterfac
         private RequestHandlerInterface $handler,
     ) {}
 
+    /**
+     * Name of the case, in the Dispatcher's log
+     */
     public function name(): string
     {
         return $this->name;

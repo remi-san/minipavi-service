@@ -12,12 +12,10 @@ use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Vdt;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
-use Symfony\Component\Console\Exception\InvalidArgumentException;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
-use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
  * Moves the content of a Videotex (.vdt) page by x columns and y rows (Vdt::offset()): x
@@ -71,14 +69,16 @@ final class VdtOffsetCommand extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $file = Input::string($input, argument: 'input');
-        [$x, $y] = [self::int($input, name: 'x'), self::int($input, name: 'y')];
-        $errors = (new SymfonyStyle($input, $output))->getErrorStyle();
+        $errors = ErrorOutput::of($input, $output);
+        try {
+            [$x, $y] = [self::int($input, name: 'x'), self::int($input, name: 'y')];
+        } catch (\UnexpectedValueException $e) {
+            return $errors->fail($e->getMessage());
+        }
 
         $bytes = $this->reader->read($file === '-' ? 'php://stdin' : $file);
         if ($bytes === null) {
-            $errors->writeln(Input::escape("cannot read {$file}"));
-
-            return self::FAILURE;
+            return $errors->fail("cannot read {$file}");
         }
         $vdt = new Vdt($bytes);
         $moved = (new Offset($x, $y))->apply($vdt);
@@ -99,23 +99,23 @@ final class VdtOffsetCommand extends Command
             return self::SUCCESS;
         }
         if (!$this->writer->write($target, $moved->toString())) {
-            $errors->writeln(Input::escape("cannot write {$target}"));
-
-            return self::FAILURE;
+            return $errors->fail("cannot write {$target}");
         }
 
         return self::SUCCESS;
     }
 
     /**
-     * @throws InvalidArgumentException if it isn't an integer
+     * The integer an argument gives
+     *
+     * @throws \UnexpectedValueException if it isn't an integer
      */
     private static function int(InputInterface $input, string $name): int
     {
         $value = Input::string($input, $name);
         // \z, as $ allows a final newline
         if (!preg_match('/^-?\d+\z/', $value)) {
-            throw new InvalidArgumentException("{$name} must be an integer, not {$value}");
+            throw new \UnexpectedValueException("{$name} must be an integer, not {$value}");
         }
 
         return (int) $value;

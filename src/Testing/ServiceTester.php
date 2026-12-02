@@ -133,6 +133,9 @@ final class ServiceTester
         return $this;
     }
 
+    /**
+     * Asserts the screen (screen()) shows text, within a row: Screen::text() has a line per row
+     */
     public function assertScreenContains(string $text): self
     {
         Assert::assertStringContainsString(
@@ -144,6 +147,9 @@ final class ServiceTester
         return $this;
     }
 
+    /**
+     * Asserts the screen (screen()) doesn't show text, within a row
+     */
     public function assertScreenNotContains(string $text): self
     {
         Assert::assertStringNotContainsString(

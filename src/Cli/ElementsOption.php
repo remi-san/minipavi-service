@@ -22,6 +22,9 @@ final readonly class ElementsOption
 {
     private const NAME = 'elements';
 
+    /**
+     * Adds the option to the command
+     */
     public static function addTo(Command $command): void
     {
         $command->addOption(

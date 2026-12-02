@@ -19,11 +19,17 @@ final readonly class Screen
         public array $cells,
     ) {}
 
+    /**
+     * The screen the content draws, played on an empty one
+     */
     public static function of(Vdt $vdt): self
     {
         return new self(ScreenCells::of($vdt));
     }
 
+    /**
+     * The cell at row (0: status line) and column (from 1); null if empty or off the screen
+     */
     public function cell(int $row, int $col): ?Cell
     {
         return $this->cells[$row][$col] ?? null;

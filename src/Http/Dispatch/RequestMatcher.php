@@ -11,5 +11,8 @@ use Psr\Http\Message\ServerRequestInterface;
  */
 interface RequestMatcher
 {
+    /**
+     * Whether the request meets the condition
+     */
     public function matches(ServerRequestInterface $request): bool;
 }

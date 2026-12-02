@@ -45,6 +45,9 @@ final class Context
         );
     }
 
+    /**
+     * Name of the current route
+     */
     public function route(): string
     {
         return $this->route;
