@@ -32,8 +32,11 @@ final class HtmlInputJsonTest extends TestCase
         $json = new HtmlInputJson();
         $input = new HtmlInput([new HtmlField(new Span(new Position(2), length: 5), "caf\xE9")], [FunctionKey::Send]);
 
+        $decoded = $json->decode($json->encode($input));
+
         // Not lost: what can't be UTF-8 is replaced
-        self::assertSame("caf\u{FFFD}", $json->decode($json->encode($input))?->fields[0]->text);
+        self::assertNotNull($decoded);
+        self::assertSame("caf\u{FFFD}", $decoded->fields[0]->text);
     }
 
     /**
