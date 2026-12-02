@@ -92,13 +92,21 @@ final class RecordingService
      */
     public function handle(GatewayRequest $request): ?GatewayResponse
     {
+        return $this->service()->handle($request);
+    }
+
+    /**
+     * The service of the routes, logging to the logger
+     */
+    public function service(): Service
+    {
         $router = $this->routes->build();
 
-        return (new Service(
+        return new Service(
             new Sessions(new ContextSerializer($router), $router, $this->maxPageChanges),
             (new MessagesXmlParser())->defaults(),
             $this->logger,
-        ))->handle($request);
+        );
     }
 
     public function connect(): GatewayResponse

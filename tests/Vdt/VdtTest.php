@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MiniPaviService\Tests\Vdt;
 
 use MiniPaviService\InvalidValueException;
+use MiniPaviService\Minitel\Position;
 use MiniPaviService\Tests\Support\VdtFixtures;
 use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Vdt;
@@ -50,6 +51,18 @@ final class VdtTest extends TestCase
         self::assertSame("\x0Cab", $a->append(Vdt::text('a'), Vdt::text('b'))->toString());
         // Immutable
         self::assertSame("\x0C", $a->toString());
+    }
+
+    public function testClearScreenClearsTheStatusRowToo(): void
+    {
+        $before = Vdt::line0('Status')->append(Vdt::position(new Position(row: 3)), Vdt::text('Before'));
+
+        $screen = Screen::of($before->append(Vdt::clearScreen(), Vdt::text('After')));
+
+        self::assertSame('', trim($screen->line(0)));
+        self::assertSame('', trim($screen->line(3)));
+        // Drawing from row 1, column 1
+        self::assertStringStartsWith('After', $screen->line(1));
     }
 
     public function testEmptyContentIsNothing(): void

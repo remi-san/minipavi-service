@@ -14,6 +14,12 @@ use PHPUnit\Framework\TestCase;
 
 final class InputFieldTest extends TestCase
 {
+    public function testIsAMessageWithSeveralLines(): void
+    {
+        self::assertFalse((new InputField(new Span(new Position(5, 1), 10)))->isMessage());
+        self::assertTrue((new InputField(new Span(new Position(5, 1), 40), lines: 2))->isMessage());
+    }
+
     public function testIsNotMaskedByDefault(): void
     {
         self::assertNull((new InputField(new Span(new Position(5, 1), 10)))->mask);

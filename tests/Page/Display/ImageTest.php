@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Tests\Page\Display;
 
+use MiniPaviService\InvalidValueException;
 use MiniPaviService\Minitel\Color;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\ScreenSize;
@@ -45,5 +46,13 @@ final class ImageTest extends TestCase
             $actual[] = $drawn->cell(5, $col + 2)?->attributes->background() ?? Color::Black;
         }
         self::assertSame($expected, $actual);
+    }
+
+    public function testAnImageIsntOnTheStatusRow(): void
+    {
+        $this->expectException(InvalidValueException::class);
+        $this->expectExceptionMessage('An image starts at row 1 at least');
+
+        new Image(new Vdt('X'), new Position(0, 1));
     }
 }

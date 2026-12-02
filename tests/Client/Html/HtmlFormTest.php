@@ -154,6 +154,26 @@ final class HtmlFormTest extends TestCase
         self::assertSame($lines, $posted?->content);
     }
 
+    /**
+     * @return iterable<string, array{array<string, string>}>
+     */
+    public static function postedWithoutAKey(): iterable
+    {
+        // The first request
+        yield 'nothing' => [[]];
+        // CNX: not a function key
+        yield 'another key' => [['key' => 'CNX']];
+    }
+
+    /**
+     * @param array<string, string> $form
+     */
+    #[DataProvider('postedWithoutAKey')]
+    public function testReadsNothingWithoutAFunctionKey(array $form): void
+    {
+        self::assertNull(self::form()->read(HttpRequests::posting('Mozilla/5.0', ['web' => 'true'], $form)));
+    }
+
     private static function form(): HtmlForm
     {
         return new HtmlForm(self::renderer(), (new MessagesXmlParser())->defaults());

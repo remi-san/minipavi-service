@@ -188,6 +188,26 @@ final class InputFormTest extends TestCase
         self::assertSame(['', '', ''], $form->textsOf(InputValues::none()));
     }
 
+    public function testAPrefillNamingAFieldTheFormDoesntHaveIsAnError(): void
+    {
+        $form = self::form(['name', 'city']);
+
+        $this->expectException(InvalidValueException::class);
+        $this->expectExceptionMessage('No field "nmae" in the form to prefill (name, city)');
+
+        $form->checkPrefill(InputValues::fields(['city' => 'Paris', 'nmae' => 'Rémi']));
+    }
+
+    public function testAPrefillByLineIsAnError(): void
+    {
+        $form = self::form(['name']);
+
+        $this->expectException(InvalidValueException::class);
+        $this->expectExceptionMessage('A form is prefilled by field name (InputValues::fields()), not by line');
+
+        $form->checkPrefill(InputValues::lines('Rémi'));
+    }
+
     public function testAMaskedFieldIsntPrefilled(): void
     {
         $form = new InputForm([

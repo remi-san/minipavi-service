@@ -44,6 +44,18 @@ final class ServiceErrorsTest extends TestCase
         self::assertInstanceOf(\RuntimeException::class, $error);
     }
 
+    public function testARequestThatCouldntBeReadIsRespondedToAsAnError(): void
+    {
+        // As ServiceRunner calls it, when its client can't read the request
+        $failure = new \RuntimeException('Not a request of the gateway');
+
+        $response = $this->service->service()->unreadable($failure);
+
+        self::assertStringContainsString(RecordingService::errorMessage(), RecordingService::line0($response));
+        self::assertSame($failure, $this->service->error());
+        self::assertSame([], $this->service->requests());
+    }
+
     public function testAnErrorThatCantBeRespondedToIsCritical(): void
     {
         // No context can be signed: not even the error response's
