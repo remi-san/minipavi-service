@@ -8,9 +8,11 @@ use MiniPaviService\Page\Building\AttributeValues;
 use MiniPaviService\Page\Building\PageXmlException;
 use MiniPaviService\Page\Building\Placement;
 use MiniPaviService\Page\Building\Rows;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(Placement::class)]
 final class PlacementTest extends TestCase
 {
     public function testOnThePageRowIsTheRowOfThePage(): void

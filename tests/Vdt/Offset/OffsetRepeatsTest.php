@@ -6,13 +6,94 @@ namespace MiniPaviService\Tests\Vdt\Offset;
 
 use MiniPaviService\Tests\Support\MovedScreens;
 use MiniPaviService\Vdt\Offset;
+use MiniPaviService\Vdt\Playing\ClearedSpaces;
+use MiniPaviService\Vdt\Playing\Parser;
+use MiniPaviService\Vdt\Playing\Pen;
+use MiniPaviService\Vdt\Playing\Player;
+use MiniPaviService\Vdt\Playing\StandInSpace;
+use MiniPaviService\Vdt\Playing\Token\Attribute;
+use MiniPaviService\Vdt\Playing\Token\Charset;
+use MiniPaviService\Vdt\Playing\Token\ClearLine;
+use MiniPaviService\Vdt\Playing\Token\ClearScreen;
+use MiniPaviService\Vdt\Playing\Token\CursorLeft;
+use MiniPaviService\Vdt\Playing\Token\ErasingNothing;
+use MiniPaviService\Vdt\Playing\Token\Glyph;
+use MiniPaviService\Vdt\Playing\Token\Position;
+use MiniPaviService\Vdt\Playing\Token\Repeat;
+use MiniPaviService\Vdt\Screen\Attribute\AttributeReader;
+use MiniPaviService\Vdt\Screen\Attribute\BackgroundColor;
+use MiniPaviService\Vdt\Screen\Attribute\Blinking;
+use MiniPaviService\Vdt\Screen\Attribute\CharacterSize;
+use MiniPaviService\Vdt\Screen\Attribute\Inversion;
+use MiniPaviService\Vdt\Screen\Attribute\Masking;
+use MiniPaviService\Vdt\Screen\Attribute\TextColor;
+use MiniPaviService\Vdt\Screen\Attribute\Underlining;
+use MiniPaviService\Vdt\Screen\Attributes;
+use MiniPaviService\Vdt\Screen\Cell;
+use MiniPaviService\Vdt\Screen\Cursor;
+use MiniPaviService\Vdt\Screen\G2Characters;
+use MiniPaviService\Vdt\Screen\Part;
+use MiniPaviService\Vdt\Screen\Screen;
+use MiniPaviService\Vdt\Screen\ScreenCells;
+use MiniPaviService\Vdt\Screen\ShownScreen;
+use MiniPaviService\Vdt\Screen\ShownScreens;
+use MiniPaviService\Vdt\Screen\ShownText;
+use MiniPaviService\Vdt\Screen\Zone;
+use MiniPaviService\Vdt\Screen\ZoneRestart;
+use MiniPaviService\Vdt\Screen\Zones;
 use MiniPaviService\Vdt\Vdt;
+use MiniPaviService\Vdt\Videotex;
+use MiniPaviService\Vdt\Writing\OffsetWriter;
+use MiniPaviService\Vdt\Writing\Writer;
+use MiniPaviService\Vdt\Writing\WrittenCharacter;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Repetitions (REP) moved by Offset
  */
+#[CoversClass(Offset::class)]
+#[CoversClass(ClearedSpaces::class)]
+#[CoversClass(Parser::class)]
+#[CoversClass(Pen::class)]
+#[CoversClass(Player::class)]
+#[CoversClass(StandInSpace::class)]
+#[CoversClass(Attribute::class)]
+#[CoversClass(Charset::class)]
+#[CoversClass(ClearLine::class)]
+#[CoversClass(ClearScreen::class)]
+#[CoversClass(CursorLeft::class)]
+#[CoversClass(ErasingNothing::class)]
+#[CoversClass(Glyph::class)]
+#[CoversClass(Position::class)]
+#[CoversClass(Repeat::class)]
+#[CoversClass(AttributeReader::class)]
+#[CoversClass(BackgroundColor::class)]
+#[CoversClass(Blinking::class)]
+#[CoversClass(CharacterSize::class)]
+#[CoversClass(\MiniPaviService\Vdt\Screen\Attribute\Charset::class)]
+#[CoversClass(Inversion::class)]
+#[CoversClass(Masking::class)]
+#[CoversClass(TextColor::class)]
+#[CoversClass(Underlining::class)]
+#[CoversClass(Attributes::class)]
+#[CoversClass(Cell::class)]
+#[CoversClass(Cursor::class)]
+#[CoversClass(G2Characters::class)]
+#[CoversClass(Part::class)]
+#[CoversClass(Screen::class)]
+#[CoversClass(ScreenCells::class)]
+#[CoversClass(ShownScreen::class)]
+#[CoversClass(ShownScreens::class)]
+#[CoversClass(ShownText::class)]
+#[CoversClass(Zone::class)]
+#[CoversClass(ZoneRestart::class)]
+#[CoversClass(Zones::class)]
+#[CoversClass(Videotex::class)]
+#[CoversClass(OffsetWriter::class)]
+#[CoversClass(Writer::class)]
+#[CoversClass(WrittenCharacter::class)]
 final class OffsetRepeatsTest extends TestCase
 {
     /**

@@ -19,13 +19,15 @@ use MiniPaviService\Tests\Support\HttpRequests;
 use MiniPaviService\Tests\Support\MemoryFiles;
 use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Vdt;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The page's HTML as it is written (what the browser makes of it: HtmlClientTest); the
- * screen's own HTML is HtmlRendererTest's
+ * The page's HTML as it is written (what the browser makes of it: the tests of
+ * Tests\Client\Html\HtmlClient); the screen's own HTML is HtmlRendererTest's
  */
+#[CoversClass(HtmlForm::class)]
 final class HtmlFormTest extends TestCase
 {
     // The page's style, after the screen's
@@ -152,6 +154,26 @@ final class HtmlFormTest extends TestCase
             ));
 
         self::assertSame($lines, $posted?->content);
+    }
+
+    /**
+     * @return iterable<string, array{array<string, string>}>
+     */
+    public static function postedWithoutAKey(): iterable
+    {
+        // The first request
+        yield 'nothing' => [[]];
+        // CNX: not a function key
+        yield 'another key' => [['key' => 'CNX']];
+    }
+
+    /**
+     * @param array<string, string> $form
+     */
+    #[DataProvider('postedWithoutAKey')]
+    public function testReadsNothingWithoutAFunctionKey(array $form): void
+    {
+        self::assertNull(self::form()->read(HttpRequests::posting('Mozilla/5.0', ['web' => 'true'], $form)));
     }
 
     private static function form(): HtmlForm

@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Tests\Cli;
 
+use MiniPaviService\Cli\ElementsOption;
+use MiniPaviService\Cli\Input;
 use MiniPaviService\Cli\LintCommand;
+use MiniPaviService\Cli\MessagesOption;
+use MiniPaviService\Cli\PageParserOptions;
 use MiniPaviService\Message\MessagesXmlParser;
 use MiniPaviService\Page\Building\PageXmlException;
 use MiniPaviService\Page\Parser\PageXmlParser;
 use MiniPaviService\Tests\Support\MemoryFiles;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
@@ -18,6 +23,11 @@ use Symfony\Component\Console\Tester\CommandTester;
 /**
  * With the files in memory: how the files of a folder are found on disk is FilesTest's
  */
+#[CoversClass(ElementsOption::class)]
+#[CoversClass(Input::class)]
+#[CoversClass(LintCommand::class)]
+#[CoversClass(MessagesOption::class)]
+#[CoversClass(PageParserOptions::class)]
 final class LintCommandTest extends TestCase
 {
     /** The files returning elements: PHP files, required from the disk */

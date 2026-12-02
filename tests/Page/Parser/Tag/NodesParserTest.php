@@ -10,8 +10,10 @@ use MiniPaviService\Page\Parser\PageFiles;
 use MiniPaviService\Page\Parser\Tag\IfTagParser;
 use MiniPaviService\Page\Parser\Tag\NodesParser;
 use MiniPaviService\Tests\Support\StarsElements;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(NodesParser::class)]
 final class NodesParserTest extends TestCase
 {
     public function testDisplayElementTakesNoTagOfItsParsers(): void

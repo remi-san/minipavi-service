@@ -10,6 +10,8 @@ use MiniPaviService\Controller\Parameters\NoParameters;
 use MiniPaviService\Controller\Parameters\Values;
 use MiniPaviService\Controller\Request;
 use MiniPaviService\Controller\Response\DisplayPage;
+use MiniPaviService\Core\Routing\Route;
+use MiniPaviService\Core\Routing\Router;
 use MiniPaviService\Core\Routing\RouterBuilder;
 use MiniPaviService\Core\Routing\UnknownRouteException;
 use MiniPaviService\Minitel\Terminal;
@@ -17,8 +19,13 @@ use MiniPaviService\Tests\Support\CallbackController;
 use MiniPaviService\Tests\Support\StepController;
 use MiniPaviService\Tests\Support\StepState;
 use MiniPaviService\Vdt\Vdt;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(Route::class)]
+#[CoversClass(Router::class)]
+#[CoversClass(RouterBuilder::class)]
+#[CoversClass(UnknownRouteException::class)]
 final class RouterTest extends TestCase
 {
     public function testGivesTheRouteOfItsController(): void

@@ -6,16 +6,79 @@ namespace MiniPaviService\Tests\Vdt\Screen;
 
 use MiniPaviService\Minitel\Color;
 use MiniPaviService\Minitel\Position;
+use MiniPaviService\Vdt\G2;
+use MiniPaviService\Vdt\Playing\Parser;
+use MiniPaviService\Vdt\Playing\Pen;
+use MiniPaviService\Vdt\Playing\Player;
+use MiniPaviService\Vdt\Playing\Token\Attribute;
+use MiniPaviService\Vdt\Playing\Token\ClearScreen;
+use MiniPaviService\Vdt\Playing\Token\CursorDown;
+use MiniPaviService\Vdt\Playing\Token\CursorLeft;
+use MiniPaviService\Vdt\Playing\Token\CursorRight;
+use MiniPaviService\Vdt\Playing\Token\CursorUp;
+use MiniPaviService\Vdt\Playing\Token\ErasingNothing;
+use MiniPaviService\Vdt\Playing\Token\Glyph;
+use MiniPaviService\Vdt\Playing\Token\Home;
+use MiniPaviService\Vdt\Screen\Attribute\AttributeReader;
+use MiniPaviService\Vdt\Screen\Attribute\BackgroundColor;
+use MiniPaviService\Vdt\Screen\Attribute\Blinking;
+use MiniPaviService\Vdt\Screen\Attribute\CharacterSize;
+use MiniPaviService\Vdt\Screen\Attribute\Inversion;
+use MiniPaviService\Vdt\Screen\Attribute\Masking;
+use MiniPaviService\Vdt\Screen\Attribute\TextColor;
+use MiniPaviService\Vdt\Screen\Attribute\Underlining;
 use MiniPaviService\Vdt\Screen\Attributes;
+use MiniPaviService\Vdt\Screen\Cell;
+use MiniPaviService\Vdt\Screen\Cursor;
+use MiniPaviService\Vdt\Screen\G0Characters;
+use MiniPaviService\Vdt\Screen\G2Characters;
+use MiniPaviService\Vdt\Screen\Part;
 use MiniPaviService\Vdt\Screen\Screen;
+use MiniPaviService\Vdt\Screen\ScreenCells;
+use MiniPaviService\Vdt\Screen\Zone;
+use MiniPaviService\Vdt\Screen\Zones;
 use MiniPaviService\Vdt\Vdt;
 use MiniPaviService\Vdt\Videotex;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Where the cursor goes: positioning, moves, wrapping, and the status row
  */
+#[CoversClass(G2::class)]
+#[CoversClass(Parser::class)]
+#[CoversClass(Pen::class)]
+#[CoversClass(Player::class)]
+#[CoversClass(Attribute::class)]
+#[CoversClass(ClearScreen::class)]
+#[CoversClass(CursorDown::class)]
+#[CoversClass(CursorLeft::class)]
+#[CoversClass(CursorRight::class)]
+#[CoversClass(CursorUp::class)]
+#[CoversClass(ErasingNothing::class)]
+#[CoversClass(Glyph::class)]
+#[CoversClass(Home::class)]
+#[CoversClass(\MiniPaviService\Vdt\Playing\Token\Position::class)]
+#[CoversClass(AttributeReader::class)]
+#[CoversClass(BackgroundColor::class)]
+#[CoversClass(Blinking::class)]
+#[CoversClass(CharacterSize::class)]
+#[CoversClass(Inversion::class)]
+#[CoversClass(Masking::class)]
+#[CoversClass(TextColor::class)]
+#[CoversClass(Underlining::class)]
+#[CoversClass(Attributes::class)]
+#[CoversClass(Cell::class)]
+#[CoversClass(Cursor::class)]
+#[CoversClass(G0Characters::class)]
+#[CoversClass(G2Characters::class)]
+#[CoversClass(Part::class)]
+#[CoversClass(Screen::class)]
+#[CoversClass(ScreenCells::class)]
+#[CoversClass(Zone::class)]
+#[CoversClass(Zones::class)]
+#[CoversClass(Videotex::class)]
 final class CursorTest extends TestCase
 {
     /**

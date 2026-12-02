@@ -6,9 +6,11 @@ namespace MiniPaviService\Tests\Controller\Pagination;
 
 use MiniPaviService\Controller\Pagination\Paginator;
 use MiniPaviService\InvalidValueException;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(Paginator::class)]
 final class PaginatorTest extends TestCase
 {
     /**

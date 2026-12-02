@@ -8,9 +8,11 @@ use MiniPaviService\Http\Emulator\EmulatorConfig;
 use MiniPaviService\Http\Emulator\EmulatorRedirect;
 use MiniPaviService\Tests\Support\HttpRequests;
 use MiniPaviService\Tests\Support\MemoryLogger;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LogLevel;
 
+#[CoversClass(EmulatorRedirect::class)]
 final class EmulatorRedirectTest extends TestCase
 {
     public function testSendsTheBrowserToTheEmulatorAtTheUrlItAskedFor(): void

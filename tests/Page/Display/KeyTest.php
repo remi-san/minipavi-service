@@ -11,8 +11,11 @@ use MiniPaviService\Page\Display\EndKey;
 use MiniPaviService\Page\Display\Key;
 use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Vdt;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(EndKey::class)]
+#[CoversClass(Key::class)]
 final class KeyTest extends TestCase
 {
     public function testKeyIsABadgeInReverseVideo(): void

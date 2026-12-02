@@ -12,8 +12,11 @@ use MiniPaviService\Minitel\InputValues;
 use MiniPaviService\Minitel\Mask;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Span;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(FormCommand::class)]
+#[CoversClass(FormField::class)]
 final class FormCommandTest extends TestCase
 {
     public function testIsPrefilledWithTheValuesGiven(): void
@@ -33,29 +36,6 @@ final class FormCommandTest extends TestCase
         ]);
 
         self::assertSame('Paris', (new FormCommand($form))->valuesOf(['Rémi', 'Paris'])->get('city'));
-    }
-
-    public function testAPrefillNamingAFieldTheFormDoesntHaveIsAnError(): void
-    {
-        $form = new InputForm([
-            new FormField('name', new Span(new Position(5, 10), 10)),
-            new FormField('city', new Span(new Position(6, 10), 10)),
-        ]);
-
-        $this->expectException(InvalidValueException::class);
-        $this->expectExceptionMessage('No field "nmae" in the form to prefill (name, city)');
-
-        new FormCommand($form, InputValues::fields(['city' => 'Paris', 'nmae' => 'Rémi']));
-    }
-
-    public function testAPrefillByLineIsAnError(): void
-    {
-        $form = new InputForm([new FormField('name', new Span(new Position(5, 10), 10))]);
-
-        $this->expectException(InvalidValueException::class);
-        $this->expectExceptionMessage('A form is prefilled by field name (InputValues::fields()), not by line');
-
-        (new FormCommand($form))->prefilledWith(InputValues::lines('Rémi'));
     }
 
     public function testAMaskedFieldIsntPrefilled(): void

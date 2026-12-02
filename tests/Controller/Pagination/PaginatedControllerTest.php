@@ -7,6 +7,7 @@ namespace MiniPaviService\Tests\Controller\Pagination;
 use MiniPaviService\Controller\Pagination\OpeningPage;
 use MiniPaviService\Controller\Pagination\PageParameters;
 use MiniPaviService\Controller\Pagination\PaginatedController;
+use MiniPaviService\Controller\Pagination\ShownPage;
 use MiniPaviService\Controller\Pagination\StayOnPage;
 use MiniPaviService\Controller\Parameters\NoParameters;
 use MiniPaviService\Controller\Request;
@@ -28,9 +29,15 @@ use MiniPaviService\Tests\Support\ListItems;
 use MiniPaviService\Tests\Support\ListKeys;
 use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Vdt;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(OpeningPage::class)]
+#[CoversClass(PageParameters::class)]
+#[CoversClass(PaginatedController::class)]
+#[CoversClass(ShownPage::class)]
+#[CoversClass(StayOnPage::class)]
 final class PaginatedControllerTest extends TestCase
 {
     private const PAGE = <<<'XML'

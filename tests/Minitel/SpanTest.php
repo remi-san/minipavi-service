@@ -7,15 +7,23 @@ namespace MiniPaviService\Tests\Minitel;
 use MiniPaviService\InvalidValueException;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Span;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(Span::class)]
 final class SpanTest extends TestCase
 {
     public function testGoesToTheEndOfTheRowByDefault(): void
     {
         self::assertSame(31, (new Span(new Position(5, col: 10)))->length);
         self::assertSame(40, (new Span(new Position(0)))->length);
+    }
+
+    public function testCanEndOnTheLastColumn(): void
+    {
+        self::assertSame(6, (new Span(new Position(1, col: 35), length: 6))->length);
+        self::assertSame(1, (new Span(new Position(1, col: 40), length: 1))->length);
     }
 
     /**

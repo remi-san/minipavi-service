@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Tests\Page\Display;
 
+use MiniPaviService\InvalidValueException;
 use MiniPaviService\Minitel\Color;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\ScreenSize;
@@ -11,9 +12,11 @@ use MiniPaviService\Minitel\Terminal;
 use MiniPaviService\Page\Display\Image;
 use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Vdt;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(Image::class)]
 final class ImageTest extends TestCase
 {
     /**
@@ -45,5 +48,20 @@ final class ImageTest extends TestCase
             $actual[] = $drawn->cell(5, $col + 2)?->attributes->background() ?? Color::Black;
         }
         self::assertSame($expected, $actual);
+    }
+
+    public function testAnImageCanStartOnRow1(): void
+    {
+        $drawn = Screen::of((new Image(new Vdt("\x1F\x41\x41X"), new Position(1, 1)))->toVdt(new Terminal()));
+
+        self::assertStringStartsWith('X', $drawn->line(1));
+    }
+
+    public function testAnImageIsntOnTheStatusRow(): void
+    {
+        $this->expectException(InvalidValueException::class);
+        $this->expectExceptionMessage('An image starts at row 1 at least');
+
+        new Image(new Vdt('X'), new Position(0, 1));
     }
 }

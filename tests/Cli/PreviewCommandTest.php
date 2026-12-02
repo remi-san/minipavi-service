@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Tests\Cli;
 
+use MiniPaviService\Cli\ElementsOption;
+use MiniPaviService\Cli\Input;
+use MiniPaviService\Cli\MessagesOption;
+use MiniPaviService\Cli\PageParserOptions;
 use MiniPaviService\Cli\PreviewCommand;
 use MiniPaviService\Message\MessagesXmlParser;
 use MiniPaviService\Minitel\Terminal;
@@ -11,12 +15,18 @@ use MiniPaviService\Page\Parser\PageXmlParser;
 use MiniPaviService\Tests\Support\MemoryFiles;
 use MiniPaviService\Tests\Support\ParsedPages;
 use MiniPaviService\Vdt\Screen\Screen;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Exception\RuntimeException;
 use Symfony\Component\Console\Tester\CommandTester;
 
+#[CoversClass(ElementsOption::class)]
+#[CoversClass(Input::class)]
+#[CoversClass(MessagesOption::class)]
+#[CoversClass(PageParserOptions::class)]
+#[CoversClass(PreviewCommand::class)]
 final class PreviewCommandTest extends TestCase
 {
     /** The files returning elements: PHP files, required from the disk */

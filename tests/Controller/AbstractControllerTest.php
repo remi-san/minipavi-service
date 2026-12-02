@@ -14,9 +14,11 @@ use MiniPaviService\Controller\Response;
 use MiniPaviService\Controller\Response\DisplayPage;
 use MiniPaviService\Tests\Support\RespondingFlow;
 use MiniPaviService\Vdt\Vdt;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(AbstractController::class)]
 final class AbstractControllerTest extends TestCase
 {
     /**

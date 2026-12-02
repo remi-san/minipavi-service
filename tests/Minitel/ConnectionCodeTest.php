@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace MiniPaviService\Tests\Minitel;
 
 use MiniPaviService\Minitel\ConnectionCode;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(ConnectionCode::class)]
 final class ConnectionCodeTest extends TestCase
 {
     /**

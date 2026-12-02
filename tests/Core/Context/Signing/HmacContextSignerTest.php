@@ -7,9 +7,11 @@ namespace MiniPaviService\Tests\Core\Context\Signing;
 use MiniPaviService\Core\Context\Signing\ForgedContextException;
 use MiniPaviService\Core\Context\Signing\HmacContextSigner;
 use MiniPaviService\InvalidValueException;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(HmacContextSigner::class)]
 final class HmacContextSignerTest extends TestCase
 {
     private const CONTEXT = '{"route":"directory","states":{},"parameters":{"directory":{"page":2}}}';

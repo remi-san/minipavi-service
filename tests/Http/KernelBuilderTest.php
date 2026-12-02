@@ -9,19 +9,25 @@ use MiniPaviService\Controller\Request;
 use MiniPaviService\Controller\Response\ChangePage;
 use MiniPaviService\Controller\Response\DisplayPage;
 use MiniPaviService\Core\Context\Signing\HmacContextSigner;
+use MiniPaviService\Core\Context\Signing\UnsignedContext;
 use MiniPaviService\Core\Routing\RouterBuilder;
+use MiniPaviService\Gateway\GatewayRequest;
 use MiniPaviService\Http\Dispatch\ConditionalRequestHandler;
 use MiniPaviService\Http\Dispatch\QueryParameterEquals;
 use MiniPaviService\Http\Emulator\EmulatorConfig;
 use MiniPaviService\Http\KernelBuilder;
+use MiniPaviService\Http\PhpHeaderSender;
 use MiniPaviService\Http\Url\RequestUrl;
+use MiniPaviService\Http\WiredService;
 use MiniPaviService\InvalidValueException;
 use MiniPaviService\Message\MessagesXmlParser;
+use MiniPaviService\Minitel\ConnectionCode;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Tests\Support\CallbackController;
 use MiniPaviService\Tests\Support\MemoryLogger;
 use MiniPaviService\Tests\Support\RecordingHandler;
 use MiniPaviService\Vdt\Vdt;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LogLevel;
@@ -30,6 +36,9 @@ use Psr\Log\LogLevel;
  * Runs the Kernel built, on requests set in the globals, and reads what it sends: in separate
  * processes. From the command line, PHP keeps the status code, but sends no headers.
  */
+#[CoversClass(KernelBuilder::class)]
+#[CoversClass(PhpHeaderSender::class)]
+#[CoversClass(WiredService::class)]
 final class KernelBuilderTest extends TestCase
 {
     // The context of the home page, as the service sends it to a browser
@@ -158,6 +167,27 @@ final class KernelBuilderTest extends TestCase
         );
 
         self::assertStringContainsString('<title>https://minitel.example.org/Svc/index.php', $html);
+    }
+
+    public function testTheWiredServiceSignsWithTheSignerGivenWithoutAKey(): void
+    {
+        // As ServiceTester runs it, without HTTP
+        $wired = $this->builder->wiredService(new UnsignedContext());
+
+        self::assertSame(
+            self::HOME_CONTEXT,
+            $wired->service->handle(new GatewayRequest(ConnectionCode::Connect))?->context,
+        );
+    }
+
+    public function testTheWiredServiceSignsWithTheKeyGiven(): void
+    {
+        $wired = $this->builder->withContextKey('secret')->wiredService(new UnsignedContext());
+
+        $context = $wired->service->handle(new GatewayRequest(ConnectionCode::Connect))->context ?? '';
+        self::assertSame(self::HOME_CONTEXT, (new HmacContextSigner('secret'))->verify($context));
+        // Its serializer reads the context back
+        self::assertSame('home', $wired->serializer->unserialize($context)->route());
     }
 
     public function testBuildingWithoutAKeyIsAMistake(): void

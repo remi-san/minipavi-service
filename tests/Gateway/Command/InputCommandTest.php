@@ -11,8 +11,10 @@ use MiniPaviService\Minitel\InputValues;
 use MiniPaviService\Minitel\Mask;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Span;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(InputCommand::class)]
 final class InputCommandTest extends TestCase
 {
     public function testAMaskedFieldIsntPrefilled(): void
@@ -33,5 +35,12 @@ final class InputCommandTest extends TestCase
 
         self::assertSame([], (new InputCommand($field))->prefill->texts());
         self::assertSame([''], (new InputCommand($field, InputValues::lines('')))->prefill->texts());
+    }
+
+    public function testReadsWhatWasTypedLineByLine(): void
+    {
+        $message = new InputField(new Span(new Position(5, 1), 40), lines: 2);
+
+        self::assertSame(['Bonjour', 'Rémi'], (new InputCommand($message))->valuesOf(['Bonjour', 'Rémi'])->texts());
     }
 }

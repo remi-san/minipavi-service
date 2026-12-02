@@ -8,8 +8,10 @@ use MiniPaviService\Message\MessageElement;
 use MiniPaviService\Message\MessageTexts;
 use MiniPaviService\Xml\XmlDocument;
 use MiniPaviService\Xml\XmlException;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(MessageElement::class)]
 final class MessageElementTest extends TestCase
 {
     public function testReadsTheNameAndTextTrimmed(): void

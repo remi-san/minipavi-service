@@ -5,15 +5,22 @@ declare(strict_types=1);
 namespace MiniPaviService\Tests\Vdt;
 
 use MiniPaviService\InvalidValueException;
+use MiniPaviService\Minitel\Position;
 use MiniPaviService\Tests\Support\VdtFixtures;
+use MiniPaviService\Vdt\G2;
 use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Vdt;
+use MiniPaviService\Vdt\Videotex;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Videotex content: text, repetitions, and joining contents
  */
+#[CoversClass(G2::class)]
+#[CoversClass(Vdt::class)]
+#[CoversClass(Videotex::class)]
 final class VdtTest extends TestCase
 {
     public function testTextShowsItsAccents(): void
@@ -52,6 +59,33 @@ final class VdtTest extends TestCase
         self::assertSame("\x0C", $a->toString());
     }
 
+    public function testClearScreenClearsTheStatusRowToo(): void
+    {
+        $before = Vdt::line0('Status')->append(Vdt::position(new Position(row: 3)), Vdt::text('Before'));
+
+        $screen = Screen::of($before->append(Vdt::clearScreen(), Vdt::text('After')));
+
+        self::assertSame('', trim($screen->line(0)));
+        self::assertSame('', trim($screen->line(3)));
+        // Drawing from row 1, column 1
+        self::assertStringStartsWith('After', $screen->line(1));
+        // Row 0 cleared with 40 spaces (FF doesn't clear it): a space, then a space and REP 38
+        // more; then the screen cleared from row 1, and the cursor turned off
+        self::assertSame("\x1F\x40\x41" . '  ' . "\x12\x66\x1F\x41\x41\x0C\x14", Vdt::clearScreen()->toString());
+    }
+
+    public function testLine0ShowsItsTextAloneOnTheStatusRowThenLeavesIt(): void
+    {
+        $full = Vdt::position(new Position(row: 0))->append(Vdt::text(str_repeat('X', times: 40)));
+
+        $screen = Screen::of($full->append(Vdt::line0('Hi')));
+
+        self::assertSame('Hi' . str_repeat(' ', times: 38), $screen->line(0));
+        // At row 0, column 1, the text not blinking, the rest of the row cleared, then down to
+        // row 1
+        self::assertSame("\x1F\x40\x41Hi\x1B\x49\x18\x0A", Vdt::line0('Hi')->toString());
+    }
+
     public function testEmptyContentIsNothing(): void
     {
         self::assertTrue((new Vdt())->isEmpty());
@@ -87,6 +121,8 @@ final class VdtTest extends TestCase
                 "{$count} times",
             );
         }
+        // The character and 63 more, in one REP
+        self::assertSame("-\x12\x7F", Vdt::repeat('-', count: 64)->toString());
         // The character, 63 more, then 1 more
         self::assertSame("-\x12\x7F\x12\x41", Vdt::repeat('-', count: 65)->toString());
     }

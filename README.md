@@ -1258,7 +1258,11 @@ composer mutation   # mutation testing (Infection, needs pcov or Xdebug), logs i
 
 `composer coverage` fails when the tests cover less than 99% of the lines of `src/`
 (`tools/coverage-minimum.php` reads it from `coverage.xml`). The minimum is fixed: neither
-raised as tests are added nor lowered to let a change through.
+raised as tests are added nor lowered to let a change through. A line counts as covered only
+when the tests of its class run it: each test class names, with `#[CoversClass]`, the class
+it tests and those it tests through it (the parts of the Videotex engine for the screen
+tests, those of the page parser for its tests), and PHPUnit fails a test class that names
+none (`requireCoverageMetadata` in `phpunit.xml.dist`).
 
 Coverage says which code the tests run, not whether they would notice it being wrong:
 `composer mutation` ([Infection](https://infection.github.io), `infection.json5`) changes

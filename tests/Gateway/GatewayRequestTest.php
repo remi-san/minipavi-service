@@ -7,8 +7,10 @@ namespace MiniPaviService\Tests\Gateway;
 use MiniPaviService\Gateway\GatewayRequest;
 use MiniPaviService\Minitel\ConnectionCode;
 use MiniPaviService\Minitel\FunctionKey;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(GatewayRequest::class)]
 final class GatewayRequestTest extends TestCase
 {
     public function testKeyOfWhatTheGatewaySends(): void

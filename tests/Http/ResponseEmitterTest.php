@@ -7,6 +7,7 @@ namespace MiniPaviService\Tests\Http;
 use MiniPaviService\Http\ResponseEmitter;
 use MiniPaviService\Tests\Support\MemoryHeaders;
 use Nyholm\Psr7\Response;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 
@@ -16,6 +17,7 @@ use PHPUnit\Framework\TestCase;
  * buffers the output (so the refusal after output started can't be reached): checked in the
  * stack.
  */
+#[CoversClass(ResponseEmitter::class)]
 final class ResponseEmitterTest extends TestCase
 {
     #[RunInSeparateProcess]

@@ -21,6 +21,7 @@ use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Span;
 use MiniPaviService\Tests\Support\PhpInput;
 use MiniPaviService\Vdt\Vdt;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 
@@ -28,6 +29,7 @@ use PHPUnit\Framework\TestCase;
  * Against the real MiniPaviCli: the gateway's request is the JSON MiniPavi posts (the body
  * of the HTTP request, php://input), the response what MiniPaviCli::send() writes.
  */
+#[CoversClass(MiniPaviCliGateway::class)]
 final class MiniPaviCliGatewayTest extends TestCase
 {
     protected function setUp(): void

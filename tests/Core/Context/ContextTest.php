@@ -12,6 +12,9 @@ use MiniPaviService\Controller\Request;
 use MiniPaviService\Controller\Response\DisplayPage;
 use MiniPaviService\Core\Context\Context;
 use MiniPaviService\Core\Context\ContextSerializer;
+use MiniPaviService\Core\Context\KeptRoute;
+use MiniPaviService\Core\Routing\Route;
+use MiniPaviService\Core\Routing\RouteContext;
 use MiniPaviService\Core\Routing\Router;
 use MiniPaviService\Core\Routing\RouterBuilder;
 use MiniPaviService\Core\Routing\UnknownRouteException;
@@ -23,9 +26,14 @@ use MiniPaviService\Tests\Support\RespondingFlow;
 use MiniPaviService\Tests\Support\SearchController;
 use MiniPaviService\Tests\Support\SearchState;
 use MiniPaviService\Vdt\Vdt;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(Context::class)]
+#[CoversClass(KeptRoute::class)]
+#[CoversClass(Route::class)]
+#[CoversClass(RouteContext::class)]
 final class ContextTest extends TestCase
 {
     private Router $router;

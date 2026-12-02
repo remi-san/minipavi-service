@@ -26,9 +26,13 @@ use MiniPaviService\Tests\Support\QueryParameters;
 use MiniPaviService\Tests\Support\SearchController;
 use MiniPaviService\Tests\Support\SearchState;
 use MiniPaviService\Vdt\Vdt;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(PageParameters::class)]
+#[CoversClass(ContextSerializer::class)]
+#[CoversClass(KeptRoute::class)]
 final class ContextSerializerTest extends TestCase
 {
     private Router $router;
@@ -107,6 +111,18 @@ final class ContextSerializerTest extends TestCase
         self::assertEquals(
             new FromParameters('café/thé "1"'),
             $this->serializer()->unserialize($this->serializer()->serialize($context))->parameters(),
+        );
+    }
+
+    public function testSerializesWhatIsKeptAsObjectsEvenEmpty(): void
+    {
+        $context = new Context($this->router, 'menu');
+
+        self::assertSame('{"route":"menu","states":{},"parameters":{}}', $this->serializer()->serialize($context));
+        $context->keep(ControllerState::ReadInput, new NoParameters());
+        self::assertSame(
+            '{"route":"menu","states":{"menu":"read-input"},"parameters":{"menu":{}}}',
+            $this->serializer()->serialize($context),
         );
     }
 

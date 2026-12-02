@@ -7,10 +7,12 @@ namespace MiniPaviService\Tests\Http\Url;
 use MiniPaviService\Http\Url\RequestUrl;
 use MiniPaviService\InvalidValueException;
 use Nyholm\Psr7\ServerRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ServerRequestInterface;
 
+#[CoversClass(RequestUrl::class)]
 final class RequestUrlTest extends TestCase
 {
     /**

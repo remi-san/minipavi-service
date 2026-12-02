@@ -12,9 +12,12 @@ use MiniPaviService\Minitel\InputValues;
 use MiniPaviService\Minitel\Mask;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Span;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(FormField::class)]
+#[CoversClass(InputForm::class)]
 final class InputFormTest extends TestCase
 {
     public function testSommaireAlwaysValidatesAForm(): void
@@ -23,6 +26,15 @@ final class InputFormTest extends TestCase
 
         // As the gateway does, whatever the form's keys
         self::assertSame([FunctionKey::Send, FunctionKey::Summary], $form->validWith);
+    }
+
+    public function testIsValidatedWithEnvoiShowingTheCursorAndDotsByDefault(): void
+    {
+        $form = new InputForm([new FormField('name', new Span(new Position(5, 10), 10))]);
+
+        self::assertSame([FunctionKey::Send, FunctionKey::Summary], $form->validWith);
+        self::assertTrue($form->cursor);
+        self::assertSame('.', $form->spaceChar);
     }
 
     public function testSommaireGivenIsntAddedAgain(): void
@@ -186,6 +198,26 @@ final class InputFormTest extends TestCase
 
         self::assertSame(['Rémi', '', '75'], $form->textsOf(InputValues::fields(['code' => '75', 'name' => 'Rémi'])));
         self::assertSame(['', '', ''], $form->textsOf(InputValues::none()));
+    }
+
+    public function testAPrefillNamingAFieldTheFormDoesntHaveIsAnError(): void
+    {
+        $form = self::form(['name', 'city']);
+
+        $this->expectException(InvalidValueException::class);
+        $this->expectExceptionMessage('No field "nmae" in the form to prefill (name, city)');
+
+        $form->checkPrefill(InputValues::fields(['city' => 'Paris', 'nmae' => 'Rémi']));
+    }
+
+    public function testAPrefillByLineIsAnError(): void
+    {
+        $form = self::form(['name']);
+
+        $this->expectException(InvalidValueException::class);
+        $this->expectExceptionMessage('A form is prefilled by field name (InputValues::fields()), not by line');
+
+        $form->checkPrefill(InputValues::lines('Rémi'));
     }
 
     public function testAMaskedFieldIsntPrefilled(): void

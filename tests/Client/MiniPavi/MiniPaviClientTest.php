@@ -6,6 +6,8 @@ namespace MiniPaviService\Tests\Client\MiniPavi;
 
 use MiniPaviService\Client\ClientExchange;
 use MiniPaviService\Client\MiniPavi\MiniPaviClient;
+use MiniPaviService\Client\MiniPavi\MiniPaviCommandWriter;
+use MiniPaviService\Client\MiniPavi\MiniPaviExchange;
 use MiniPaviService\Gateway\Command\CallMode;
 use MiniPaviService\Gateway\Command\FormCommand;
 use MiniPaviService\Gateway\Command\InputCommand;
@@ -22,12 +24,16 @@ use MiniPaviService\Minitel\Span;
 use MiniPaviService\Tests\Support\HttpRequests;
 use MiniPaviService\Tests\Support\MemoryMiniPaviGateway;
 use MiniPaviService\Vdt\Vdt;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Through a gateway of the tests: the request it reads, and what it is sent for each command
  * (MiniPaviCliGatewayTest checks what MiniPaviCli makes of them)
  */
+#[CoversClass(MiniPaviClient::class)]
+#[CoversClass(MiniPaviCommandWriter::class)]
+#[CoversClass(MiniPaviExchange::class)]
 final class MiniPaviClientTest extends TestCase
 {
     // The service's URL, sent to the gateway as the next one to call

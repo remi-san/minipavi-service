@@ -6,8 +6,10 @@ namespace MiniPaviService\Tests\Xml;
 
 use MiniPaviService\Xml\XmlDocument;
 use MiniPaviService\Xml\XmlException;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(XmlDocument::class)]
 final class XmlDocumentTest extends TestCase
 {
     public function testReadsTheRootWithCdataAsText(): void
@@ -31,7 +33,10 @@ final class XmlDocumentTest extends TestCase
     public function testMalformedXmlGivesTheFileAndLine(): void
     {
         $this->expectException(XmlException::class);
-        $this->expectExceptionMessageMatches('/^home\.xml line 2: /');
+        // libxml's message, without its line break
+        $this->expectExceptionMessageMatches(
+            '/^home\.xml line 2: Opening and ending tag mismatch: text line 2 and page\z/',
+        );
 
         XmlDocument::load("<page>\n<text></page>", name: 'home.xml');
     }

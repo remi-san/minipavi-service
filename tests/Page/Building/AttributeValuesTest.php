@@ -9,9 +9,11 @@ use MiniPaviService\Minitel\Color;
 use MiniPaviService\Page\Building\AttributeValues;
 use MiniPaviService\Page\Building\PageXmlException;
 use MiniPaviService\Tests\Support\Rating;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(AttributeValues::class)]
 final class AttributeValuesTest extends TestCase
 {
     public function testARequiredValueIsTrimmed(): void

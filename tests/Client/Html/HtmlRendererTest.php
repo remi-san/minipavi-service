@@ -14,9 +14,11 @@ use MiniPaviService\Page\Display\Key;
 use MiniPaviService\Tests\Support\MemoryFiles;
 use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Vdt;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(HtmlRenderer::class)]
 final class HtmlRendererTest extends TestCase
 {
     public function testDrawsEveryCellOfEveryRow(): void

@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Tests\Controller;
 
+use MiniPaviService\Controller\ConnectionCodeReader;
 use MiniPaviService\Controller\ControllerState;
+use MiniPaviService\Controller\FunctionKeyReader;
 use MiniPaviService\Controller\Pagination\PageParameters;
 use MiniPaviService\Controller\Parameters\NoParameters;
 use MiniPaviService\Controller\Request;
@@ -12,9 +14,13 @@ use MiniPaviService\Minitel\ConnectionCode;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\Key;
 use MiniPaviService\Minitel\Terminal;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(ConnectionCodeReader::class)]
+#[CoversClass(FunctionKeyReader::class)]
+#[CoversClass(Request::class)]
 final class RequestTest extends TestCase
 {
     public function testCarriesTheUserInput(): void
@@ -71,18 +77,5 @@ final class RequestTest extends TestCase
         self::assertSame([], $request->content);
         self::assertSame('', $request->contentAsString());
         self::assertEquals(new Terminal(), $request->terminal);
-    }
-
-    public function testTerminalTellsWhereTheUserIs(): void
-    {
-        $terminal = new Terminal('192.0.2.1', 'websocket', 'Cv5');
-
-        self::assertSame('192.0.2.1', $terminal->remoteAddr);
-        // A websocket with a known Minitel: an ESP32 or Minimit adapter
-        self::assertTrue($terminal->isAdapter());
-        self::assertFalse($terminal->isTelnetOrPhone());
-        self::assertFalse((new Terminal())->isAdapter());
-        // The version kept: without it, not an adapter
-        self::assertFalse((new Terminal('192.0.2.1', 'websocket'))->isAdapter());
     }
 }

@@ -8,9 +8,11 @@ use MiniPaviService\InvalidValueException;
 use MiniPaviService\Page\Building\AttributeValues;
 use MiniPaviService\Page\Template\Scope;
 use MiniPaviService\Tests\Support\PrivateProperties;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(Scope::class)]
 final class ScopeTest extends TestCase
 {
     public function testSubstitutesPlaceholdersFollowingDots(): void

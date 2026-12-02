@@ -6,10 +6,26 @@ namespace MiniPaviService\Tests\Minitel;
 
 use MiniPaviService\InvalidValueException;
 use MiniPaviService\Minitel\Color;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(Color::class)]
 final class ColorTest extends TestCase
 {
+    public function testHasTheIndexesOfVideotex(): void
+    {
+        self::assertSame([0, 1, 2, 3, 4, 5, 6, 7], array_map(static fn(Color $color) => $color->index(), [
+            Color::Black,
+            Color::Red,
+            Color::Green,
+            Color::Yellow,
+            Color::Blue,
+            Color::Magenta,
+            Color::Cyan,
+            Color::White,
+        ]));
+    }
+
     public function testEachColorIsItsIndex(): void
     {
         foreach (Color::cases() as $color) {

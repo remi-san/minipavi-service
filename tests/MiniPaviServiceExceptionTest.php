@@ -22,6 +22,7 @@ use MiniPaviService\Tests\Support\ParsedPages;
 use MiniPaviService\Tests\Support\StepController;
 use MiniPaviService\Xml\XmlDocument;
 use MiniPaviService\Xml\XmlException;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -29,6 +30,14 @@ use PHPUnit\Framework\TestCase;
  * A service catches every error of the framework as a MiniPaviServiceException, each keeping
  * its own type and its SPL parent
  */
+#[CoversClass(ForgedContextException::class)]
+#[CoversClass(UnreadableContextException::class)]
+#[CoversClass(UnknownRouteException::class)]
+#[CoversClass(InvalidValueException::class)]
+#[CoversClass(MessagesException::class)]
+#[CoversClass(PageXmlException::class)]
+#[CoversClass(TemplateException::class)]
+#[CoversClass(XmlException::class)]
 final class MiniPaviServiceExceptionTest extends TestCase
 {
     /**

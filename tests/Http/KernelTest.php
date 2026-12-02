@@ -9,6 +9,7 @@ use MiniPaviService\Http\ResponseEmitter;
 use MiniPaviService\Tests\Support\RecordingHandler;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7Server\ServerRequestCreator;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Server\RequestHandlerInterface;
@@ -16,6 +17,7 @@ use Psr\Http\Server\RequestHandlerInterface;
 /**
  * The only place reading the globals and writing the response: in separate processes
  */
+#[CoversClass(Kernel::class)]
 final class KernelTest extends TestCase
 {
     #[RunInSeparateProcess]

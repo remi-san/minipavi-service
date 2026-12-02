@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace MiniPaviService\Tests\Http\Emulator;
 
 use MiniPaviService\Http\Emulator\EmulatorConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(EmulatorConfig::class)]
 final class EmulatorConfigTest extends TestCase
 {
     public function testPublicEmulatorOpensTheServiceAtItsUrl(): void
