@@ -31,6 +31,7 @@ interfaces → `Html\` and `MiniPavi\`, which don't use each other).
 | `Controller\Pagination\` | `PaginatedController`, the `PaginatedList` it shows, the `OtherKeys` handling the keys it doesn't (`StayOnPage`), and its `ShownPage`, `Paginator`, `PageParameters`, `OpeningPage` |
 | `Page\` | static and template pages, their display elements, and the page XML parser; inside it, layered too: `Display\` (what is drawn) → `Building\` (what building one needs: the `ElementBuilder` of a display element, the `AttributeValues` it reads, the `Placement` it is told, the `PageXmlException` it throws) → `Template\` (a template's nodes) → `Parser\` (reading the XML files into them) |
 | `Message\` | the messages shown on screen: `Message`, `FrameworkMessage`, `Messages` and their XML parser |
+| `Xml\` | reading an XML file, its errors with their file and line: `XmlDocument` and its `XmlException` (see [XML files of a service](#xml-files-of-a-service)) |
 | `Minitel\` | the user's terminal: `Terminal`, the `Key` a request comes with (its `FunctionKey`s, or a `ConnectionCode`) and the `KeyHandler` it tells what happened, its settings (`Keyboard`, `LocalEcho`, `Scroll`), its `ScreenSize` and `Color`s, and the `InputField` where the user types |
 | `Vdt\` | Videotex: the content and its codes (`Vdt`, `Videotex`, `G2`), its clear screens (`ClearScreens`), and moving it (`Offset`); in `Playing\`, playing it on a simulated screen (`Parser` and its `Token`s in `Playing\Token\`, `Player`, `Pen`, `ScreenListener`); in `Writing\`, writing it again (`Writer`, `OffsetWriter`); in `Screen\`, the Minitel screen it draws (`Screen`, `Cell`) |
 | `Gateway\` | the requests and responses the service handles (`GatewayRequest`, `GatewayResponse`), and, in `Command\`, the commands a response sends (`Command`: the `WaitForKeyCommand` waiting for a key, the `InputCommand` reading a field, the `ServiceCallCommand` calling a service, with its `CallMode`) and the `CommandSender` a client sends them with |
@@ -565,6 +566,37 @@ KernelBuilder::for($router, $messages)
   code that does something different for each kind of key implements a `KeyHandler`, rather
   than asking the key which kind it is.
 
+### XML files of a service
+
+A service reading XML files of its own (a directory, articles...) reads them with
+**`Xml\XmlDocument`**, as the framework reads its pages and messages: with SimpleXML,
+CDATA sections as text, and each error as an `Xml\XmlException` giving the file and the line
+of the first one, rather than PHP warnings. libxml's error handling is left as it was.
+
+- `XmlDocument::withRoot($xml, $name, root: 'articles')` gives the root element, which must
+  be `<articles>`: otherwise `"<name>: root element must be <articles>, not <other>"`.
+- `XmlDocument::load($xml, $name)` gives the root element, whatever it is.
+- Malformed XML is `"<name> line <n>: <libxml's message>"`, or `"<name>: invalid XML"` when
+  libxml gives no error (empty content, with libxml 2.9). `$name` is the file's name in these
+  messages.
+
+```php
+final class ArticleXmlParser
+{
+    /** @throws ArticleXmlException */
+    public function parse(string $xml, string $name): Article
+    {
+        try {
+            $root = XmlDocument::withRoot($xml, $name, root: 'article');
+        } catch (XmlException $e) {
+            throw new ArticleXmlException($e->getMessage(), previous: $e);   // the service's own error
+        }
+
+        // ... read $root (a \SimpleXMLElement)
+    }
+}
+```
+
 ### Errors
 
 Every error of the framework implements **`MiniPaviService\MiniPaviServiceException`** (a
@@ -576,6 +608,7 @@ parent.
 | `InvalidValueException` | `\InvalidArgumentException` | a value the framework can't take: a `Position` off the screen, a `Paginator` with a negative item count or no item per page, an empty `HmacContextSigner` key, a `SERVICE_URL` or `TRUSTED_PROXIES` that `RequestUrl` can't read, a font file that `KernelBuilder::withFont()` or `HtmlRenderer::style()` can't read, parameters the context can't write (text that isn't UTF-8)... |
 | `Page\Building\PageXmlException` | `\RuntimeException` | a page file missing, or invalid, with its file and line (see [Page XML format](#page-xml-format)) |
 | `Page\Template\TemplateException` | `\RuntimeException` | a template that can't be displayed with its data, with its file and line |
+| `Xml\XmlException` | `\RuntimeException` | an XML file read with `XmlDocument` that isn't well-formed, or whose root is another element, with its file and line (see [XML files of a service](#xml-files-of-a-service)); the framework's parsers throw theirs instead |
 | `Message\MessagesException` | `\RuntimeException` | a messages file that can't be read, messages without text, or a message that can't be shown with its variables, naming it (see [Messages](#messages)) |
 | `Core\Routing\UnknownRouteException` | `\Exception` | a route the router doesn't have: a context at a route removed, or a controller going to it |
 | `Core\Context\UnreadableContextException` | `\RuntimeException` | a context that isn't a JSON object |
