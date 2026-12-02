@@ -70,7 +70,7 @@ final readonly class ElementsOption
         $elements = self::load($file);
         if (!$elements instanceof PageElements) {
             throw new \UnexpectedValueException(
-                "{$file}: returns a " . get_debug_type($elements) . ', not the PageElements of the pages',
+                "{$file}: returns " . get_debug_type($elements) . ', not a PageElements',
             );
         }
 

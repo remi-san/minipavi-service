@@ -235,8 +235,9 @@ final class LintCommandTest extends TestCase
         yield 'a folder' => [$folder, "{$folder}: file not found\n"];
         yield 'not elements' => [
             "{$folder}/not-elements.php",
-            "{$folder}/not-elements.php: returns a string, not the PageElements of the pages\n",
+            "{$folder}/not-elements.php: returns string, not a PageElements\n",
         ];
+        yield 'no return' => ["{$folder}/no-return.php", "{$folder}/no-return.php: returns int, not a PageElements\n"];
     }
 
     #[DataProvider('wrongElements')]

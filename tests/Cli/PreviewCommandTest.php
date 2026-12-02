@@ -156,10 +156,7 @@ final class PreviewCommandTest extends TestCase
             $file,
             'page.xml',
         ]));
-        self::assertSame(
-            "{$file}: returns a string, not the PageElements of the pages\n",
-            $this->tester->getErrorOutput(),
-        );
+        self::assertSame("{$file}: returns string, not a PageElements\n", $this->tester->getErrorOutput());
         self::assertSame('', $this->tester->getDisplay());
     }
 
