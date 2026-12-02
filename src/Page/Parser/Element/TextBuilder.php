@@ -11,6 +11,7 @@ use MiniPaviService\Page\Building\Placement;
 use MiniPaviService\Page\Display\Element;
 use MiniPaviService\Page\Display\Size;
 use MiniPaviService\Page\Display\Text;
+use MiniPaviService\Page\Parser\StandardElement;
 
 /**
  * <text row col align color bg size fill>: text at a position, or centered on its row
@@ -19,7 +20,7 @@ final readonly class TextBuilder implements ElementBuilder
 {
     public function tag(): string
     {
-        return 'text';
+        return StandardElement::Text->value;
     }
 
     public function checkPlacement(Placement $placement): void {}

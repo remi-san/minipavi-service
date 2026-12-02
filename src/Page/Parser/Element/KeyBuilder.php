@@ -10,6 +10,7 @@ use MiniPaviService\Page\Building\ElementBuilder;
 use MiniPaviService\Page\Building\Placement;
 use MiniPaviService\Page\Display\Element;
 use MiniPaviService\Page\Display\Key;
+use MiniPaviService\Page\Parser\StandardElement;
 
 /**
  * <key row col color bg>Label</key>: a function key badge
@@ -18,7 +19,7 @@ final readonly class KeyBuilder implements ElementBuilder
 {
     public function tag(): string
     {
-        return 'key';
+        return StandardElement::Key->value;
     }
 
     public function checkPlacement(Placement $placement): void {}

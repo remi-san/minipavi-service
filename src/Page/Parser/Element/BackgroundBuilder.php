@@ -10,6 +10,7 @@ use MiniPaviService\Page\Building\Placement;
 use MiniPaviService\Page\Display\Background;
 use MiniPaviService\Page\Display\Element;
 use MiniPaviService\Page\Parser\PageFiles;
+use MiniPaviService\Page\Parser\StandardElement;
 use MiniPaviService\Vdt\Vdt;
 
 /**
@@ -23,7 +24,7 @@ final readonly class BackgroundBuilder implements ElementBuilder
 
     public function tag(): string
     {
-        return 'background';
+        return StandardElement::Background->value;
     }
 
     public function checkPlacement(Placement $placement): void {}
