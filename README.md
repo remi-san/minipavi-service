@@ -950,11 +950,18 @@ echo Screen::of($moved)->preview();              // the screen, as text
   only before its delimiter (with `ESC Z` or `ESC Y` when none of them changes), never with a
   text character, and a space that would otherwise lose its zone (its delimiter went off the
   screen) is written as a delimiter of its zone. That space isn't underlined, as a delimiter
-  isn't. Text moved to column 1 before such a space has no column left for its delimiter, and
-  loses its zone. That zone is the one the columns going off the screen leave once the screen
-  is drawn (up to the clear screen that erases it, or the end), and that space the first text
-  space showing it then, the right half of a wide character left in column 1, or the top half
-  of a tall one alone on row 24, as each is written as a space (#170, #173), so that what is drawn there later doesn't erase it: a delimiter drawn
+  isn't. Text moved to column 1 has no column left before it for its delimiter: where its
+  zone shows a background colour or masking, the character in column 1 gives its place up to
+  a delimiter of that zone (#198), as wide and as high as it is, so that the rest of the row
+  shows the zone; the character is lost, and that cell isn't underlined. A tall one's halves
+  each show the zone of their row: one tall delimiter when both rows show the same, otherwise
+  a delimiter at normal height over each half whose row needs one, and a space in the other.
+  Text moved to column 1 in a zone that is only underlined keeps its characters, and is not
+  underlined up to the next space, which starts the zone again. That zone is the one the
+  columns going off the screen leave once the screen is drawn (up to the clear screen that
+  erases it, or the end), and that space the first text space showing it then, the right
+  half of a wide character left in column 1, or the top half of a tall one alone on row 24,
+  as each is written as a space (#170, #173), so that what is drawn there later doesn't erase it: a delimiter drawn
   over later (e.g. CAN's, with a background colour waiting, then text over it) starts no zone,
   and is written as a space, while one drawn after the cells it colours does (#126). A
   double-height or double-size cell is on the row above too: a tall delimiter whose top half
