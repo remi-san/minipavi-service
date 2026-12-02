@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace MiniPaviService\Tests\Page\Parser;
 
 use MiniPaviService\Gateway\Command\InputCommand;
+use MiniPaviService\InvalidValueException;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\InputField;
 use MiniPaviService\Minitel\InputValues;
+use MiniPaviService\Minitel\Mask;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Span;
 use MiniPaviService\Tests\Support\ExhaustedBacktrackLimit;
@@ -58,6 +60,28 @@ final class InputTest extends TestCase
             new InputCommand(new InputField(new Span(new Position(13, 1), 40), lines: 2), InputValues::lines('a', 'b')),
             $page->inputCommand(InputValues::lines('a', 'b')),
         );
+    }
+
+    public function testAMaskedInputFieldIsMaskedByItsCharacter(): void
+    {
+        $masked = $this->pages->parse('<page type="static"><input row="20" lines="1" mask="*"/></page>');
+        $unmasked = $this->pages->parse('<page type="static"><input row="20" lines="1"/></page>');
+
+        self::assertEquals(
+            new InputCommand(new InputField(new Span(new Position(20, 1)), mask: new Mask('*'))),
+            $masked->inputCommand(),
+        );
+        self::assertEquals(new InputCommand(new InputField(new Span(new Position(20, 1)))), $unmasked->inputCommand());
+    }
+
+    public function testAMaskedInputFieldIsntPrefilled(): void
+    {
+        $page = $this->pages->parse('<page type="static"><input lines="1" mask="*"/></page>');
+
+        $this->expectException(InvalidValueException::class);
+        $this->expectExceptionMessage("A masked field isn't prefilled");
+
+        $page->inputCommand(InputValues::lines('secret'));
     }
 
     public function testInputValuesAreTheLinesTyped(): void

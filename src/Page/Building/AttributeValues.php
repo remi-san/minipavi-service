@@ -6,6 +6,7 @@ namespace MiniPaviService\Page\Building;
 
 use MiniPaviService\InvalidValueException;
 use MiniPaviService\Minitel\FunctionKey;
+use MiniPaviService\Minitel\Mask;
 use MiniPaviService\Minitel\Position;
 
 /**
@@ -111,6 +112,23 @@ final readonly class AttributeValues
         }
 
         return $keys;
+    }
+
+    /**
+     * The mask of a field, as it is (not trimmed: it may be a space), or null if absent
+     *
+     * @throws PageXmlException for anything but one character from space to ~
+     */
+    public function mask(string $name): ?Mask
+    {
+        if (!$this->has($name)) {
+            return null;
+        }
+        try {
+            return new Mask($this->string($name));
+        } catch (InvalidValueException $e) {
+            throw new PageXmlException("{$name}: " . $e->getMessage(), previous: $e);
+        }
     }
 
     /**

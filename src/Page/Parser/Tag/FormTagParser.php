@@ -11,7 +11,7 @@ use MiniPaviService\Minitel\Span;
 use MiniPaviService\Page\Building\PageXmlException;
 
 /**
- * <form validwith><input name row col length/>...</form>: the form of the page (InputForm),
+ * <form validwith><input name row col length mask/>...</form>: the form of the page (InputForm),
  * once, at its top level, instead of an <input>, and without {{placeholders}}. Its fields are
  * its <input>s, in their order: one line each, read by name.
  */
@@ -61,6 +61,7 @@ final readonly class FormTagParser implements TagParser
             return new FormField(
                 $attributes->required('name'),
                 new Span($attributes->position(), $attributes->optionalInt('length')),
+                $attributes->mask('mask'),
             );
         });
     }

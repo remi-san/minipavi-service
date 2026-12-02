@@ -246,6 +246,23 @@ final class InvalidPagesTest extends TestCase
             '<page type="static"><input row="23" lines="3"/></page>',
             'f.xml line 1: <input>: Input of 3 lines from row 23 goes past row 24',
         ];
+        yield 'masked input of several lines' => [
+            // An <input> has 2 lines by default: a masked one says lines="1"
+            '<page type="static"><input mask="*"/></page>',
+            'f.xml line 1: <input>: A masked input field is one line (lines="1"), not 2',
+        ];
+        yield 'mask of two characters' => [
+            '<page type="static"><input lines="1" mask="**"/></page>',
+            'f.xml line 1: <input>: mask: A mask is one character from space to ~ (U+0020 to U+007E), not "**"',
+        ];
+        yield 'empty mask' => [
+            '<page type="static"><input lines="1" mask=""/></page>',
+            'f.xml line 1: <input>: mask: A mask is one character from space to ~ (U+0020 to U+007E), not ""',
+        ];
+        yield 'form: a mask that is not ASCII' => [
+            '<page type="static"><form><input name="a" mask="é"/></form></page>',
+            'f.xml line 1: <input>: mask: A mask is one character from space to ~ (U+0020 to U+007E), not "é"',
+        ];
         yield 'unknown validwith key' => [
             '<page type="static"><input validwith="enter"/></page>',
             'f.xml line 1: <input>: unknown validwith key "enter" '

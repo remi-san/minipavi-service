@@ -18,6 +18,8 @@ rejects:
   - <foreach as="loop">;
   - positions past the screen once added up (col + length past column 40, a row
     relative to a <foreach> item, an input's lines past row 24);
+  - a mask on an <input> of several lines (lines is 2 by default: a masked <input> says
+    lines="1");
   - an <image> on row 0 (the status line) outside a <foreach>;
   - a {{...}} that isn't a placeholder (e.g. {{1}}) in a <message>;
   - values a placeholder is replaced with, only known when the page is displayed.
@@ -324,6 +326,11 @@ aren't in it, and it rejects them; an element a service leaves out or replaces
 				</xs:restriction>
 			</xs:simpleType>
 		</xs:attribute>
+		<xs:attribute name="mask" type="mask">
+			<xs:annotation>
+				<xs:documentation>Shown for each character typed, instead of it (a password's), on a one-line input only (lines="1"); the gateway sends back what was typed. Not masked if missing.</xs:documentation>
+			</xs:annotation>
+		</xs:attribute>
 	</xs:complexType>
 
 	<xs:complexType name="form">
@@ -376,6 +383,11 @@ aren't in it, and it rejects them; an element a service leaves out or replaces
 		<xs:attribute name="length" type="lengthNumber">
 			<xs:annotation>
 				<xs:documentation>default: to the end of the row</xs:documentation>
+			</xs:annotation>
+		</xs:attribute>
+		<xs:attribute name="mask" type="mask">
+			<xs:annotation>
+				<xs:documentation>Shown for each character typed, instead of it (a password's); the gateway sends back what was typed. Not masked if missing.</xs:documentation>
 			</xs:annotation>
 		</xs:attribute>
 	</xs:complexType>
@@ -507,6 +519,15 @@ aren't in it, and it rejects them; an element a service leaves out or replaces
 				</xs:restriction>
 			</xs:simpleType>
 		</xs:union>
+	</xs:simpleType>
+
+	<xs:simpleType name="mask">
+		<xs:annotation>
+			<xs:documentation>One character from space to ~ (printable ASCII), written to the Minitel as it is</xs:documentation>
+		</xs:annotation>
+		<xs:restriction base="xs:string">
+			<xs:pattern value="[ -~]"/>
+		</xs:restriction>
 	</xs:simpleType>
 
 	<xs:simpleType name="lineChar">

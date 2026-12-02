@@ -11,7 +11,7 @@ use MiniPaviService\Page\Building\AttributeValues;
 use MiniPaviService\Page\Building\PageXmlException;
 
 /**
- * <input row col length lines validwith/>: the field of the page, once, at its top level, and
+ * <input row col length lines validwith mask/>: the field of the page, once, at its top level, and
  * without {{placeholders}}
  */
 final readonly class InputTagParser implements TagParser
@@ -39,6 +39,7 @@ final readonly class InputTagParser implements TagParser
             new Span($attributes->position(defaultRow: 13), $attributes->optionalInt('length')),
             lines: $attributes->int('lines', default: 2),
             validWith: $attributes->functionKeys('validwith', default: 'envoi'),
+            mask: $attributes->mask('mask'),
         );
     }
 }
