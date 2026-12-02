@@ -7,7 +7,9 @@ namespace MiniPaviService\Tests\Page\Parser;
 use MiniPaviService\Message\MessagesXmlParser;
 use MiniPaviService\Minitel\Terminal;
 use MiniPaviService\Page\Building\PageXmlException;
+use MiniPaviService\Page\Parser\ElementSets;
 use MiniPaviService\Page\Parser\PageXmlParser;
+use MiniPaviService\Page\Parser\StandardElements;
 use MiniPaviService\Tests\Support\ParsedPages;
 use MiniPaviService\Tests\Support\ScreenRows;
 use MiniPaviService\Tests\Support\StarsElements;
@@ -21,7 +23,7 @@ final class ServiceElementsTest extends TestCase
 {
     public function testServiceAddsItsElements(): void
     {
-        $parser = new PageXmlParser((new MessagesXmlParser())->defaults(), new StarsElements());
+        $parser = self::parser();
         $static = $parser->parse(<<<'XML'
             <page type="static">
               <picture>images/logo.vdt</picture>
@@ -54,7 +56,7 @@ final class ServiceElementsTest extends TestCase
 
     public function testServiceElementDecidesWhereItIsDrawnInAForeach(): void
     {
-        $parser = new PageXmlParser((new MessagesXmlParser())->defaults(), new StarsElements());
+        $parser = self::parser();
         $page = $parser->parse(<<<'XML'
             <page type="template">
               <foreach items="notes" as="note" row="5">
@@ -77,7 +79,7 @@ final class ServiceElementsTest extends TestCase
 
     public function testServiceElementWithoutPlaceholdersInAForeachIsBuiltWhenThePageIsRead(): void
     {
-        $parser = new PageXmlParser((new MessagesXmlParser())->defaults(), new StarsElements());
+        $parser = self::parser();
         // Built when read, before its items' rows are known: what it places by row can't fail
         $page = $parser->parse(
             '<page type="template"><foreach items="notes" as="note" row="3"><stars row="1" count="2"/></foreach></page>',
@@ -92,7 +94,7 @@ final class ServiceElementsTest extends TestCase
 
     public function testServiceElementCanBeOnThePageOnly(): void
     {
-        $parser = new PageXmlParser((new MessagesXmlParser())->defaults(), new StarsElements());
+        $parser = self::parser();
         $page = $parser->parse('<page type="template"><if test="signed"><signature/></if></page>', ParsedPages::FOLDER);
 
         self::assertSame(
@@ -130,7 +132,10 @@ final class ServiceElementsTest extends TestCase
         $this->expectExceptionMessage("<{$tag}>");
 
         // When the parser is built (at boot), not when a page is first parsed
-        new PageXmlParser((new MessagesXmlParser())->defaults(), new StarsElements($tag));
+        new PageXmlParser(
+            (new MessagesXmlParser())->defaults(),
+            new ElementSets(new StandardElements(), new StarsElements($tag)),
+        );
     }
 
     /**
@@ -149,7 +154,7 @@ final class ServiceElementsTest extends TestCase
     #[DataProvider('bracesSplitAcrossValues')]
     public function testPlaceholderIsNotSplitAcrossValues(string $stars): void
     {
-        $parser = new PageXmlParser((new MessagesXmlParser())->defaults(), new StarsElements());
+        $parser = self::parser();
 
         $page = $parser->parse("<page type=\"static\">{$stars}</page>", ParsedPages::FOLDER);
 
@@ -161,7 +166,7 @@ final class ServiceElementsTest extends TestCase
 
     public function testInvalidValueOfAServiceElementGivesTheLine(): void
     {
-        $parser = new PageXmlParser((new MessagesXmlParser())->defaults(), new StarsElements());
+        $parser = self::parser();
 
         $this->expectException(PageXmlException::class);
         $this->expectExceptionMessage('stars.xml line 2: <stars>: Row 30 is off the screen (0 to 24)');
@@ -171,7 +176,7 @@ final class ServiceElementsTest extends TestCase
 
     public function testBugOfAServiceElementIsntAnErrorOfThePage(): void
     {
-        $parser = new PageXmlParser((new MessagesXmlParser())->defaults(), new StarsElements());
+        $parser = self::parser();
 
         // Not a PageXmlException: nothing to fix in the page
         $this->expectExceptionObject(new \InvalidArgumentException('a bug building <broken>'));
@@ -181,14 +186,22 @@ final class ServiceElementsTest extends TestCase
 
     public function testBugOfAServiceElementIsntAnErrorOfTheTemplate(): void
     {
-        $page = (new PageXmlParser((new MessagesXmlParser())->defaults(), new StarsElements()))->parse(
-            '<page type="template"><broken row="{{row}}"/></page>',
-            ParsedPages::FOLDER,
-        );
+        $page = self::parser()->parse('<page type="template"><broken row="{{row}}"/></page>', ParsedPages::FOLDER);
 
         // Not a TemplateException: nothing to fix in the page
         $this->expectExceptionObject(new \InvalidArgumentException('a bug building <broken>'));
 
         $page->display(new Terminal(), ['row' => 3]);
+    }
+
+    /**
+     * Parser of the framework's elements and the service's
+     */
+    private static function parser(): PageXmlParser
+    {
+        return new PageXmlParser(
+            (new MessagesXmlParser())->defaults(),
+            new ElementSets(new StandardElements(), new StarsElements()),
+        );
     }
 }

@@ -9,7 +9,8 @@ use MiniPaviService\Page\Building\ElementBuilder;
 
 /**
  * Display elements of the page XML format, built for each page: the framework's
- * (StandardElements), and those a service adds by giving its own to PageXmlParser
+ * (StandardElements), a service's, or those of several sets (ElementSets), given to
+ * PageXmlParser
  */
 interface PageElements
 {
