@@ -1162,9 +1162,10 @@ files (`tests/fixtures/vdt/*.offset_*.vdt`). Run `UPDATE_GOLDEN=1 composer test`
 the golden files after an intended change.
 
 A new display element of the framework is a `Page\Building\ElementBuilder` (see
-[Elements of a service](#elements-of-a-service)), added to `StandardElements`, with a case of
-the `StandardElement` enum whose value its `tag()` returns; then the XML Schema
-(`schema/page.xsd`) and the [Page XML format](#page-xml-format) above.
+[Elements of a service](#elements-of-a-service)): a case of the `StandardElement` enum, whose
+value is its tag, and its builder in `StandardElement::builder()` (whose `tag()` returns that
+value); then the XML Schema (`schema/page.xsd`) and the [Page XML format](#page-xml-format)
+above.
 The other tags (`<input>`, `<foreach>`, `<if>`, `<message>`) each have their
 `Page\Parser\Tag\TagParser`, by tag in `NodesParser::standard()`, which reads the children
 of an element with them, and gives the nodes and the page's `<input>` (`ParsedNodes`).
