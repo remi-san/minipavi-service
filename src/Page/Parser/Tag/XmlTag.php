@@ -21,24 +21,35 @@ final readonly class XmlTag
 
     public string $text;
 
+    /** @var string file and line, e.g. "home.xml line 3" */
+    public string $at;
+
     /**
-     * @param string $at file and line, e.g. "home.xml line 3"
+     * @param string $file name of the page file it is in, in error messages
      */
     public function __construct(
         public string $name,
         public \SimpleXMLElement $element,
-        public string $at,
+        private string $file,
     ) {
         $this->attributes = XmlElements::attributes($element);
         $this->text = (string) $element;
+        $this->at = $file . ' line ' . dom_import_simplexml($element)->getLineNo();
     }
 
     /**
-     * The element of a page file named file
+     * The elements in this one, in their order
+     *
+     * @return list<self>
      */
-    public static function of(string $name, \SimpleXMLElement $element, string $file): self
+    public function children(): array
     {
-        return new self($name, $element, $file . ' line ' . dom_import_simplexml($element)->getLineNo());
+        $children = [];
+        foreach (XmlElements::children($this->element) as $name => $element) {
+            $children[] = new self($name, $element, $this->file);
+        }
+
+        return $children;
     }
 
     public function values(): AttributeValues

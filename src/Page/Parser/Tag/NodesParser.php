@@ -100,7 +100,7 @@ final readonly class NodesParser
     {
         $parsed = ParsedNodes::none();
         foreach (XmlElements::children($parent) as $name => $element) {
-            $tag = XmlTag::of($name, $element, $this->file);
+            $tag = new XmlTag($name, $element, $this->file);
             $parsed = $parsed->with(($this->parsers[$name] ?? $this->elements)->parse(
                 $tag,
                 $position,
