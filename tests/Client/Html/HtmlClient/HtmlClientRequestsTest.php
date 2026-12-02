@@ -1,0 +1,202 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MiniPaviService\Tests\Client\Html\HtmlClient;
+
+use MiniPaviService\Controller\Parameters\NoParameters;
+use MiniPaviService\Controller\Request;
+use MiniPaviService\Controller\Response\ChangePage;
+use MiniPaviService\Controller\Response\DisplayPage;
+use MiniPaviService\Core\Context\ContextSerializer;
+use MiniPaviService\Core\Context\Signing\HmacContextSigner;
+use MiniPaviService\Core\Routing\RouterBuilder;
+use MiniPaviService\Core\Service;
+use MiniPaviService\Core\Sessions;
+use MiniPaviService\Gateway\Command\InputCommand;
+use MiniPaviService\Gateway\GatewayRequest;
+use MiniPaviService\Gateway\GatewayResponse;
+use MiniPaviService\Http\ServiceRunner;
+use MiniPaviService\Message\MessagesXmlParser;
+use MiniPaviService\Minitel\ConnectionCode;
+use MiniPaviService\Minitel\FunctionKey;
+use MiniPaviService\Minitel\InputField;
+use MiniPaviService\Minitel\InputValues;
+use MiniPaviService\Minitel\Position;
+use MiniPaviService\Minitel\Span;
+use MiniPaviService\Tests\Support\BrowserPages;
+use MiniPaviService\Tests\Support\CallbackController;
+use MiniPaviService\Tests\Support\HtmlClients;
+use MiniPaviService\Tests\Support\HttpRequests;
+use MiniPaviService\Tests\Support\MemoryLogger;
+use MiniPaviService\Vdt\Vdt;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The requests the HTML view reads from the browser: a connection, the key pressed with what
+ * was typed and the page it was pressed on, and the service it navigates
+ */
+final class HtmlClientRequestsTest extends TestCase
+{
+    /**
+     * @return iterable<string, array{array<string, string>}>
+     */
+    public static function connections(): iterable
+    {
+        yield 'web' => [['web' => 'true']];
+        // No other route than the default one: anything else is in the context
+        yield 'a route' => [['web' => 'true', 'route' => 'games']];
+    }
+
+    /**
+     * @param array<string, string> $query
+     */
+    #[DataProvider('connections')]
+    public function testFirstRequestIsAConnection(array $query): void
+    {
+        self::assertEquals(
+            new GatewayRequest(ConnectionCode::Connect),
+            HtmlClients::client()
+                ->exchange(HttpRequests::to('Mozilla/5.0', $query), HtmlClients::SERVICE_URL)
+                ->request(),
+        );
+    }
+
+    public function testKeyPressedWithWhatWasTyped(): void
+    {
+        // The page the key is pressed on: its hidden values, posted back as they are
+        $screen = Vdt::position(new Position(row: 1))->append(Vdt::text('Menu'));
+        $page = HtmlClients::page(
+            new GatewayResponse(
+                $screen,
+                '{"route":"menu"}',
+                command: new InputCommand(
+                    new InputField(
+                        new Span(new Position(2, 1), 4),
+                        validWith: [FunctionKey::Send, FunctionKey::Next],
+                        cursor: false,
+                        spaceChar: ' ',
+                    ),
+                    InputValues::lines('ab'),
+                ),
+            ),
+        );
+        $form = ['key' => 'ENVOI', 'content' => ['36', '15']] + BrowserPages::hiddenValues($page);
+
+        $exchange = HtmlClients::client()->exchange(
+            HttpRequests::posting('Mozilla/5.0', ['web' => 'true', 'route' => 'games'], $form),
+            HtmlClients::SERVICE_URL,
+        );
+
+        self::assertEquals(
+            new GatewayRequest(FunctionKey::Send, ['36', '15'], '{"route":"menu"}'),
+            $exchange->request(),
+        );
+        // With the page posted back: a response leaving the service shows it again, its screen
+        // and its input field
+        $html = (string) $exchange->respond(new GatewayResponse(new Vdt(), '{}', HtmlClients::leaving()))->getBody();
+        self::assertStringContainsString('Menu', BrowserPages::shownText($html));
+        // Placed over its cell by that style alone (what it places: HtmlRendererTest)
+        self::assertSame(
+            [['value' => 'ab', 'style' => BrowserPages::place(new Position(row: 2), length: 4)]],
+            BrowserPages::fields($html),
+        );
+        // Underlined without a border, which would take a pixel of the cell from its text
+        $rules = BrowserPages::cssRules($html);
+        self::assertSame('0', $rules['.field']['border'] ?? null);
+        foreach ($rules as $selector => $declarations) {
+            if (!str_starts_with($selector, '.field')) {
+                continue;
+            }
+            self::assertSame([], array_filter(array_keys($declarations), static fn(string $property) => str_starts_with(
+                $property,
+                'border-',
+            )), $selector);
+        }
+        // Its keys: Envoi and Suite only
+        self::assertSame(['SUITE', 'ENVOI'], BrowserPages::enabledKeys($html));
+        // The whole input posted back as it came
+        self::assertSame(BrowserPages::hiddenValues($page)['input'], BrowserPages::hiddenValues($html)['input']);
+    }
+
+    public function testUnknownKeyIsAConnection(): void
+    {
+        self::assertSame(
+            ConnectionCode::Connect,
+            HtmlClients::client()
+                ->exchange(
+                    HttpRequests::posting('Mozilla/5.0', ['web' => 'true'], ['key' => 'CNX']),
+                    HtmlClients::SERVICE_URL,
+                )
+                ->request()
+                ->key,
+        );
+    }
+
+    public function testARequestItCouldntReadGetsABlankPageOfThisService(): void
+    {
+        $html = (string) HtmlClients::client()
+            ->unreadable('http://services/Other/index.php')
+            ->respond(new GatewayResponse(Vdt::line0('Erreur'), '{}'))
+            ->getBody();
+
+        self::assertSame('http://services/Other/index.php', BrowserPages::title($html));
+        self::assertStringContainsString('Erreur', BrowserPages::shownText($html));
+        // No field: no page was posted
+        self::assertSame([], BrowserPages::fields($html));
+    }
+
+    public function testConnectionIsRespondedToAtTheUrlItWasSentTo(): void
+    {
+        $html = (string) HtmlClients::client()
+            ->exchange(HttpRequests::to('Mozilla/5.0', [
+                'web' => 'true',
+            ]), serviceUrl: 'http://services/Other/index.php')
+            ->respond(new GatewayResponse(new Vdt(), '{}'))
+            ->getBody();
+
+        self::assertSame('http://services/Other/index.php', BrowserPages::title($html));
+    }
+
+    public function testNavigatesTheService(): void
+    {
+        $routes = new RouterBuilder('home');
+        $routes->addRoute('home', new CallbackController(NoParameters::class, static fn(
+            Request $request,
+        ) => $request->functionKey() === FunctionKey::Send
+            ? new ChangePage('games')
+            : new DisplayPage(Vdt::clearScreen()->append(Vdt::position(new Position(row: 1)), Vdt::text('HOME')))));
+        $routes->addRoute(
+            'games',
+            new CallbackController(
+                NoParameters::class,
+                static fn(Request $request) => new DisplayPage(Vdt::clearScreen()->append(
+                    Vdt::position(new Position(row: 1)),
+                    Vdt::text('GAMES ' . $request->contentAsString()),
+                )),
+            ),
+        );
+        $router = $routes->build();
+        $runner = new ServiceRunner(
+            new Service(
+                new Sessions(new ContextSerializer($router, new HmacContextSigner('secret')), $router),
+                (new MessagesXmlParser())->defaults(),
+                logger: new MemoryLogger(),
+            ),
+            HtmlClients::client(),
+        );
+
+        $home = (string) $runner->handle(HttpRequests::to('Mozilla/5.0', ['web' => 'true']))->getBody();
+        self::assertStringContainsString('HOME', BrowserPages::shownText($home));
+
+        // Envoi on the home page, with its hidden values
+        $games = (string) $runner->handle(HttpRequests::posting('Mozilla/5.0', ['web' => 'true'], [
+            'key' => 'ENVOI',
+            'content' => ['2'],
+        ] + BrowserPages::hiddenValues($home)))->getBody();
+
+        self::assertStringContainsString('GAMES', BrowserPages::shownText($games));
+        self::assertStringNotContainsString('HOME', BrowserPages::shownText($games));
+    }
+}

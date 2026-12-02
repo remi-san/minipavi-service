@@ -23,8 +23,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The page's HTML as it is written (what the browser makes of it: HtmlClientTest); the
- * screen's own HTML is HtmlRendererTest's
+ * The page's HTML as it is written (what the browser makes of it: the tests of
+ * Tests\Client\Html\HtmlClient); the screen's own HTML is HtmlRendererTest's
  */
 final class HtmlFormTest extends TestCase
 {

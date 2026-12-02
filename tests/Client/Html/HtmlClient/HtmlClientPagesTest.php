@@ -1,0 +1,119 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MiniPaviService\Tests\Client\Html\HtmlClient;
+
+use MiniPaviService\Client\Html\HtmlForm;
+use MiniPaviService\Client\Html\HtmlRenderer;
+use MiniPaviService\Gateway\GatewayResponse;
+use MiniPaviService\Message\MessagesXmlParser;
+use MiniPaviService\Minitel\Position;
+use MiniPaviService\Tests\Support\BrowserPages;
+use MiniPaviService\Tests\Support\HtmlClients;
+use MiniPaviService\Tests\Support\HttpRequests;
+use MiniPaviService\Vdt\ClearScreens;
+use MiniPaviService\Vdt\Vdt;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The page the HTML view gives the browser, as the browser reads it: an HTML response, its
+ * title, the screen it shows and keeps for the next response, and the context it posts back
+ */
+final class HtmlClientPagesTest extends TestCase
+{
+    public function testPageKeepsTheContextAndTheScreen(): void
+    {
+        $vdt = Vdt::clearScreen()->append(Vdt::position(new Position(row: 1)), Vdt::text('Bonjour <3'));
+        $html = HtmlClients::page(new GatewayResponse($vdt, '{"route":"home"}'));
+
+        // A standards mode page, posting its form back to the service
+        self::assertStringStartsWith('<!doctype html>', $html);
+        self::assertSame(['post'], BrowserPages::values($html, query: '//form/@method'));
+        self::assertSame(HtmlClients::SERVICE_URL, BrowserPages::title($html));
+        self::assertStringContainsString('Bonjour <3', BrowserPages::shownText($html));
+        // The screen from its clear screen (FF)
+        self::assertSame(
+            [
+                'context' => '{"route":"home"}',
+                'input' => '',
+                'screen' => base64_encode(
+                    (new ClearScreens())
+                        ->fromLast($vdt)
+                        ->toString(),
+                ),
+            ],
+            BrowserPages::hiddenValues($html),
+        );
+    }
+
+    public function testPageIsAnHtmlResponse(): void
+    {
+        $response = HtmlClients::client()
+            ->exchange(HttpRequests::to('Mozilla/5.0', ['web' => 'true']), HtmlClients::SERVICE_URL)
+            ->respond(new GatewayResponse(new Vdt(), '{}'));
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertSame(['text/html; charset=utf-8'], $response->getHeader('Content-Type'));
+    }
+
+    public function testPageIsSelfContainedWithTheMinitelFont(): void
+    {
+        $html = HtmlClients::page(new GatewayResponse(new Vdt(), ''));
+
+        self::assertCount(1, BrowserPages::nodes($html, query: BrowserPages::screen()));
+        self::assertStringContainsString(
+            '@font-face { font-family: Minitel; src: url(data:font/ttf;base64,'
+            . base64_encode((string) file_get_contents(HtmlRenderer::MINITEL_FONT))
+            . ') format("truetype"); }',
+            BrowserPages::stylesheet($html),
+        );
+        self::assertCount(0, BrowserPages::nodes($html, query: '//script | //link'));
+    }
+
+    public function testTitleOfThePageIsShownAsItIsGiven(): void
+    {
+        $messages = (new MessagesXmlParser())->defaults();
+        $form = new HtmlForm(new HtmlRenderer(HtmlRenderer::MINITEL_FONT), $messages);
+
+        $html = $form->render(new Vdt(), context: '', input: null, title: 'Svc <a & "b">');
+
+        self::assertSame('Svc <a & "b">', BrowserPages::title($html));
+        // No markup injected
+        self::assertCount(0, BrowserPages::nodes($html, query: '//title/* | //a'));
+    }
+
+    public function testResponseIsDrawnOverTheScreenSoFar(): void
+    {
+        $before = Vdt::clearScreen()->append(Vdt::position(new Position(row: 3)), Vdt::text('Page 2/2'));
+
+        $html = HtmlClients::page(new GatewayResponse(Vdt::line0('Dernière page'), '{}'), [
+            'key' => 'SUITE',
+            'screen' => base64_encode($before->toString()),
+        ]);
+
+        self::assertStringContainsString('Page 2/2', BrowserPages::shownText($html));
+        self::assertStringContainsString('Dernière page', BrowserPages::shownText($html));
+    }
+
+    public function testScreenIsKeptFromItsLastClear(): void
+    {
+        $before = Vdt::clearScreen()->append(Vdt::position(new Position(row: 3)), Vdt::text('Avant'));
+        $response = Vdt::clearScreen()->append(Vdt::position(new Position(row: 3)), Vdt::text('Après'));
+
+        $html = HtmlClients::page(new GatewayResponse($response, '{}'), [
+            'key' => 'SUITE',
+            'screen' => base64_encode($before->toString()),
+        ]);
+
+        self::assertSame(
+            base64_encode(
+                (new ClearScreens())
+                    ->fromLast($response)
+                    ->toString(),
+            ),
+            BrowserPages::hiddenValues($html)['screen'] ?? null,
+        );
+        self::assertStringNotContainsString('Avant', BrowserPages::shownText($html));
+    }
+}
