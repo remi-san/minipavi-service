@@ -210,6 +210,22 @@ final readonly class KernelBuilder
     }
 
     /**
+     * The Service the Kernel runs, wired as build() does, and the serializer of its contexts:
+     * for ServiceTester, which runs it without HTTP. Without a key signing the context, nor
+     * withUnsignedContext(), it signs the context with $signer instead of throwing
+     *
+     * @param ContextSigner $signer signs the context when the service gives neither, e.g.
+     *                              UnsignedContext
+     *
+     * @throws MessagesException if the messages miss some of the framework's
+     * @throws InvalidValueException if the max page changes are negative (Sessions)
+     */
+    public function wiredService(ContextSigner $signer): WiredService
+    {
+        return $this->wire($this->chosenSigner() ?? $signer);
+    }
+
+    /**
      * What the Kernel has handle the request: WithUrls, then the Dispatcher
      *
      * @throws \LogicException without a key signing the context, nor withUnsignedContext()
@@ -218,11 +234,7 @@ final readonly class KernelBuilder
      */
     private function handler(): RequestHandlerInterface
     {
-        $service = new Service(
-            new Sessions(new ContextSerializer($this->router, $this->signer()), $this->router, $this->maxPageChanges),
-            $this->messages,
-            $this->logger,
-        );
+        $service = $this->wire($this->signer())->service;
 
         return new WithUrls(
             new Dispatcher(
@@ -254,17 +266,48 @@ final readonly class KernelBuilder
     }
 
     /**
+     * The Service, with the serializer of its contexts signing them with this signer
+     *
+     * @throws MessagesException if the messages miss some of the framework's
+     * @throws InvalidValueException if the max page changes are negative (Sessions)
+     */
+    private function wire(ContextSigner $signer): WiredService
+    {
+        $serializer = new ContextSerializer($this->router, $signer);
+
+        return new WiredService(
+            new Service(
+                new Sessions($serializer, $this->router, $this->maxPageChanges),
+                $this->messages,
+                $this->logger,
+            ),
+            $serializer,
+        );
+    }
+
+    /**
+     * The signer the service chose
+     *
      * @throws \LogicException without a key signing the context, nor withUnsignedContext()
      */
     private function signer(): ContextSigner
+    {
+        return $this->chosenSigner() ?? throw new \LogicException(
+            'No key signing the context: give one (withContextKey()), or say it is not signed (withUnsignedContext())',
+        );
+    }
+
+    /**
+     * The signer the service chose: with its key, or none (UnsignedContext, logging a
+     * warning); null if it chose neither
+     */
+    private function chosenSigner(): ?ContextSigner
     {
         if ($this->contextKey !== '') {
             return new HmacContextSigner($this->contextKey);
         }
         if (!$this->unsignedContext) {
-            throw new \LogicException(
-                'No key signing the context: give one (withContextKey()), or say it is not signed (withUnsignedContext())',
-            );
+            return null;
         }
         $this->logger->warning('The context is not signed: it can be forged');
 

@@ -329,6 +329,7 @@ permit = [
     "@layer:page",
     "@layer:controller",
     "@layer:core",
+    "@layer:http",
     "@layer:testing",
     "@layer:phpunit",
 ]

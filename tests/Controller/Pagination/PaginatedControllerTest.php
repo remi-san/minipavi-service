@@ -17,6 +17,7 @@ use MiniPaviService\Core\Routing\RouterBuilder;
 use MiniPaviService\Core\Service;
 use MiniPaviService\Core\Sessions;
 use MiniPaviService\Gateway\GatewayRequest;
+use MiniPaviService\Http\KernelBuilder;
 use MiniPaviService\Message\MessagesXmlParser;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Page;
@@ -114,12 +115,7 @@ final class PaginatedControllerTest extends TestCase
             new PaginatedController($page, new ListItems(['a', 'b', 'c']), new ListKeys(), self::ITEMS_PER_PAGE),
         );
 
-        $router = $this->routes->build();
-        $serializer = new ContextSerializer($router);
-        (new ServiceTester(
-            new Service(new Sessions($serializer, $router), (new MessagesXmlParser())->defaults()),
-            $serializer,
-        ))
+        ServiceTester::for(KernelBuilder::for($this->routes->build(), (new MessagesXmlParser())->defaults()))
             ->connect()
             ->press(FunctionKey::Send)
             ->press(FunctionKey::Next)
@@ -339,16 +335,10 @@ final class PaginatedControllerTest extends TestCase
     {
         $this->routes->addRoute('list', $list);
 
-        $router = $this->routes->build();
-
-        $serializer = new ContextSerializer($router);
-
-        return (new ServiceTester(
-            new Service(new Sessions($serializer, $router), (new MessagesXmlParser())->defaults()),
-            $serializer,
-        ))
-            ->connect()
-            ->press(FunctionKey::Send);
+        return ServiceTester::for(KernelBuilder::for(
+            $this->routes->build(),
+            (new MessagesXmlParser())->defaults(),
+        ))->connect()->press(FunctionKey::Send);
     }
 
     // The menu's Envoi goes to the list with these parameters
