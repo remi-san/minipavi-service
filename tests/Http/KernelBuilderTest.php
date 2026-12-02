@@ -162,6 +162,16 @@ final class KernelBuilderTest extends TestCase
     }
 
     #[RunInSeparateProcess]
+    public function testTheGatewaysRequestsGoToTheGatewaysClient(): void
+    {
+        $logger = new MemoryLogger();
+
+        self::serve($this->builder->withContextKey('secret')->withLogger($logger), query: '', userAgent: 'MiniPAVI');
+
+        self::assertContains([LogLevel::DEBUG, 'Request dispatched', ['handler' => 'gateway']], $logger->records);
+    }
+
+    #[RunInSeparateProcess]
     public function testAClientOfTheServiceRunsIt(): void
     {
         $page = self::serve(
@@ -406,12 +416,12 @@ final class KernelBuilderTest extends TestCase
     }
 
     /**
-     * Output of the Kernel for a browser's GET of /Svc/ with this query
+     * Output of the Kernel for a GET of /Svc/ with this query, by a browser unless told
      */
-    private static function serve(KernelBuilder $builder, string $query): string
+    private static function serve(KernelBuilder $builder, string $query, string $userAgent = 'Mozilla/5.0'): string
     {
         $_SERVER['REQUEST_METHOD'] = 'GET';
-        $_SERVER['HTTP_USER_AGENT'] = 'Mozilla/5.0';
+        $_SERVER['HTTP_USER_AGENT'] = $userAgent;
         $_SERVER['HTTP_HOST'] = 'example.org';
         $_SERVER['PHP_SELF'] = '/Svc/index.php';
         $_SERVER['REQUEST_URI'] = '/Svc/' . ($query === '' ? '' : "?{$query}");
