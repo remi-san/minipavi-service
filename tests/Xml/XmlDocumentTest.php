@@ -54,6 +54,42 @@ final class XmlDocumentTest extends TestCase
         XmlDocument::withRoot('<messages/>', name: 'home.xml', root: 'page');
     }
 
+    public function testReportsAnErrorOfItsOwnXmlOnly(): void
+    {
+        $previous = libxml_use_internal_errors(true);
+        try {
+            // An error the service's own code left in libxml's buffer, at line 3
+            simplexml_load_string("<a>\n\n<b></a>");
+
+            $this->expectException(XmlException::class);
+            $this->expectExceptionMessageMatches('/^home\.xml line 1: /');
+
+            XmlDocument::load('<page>', name: 'home.xml');
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($previous);
+        }
+    }
+
+    public function testLeavesNoErrorInLibxmlBuffer(): void
+    {
+        $previous = libxml_use_internal_errors(true);
+        try {
+            $thrown = false;
+            try {
+                XmlDocument::load('<page>', name: 'home.xml');
+            } catch (XmlException) {
+                $thrown = true;
+            }
+
+            self::assertTrue($thrown);
+            self::assertTrue(libxml_use_internal_errors());
+            self::assertSame([], libxml_get_errors());
+        } finally {
+            libxml_use_internal_errors($previous);
+        }
+    }
+
     public function testLeavesLibxmlAsItWas(): void
     {
         $previous = libxml_use_internal_errors(false);
