@@ -32,7 +32,7 @@ interfaces → `Html\` and `MiniPavi\`, which don't use each other).
 | `Page\` | static and template pages, their display elements, and the page XML parser; inside it, layered too: `Display\` (what is drawn) → `Building\` (what building one needs: the `ElementBuilder` of a display element, the `AttributeValues` it reads, the `Placement` it is told, the `PageXmlException` it throws) → `Template\` (a template's nodes) → `Parser\` (reading the XML files into them) |
 | `Message\` | the messages shown on screen: `Message`, `FrameworkMessage`, `Messages` and their XML parser |
 | `Xml\` | reading an XML file, its errors with their file and line: `XmlDocument` and its `XmlException` (see [XML files of a service](#xml-files-of-a-service)) |
-| `Minitel\` | the user's terminal: `Terminal`, the `Key` a request comes with (its `FunctionKey`s, or a `ConnectionCode`) and the `KeyHandler` it tells what happened, its settings (`Keyboard`, `LocalEcho`, `Scroll`), its `ScreenSize` and `Color`s, the `InputField` and the `InputForm` (of `FormField`s) where the user types, and the `InputValues` typed or prefilled |
+| `Minitel\` | the user's terminal: `Terminal`, the `Key` a request comes with (its `FunctionKey`s, or a `ConnectionCode`) and the `KeyHandler` it tells what happened, its settings (`Keyboard`, `LocalEcho`, `Scroll`), its `ScreenSize` and `Color`s, the `InputField` and the `InputForm` (of `FormField`s) where the user types (a field masked by a `Mask`), and the `InputValues` typed or prefilled |
 | `Vdt\` | Videotex: the content and its codes (`Vdt`, `Videotex`, `G2`), its clear screens (`ClearScreens`), and moving it (`Offset`); in `Playing\`, playing it on a simulated screen (`Parser` and its `Token`s in `Playing\Token\`, `Player`, `Pen`, `ScreenListener`); in `Writing\`, writing it again (`Writer`, `OffsetWriter`); in `Screen\`, the Minitel screen it draws (`Screen`, `Cell`) |
 | `Gateway\` | the requests and responses the service handles (`GatewayRequest`, `GatewayResponse`), and, in `Command\`, the commands a response sends (`Command`: the `WaitForKeyCommand` waiting for a key, the `ReadingCommand`s reading what the user types, `InputCommand` for a field and `FormCommand` for a form, the `ServiceCallCommand` calling a service, with its `CallMode`) and the `CommandSender` a client sends them with |
 | `Client\` | the clients, translating between HTTP and the service's values (`Client`, `ClientExchange`): in `MiniPavi\`, `MiniPaviClient` for the MiniPavi gateway (through `MiniPaviCliGateway`); in `Html\`, `HtmlClient` for a browser (`?web=true`, with its page, `HtmlForm`, and the screen drawn in HTML, `HtmlRenderer`) |
@@ -212,7 +212,8 @@ KernelBuilder::for($router, $messages)
     - the response's **input** over the screen (an `HtmlInput`, which `HtmlCommandRenderer`
       makes of its command): the `InputField` of an `InputCommand` (a text field, or a
       message of several lines), one input per line, or the fields of a `FormCommand`'s
-      form, one input per field in their order, each at its position and size;
+      form, one input per field in their order, each at its position and size, a masked one
+      as a password input;
     - the 8 **function keys** under the screen, in the Minitel's 2 × 4 layout, those the
       input doesn't accept (`validwith`, and Sommaire for a form) disabled; Enter in a field
       presses Envoi;
@@ -413,7 +414,8 @@ KernelBuilder::for($router, $messages)
   a name the form doesn't have); for an `<input>`, its lines (`texts()`, as for every
   input). The same values prefill the input: `$page->inputCommand($prefill)`, with
   `InputValues::fields(['name' => 'Rémi'])` for a form (a field left out is empty; a name
-  the form doesn't have, or values by line, throw an `InvalidValueException`),
+  the form doesn't have, values by line, or a text for a masked field throw an
+  `InvalidValueException`),
   `InputValues::lines('…')` for a field, or the values read, to show a form again with what
   was typed:
 
@@ -799,8 +801,8 @@ elements are drawn in order:
 | `<line row col length char color/>` | horizontal line; `char`: top (`_`, a line across the bottom of each cell), middle (`` ` ``, across the middle of each cell), bottom (`~`, across the top of each cell: the Minitel draws these three as lines) or any character |
 | `<key row col color bg>Envoi</key>` | function key badge, in reverse video (`bg`: around it): a space at `col`, the label in reverse video with a space on each side, and a space ending it, so the label's length + 4 cells (`col="32"` for `Envoi` to end the row). What would go past the last column, the space after the label or the one ending the badge, is left out rather than written on the next row |
 | `<endkey row color/>` | "Connexion/fin" hint, centered, with "[Maj] +" for ESP32/Minimit adapters (messages `endkey`, `endkey.shift`) |
-| `<input row col length lines validwith/>` | input field read by `Page::inputCommand()` (default: row 13, 2 lines, to the end of the row) |
-| `<form validwith>` with `<input name row col length/>` in it | form read by `Page::inputCommand()`, instead of an `<input>`: a one-line field per `<input>` (default: row 1, column 1, to the end of the row), read by its `name` (`Page::inputValues()`); see below |
+| `<input row col length lines validwith mask/>` | input field read by `Page::inputCommand()` (default: row 13, 2 lines, to the end of the row) |
+| `<form validwith>` with `<input name row col length mask/>` in it | form read by `Page::inputCommand()`, instead of an `<input>`: a one-line field per `<input>` (default: row 1, column 1, to the end of the row), read by its `name` (`Page::inputValues()`); see below |
 
 - `validwith`: keys validating the input, separated by spaces (default `envoi`): envoi, sommaire,
   annulation, retour, repetition, guide, correction, suite (`FunctionKey::xmlName()`). A one-line field is a text input
@@ -814,6 +816,17 @@ elements are drawn in order:
   only be envoi (the default), repetition, guide and sommaire. Sommaire always validates a
   form, as the gateway doesn't let it be turned off (`InputForm` adds it). What is typed comes
   back one text per field, in their order.
+- `mask`: a password's field, masked: the Minitel shows that character for each one typed
+  (`mask="*"`), and the gateway sends back what was typed. It is one character from space to
+  `~` (printable ASCII: the gateway writes it to the Minitel as it is), on an `<input
+  lines="1">` (an `<input>` has 2 lines by default, and the gateway shows what is typed in a
+  message as it is, so a masked `<input>` of several lines is refused) or on any field of a
+  `<form>` (`Minitel\Mask`, on `InputField` and `FormField`). A masked field isn't
+  prefilled: the gateway would show its prefill as it is (for good in an `<input>`, until the
+  cursor reaches it in a `<form>`), so `Page::inputCommand()` throws an
+  `InvalidValueException` for a text to prefill it with (an empty one is fine). On a page
+  with `echo="on"`, the Minitel itself shows what is typed, in clear. `HtmlClient` shows a
+  masked field as a password input (`type="password"`), with the browser's own dots.
 - Colors: black, red, green, yellow, blue, magenta, cyan, white.
 - Without them, `row` and `col` are 1 (`row` is 0 in a `<foreach>`: the item's first row);
   `color` is white for `<text>` and `<line>`, green for `<key>` and `<endkey>`; a `<text>` is
