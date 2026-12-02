@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Gateway\Command;
 
+use MiniPaviService\InvalidValueException;
 use MiniPaviService\Minitel\InputValues;
 
 /**
@@ -15,6 +16,9 @@ interface ReadingCommand extends Command
 {
     /**
      * This command, its fields prefilled with prefill (what isn't given is empty)
+     *
+     * @throws InvalidValueException for a prefill the input can't take, e.g. a text for a
+     *                               masked field
      */
     public function prefilledWith(InputValues $prefill): static;
 

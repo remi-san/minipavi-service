@@ -35,7 +35,7 @@ interface Page
      *                              none
      *
      * @throws InvalidValueException for a form's prefill by line, or naming a field it doesn't
-     *                               have
+     *                               have, or a text for a masked field
      */
     public function inputCommand(?InputValues $prefill = null): ?ReadingCommand;
 
