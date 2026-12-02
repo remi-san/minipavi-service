@@ -21,6 +21,7 @@ final class HtmlInputJsonTest extends TestCase
         $input = new HtmlInput([
             new HtmlField(new Span(new Position(20, col: 5), length: 10), 'first'),
             new HtmlField(new Span(new Position(22, col: 1), length: 3)),
+            new HtmlField(new Span(new Position(23, col: 1), length: 3), masked: true),
         ], [FunctionKey::Send, FunctionKey::Next]);
 
         self::assertEquals($input, $json->decode($json->encode($input)));
@@ -87,5 +88,19 @@ final class HtmlInputJsonTest extends TestCase
         self::assertNotNull($input);
         self::assertSame([FunctionKey::Send, FunctionKey::Next], $input->validWith);
         self::assertSame('', $input->fields[0]->text);
+    }
+
+    public function testAFieldIsMaskedOnlyIfItSaysTrue(): void
+    {
+        $input = (new HtmlInputJson())->decode(
+            '{"fields": [{"row": 2, "col": 1, "length": 4, "masked": true}, {"row": 3, "col": 1, "length": 4}, '
+            . '{"row": 4, "col": 1, "length": 4, "masked": "yes"}, {"row": 5, "col": 1, "length": 4, "masked": false}]}',
+        );
+
+        self::assertNotNull($input);
+        self::assertSame(
+            [true, false, false, false],
+            array_map(static fn(HtmlField $field) => $field->masked, $input->fields),
+        );
     }
 }

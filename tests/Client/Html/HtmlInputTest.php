@@ -13,6 +13,7 @@ use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\InputField;
 use MiniPaviService\Minitel\InputForm;
 use MiniPaviService\Minitel\InputValues;
+use MiniPaviService\Minitel\Mask;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Span;
 use PHPUnit\Framework\TestCase;
@@ -60,6 +61,26 @@ final class HtmlInputTest extends TestCase
                 new HtmlField(new Span(new Position(8, 8), 20), 'Paris'),
             ], [FunctionKey::Send, FunctionKey::Summary]),
             $input,
+        );
+    }
+
+    public function testAMaskedFieldIsMasked(): void
+    {
+        $field = HtmlInput::ofField(new InputCommand(
+            new InputField(new Span(new Position(20, 5), 10), mask: new Mask('*')),
+        ));
+        $form = HtmlInput::ofForm(new FormCommand(new InputForm([
+            new FormField('login', new Span(new Position(6, 8), 15)),
+            new FormField('password', new Span(new Position(8, 8), 15), new Mask('*')),
+        ])));
+
+        self::assertEquals([new HtmlField(new Span(new Position(20, 5), 10), masked: true)], $field->fields);
+        self::assertEquals(
+            [
+                new HtmlField(new Span(new Position(6, 8), 15)),
+                new HtmlField(new Span(new Position(8, 8), 15), masked: true),
+            ],
+            $form->fields,
         );
     }
 }

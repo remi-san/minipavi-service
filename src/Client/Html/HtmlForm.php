@@ -114,14 +114,17 @@ final readonly class HtmlForm
     }
 
     /**
-     * The fields of the input, over the screen, prefilled; the first has the focus
+     * The fields of the input, over the screen, prefilled; the first has the focus. A masked
+     * field is a password input: the browser shows its own dots for what is typed
      */
     private function fields(?HtmlInput $input): string
     {
         $fields = '';
         foreach ($input->fields ?? [] as $index => $field) {
             $fields .=
-                '<input class="field" name="'
+                '<input class="field"'
+                . ($field->masked ? ' type="password"' : '')
+                . ' name="'
                 . self::CONTENT
                 . '[]" maxlength="'
                 . $field->span->length

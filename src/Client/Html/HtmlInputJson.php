@@ -62,6 +62,7 @@ final readonly class HtmlInputJson
                 'col' => $field->span->start->col,
                 'length' => $field->span->length,
                 'text' => $field->text,
+                'masked' => $field->masked,
             ];
         }
 
@@ -90,7 +91,12 @@ final readonly class HtmlInputJson
         }
         $text = $field['text'] ?? '';
         try {
-            return new HtmlField(new Span(new Position($row, $col), $length), \is_string($text) ? $text : '');
+            return new HtmlField(
+                new Span(new Position($row, $col), $length),
+                \is_string($text) ? $text : '',
+                // Masked only if it says so: anything else isn't
+                ($field['masked'] ?? false) === true,
+            );
         } catch (InvalidValueException) {
             return null;
         }

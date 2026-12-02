@@ -12,6 +12,7 @@ use MiniPaviService\Message\MessagesXmlParser;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\InputField;
 use MiniPaviService\Minitel\InputValues;
+use MiniPaviService\Minitel\Mask;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Span;
 use MiniPaviService\Tests\Support\HttpRequests;
@@ -83,8 +84,8 @@ final class HtmlFormTest extends TestCase
             // Posted back as they are
             . '<input type="hidden" name="context" value="{&quot;route&quot;:&quot;home&quot;}">'
             . '<input type="hidden" name="input" value="{&quot;fields&quot;:['
-            . '{&quot;row&quot;:2,&quot;col&quot;:3,&quot;length&quot;:4,&quot;text&quot;:&quot;a\&quot;b&quot;},'
-            . '{&quot;row&quot;:3,&quot;col&quot;:3,&quot;length&quot;:4,&quot;text&quot;:&quot;&quot;}],'
+            . '{&quot;row&quot;:2,&quot;col&quot;:3,&quot;length&quot;:4,&quot;text&quot;:&quot;a\&quot;b&quot;,&quot;masked&quot;:false},'
+            . '{&quot;row&quot;:3,&quot;col&quot;:3,&quot;length&quot;:4,&quot;text&quot;:&quot;&quot;,&quot;masked&quot;:false}],'
             . '&quot;validWith&quot;:[&quot;ENVOI&quot;,&quot;SUITE&quot;]}">'
             . '<input type="hidden" name="screen" value="'
             . base64_encode("\x0CY")
@@ -101,6 +102,22 @@ final class HtmlFormTest extends TestCase
             . '<button type="submit" name="key" value="SUITE" style="order: 6">Suite</button>'
             . '</div>'
             . '</form></body></html>',
+            $html,
+        );
+    }
+
+    public function testAMaskedFieldIsAPasswordInput(): void
+    {
+        $renderer = self::renderer();
+        $command = new InputCommand(new InputField(new Span(new Position(2, 3), 4), mask: new Mask('*')));
+
+        $html = self::form()->render(new Vdt(''), context: '{}', input: HtmlInput::ofField($command), title: 'Svc');
+
+        // The browser shows its own dots for what is typed
+        self::assertStringContainsString(
+            '<input class="field" type="password" name="content[]" maxlength="4" value="" style="'
+            . $renderer->place(new Position(row: 2, col: 3), length: 4)
+            . '" autofocus autocomplete="off">',
             $html,
         );
     }
