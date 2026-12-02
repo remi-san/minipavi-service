@@ -5,6 +5,7 @@
          colors="true"
          cacheDirectory=".phpunit.cache"
          failOnRisky="true"
+         requireCoverageMetadata="true"
          failOnWarning="true"
          failOnDeprecation="true"
          failOnNotice="true"
@@ -16,6 +17,10 @@
             <directory>tests</directory>
         </testsuite>
     </testsuites>
+    <!-- requireCoverageMetadata: each test class names the classes it tests (#[CoversClass]), so
+         that the coverage counts only what a class's own tests run. Not
+         beStrictAboutCoverageMetadata, which would also list (#[UsesClass]) every value object a
+         test only uses -->
     <source>
         <include>
             <directory>src</directory>
