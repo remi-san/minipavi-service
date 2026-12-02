@@ -11,11 +11,19 @@ final readonly class PhpHeaderSender implements HeaderSender
 {
     public function replace(string $name, string $value): void
     {
-        header("{$name}: {$value}", replace: true);
+        header(self::line($name, $value), replace: true);
     }
 
     public function add(string $name, string $value): void
     {
-        header("{$name}: {$value}", replace: false);
+        header(self::line($name, $value), replace: false);
+    }
+
+    /**
+     * The header line PHP's header() takes, name: value
+     */
+    private static function line(string $name, string $value): string
+    {
+        return "{$name}: {$value}";
     }
 }
