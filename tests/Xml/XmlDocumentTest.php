@@ -38,12 +38,13 @@ final class XmlDocumentTest extends TestCase
 
     public function testEmptyContentIsAnError(): void
     {
-        $this->expectException(XmlException::class);
-        // libxml 2.9.13 gives no error for it ("home.xml: invalid XML"), later versions one
-        // at line 1 ("home.xml line 1: Document is empty")
-        $this->expectExceptionMessageMatches('/^home\.xml( line 1)?: /');
-
-        XmlDocument::load('', name: 'home.xml');
+        try {
+            XmlDocument::load('', name: 'home.xml');
+            self::fail('No XmlException');
+        } catch (XmlException $e) {
+            // Depending on its version, libxml gives no error for it (2.9.13), or one at line 1
+            self::assertContains($e->getMessage(), ['home.xml: invalid XML', 'home.xml line 1: Document is empty']);
+        }
     }
 
     public function testAnotherRootIsAnError(): void
