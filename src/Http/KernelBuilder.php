@@ -253,19 +253,13 @@ final readonly class KernelBuilder
     private function handler(): RequestHandlerInterface
     {
         $service = $this->wire($this->signer())->service;
+        $handlers = $this->handlers;
+        foreach ($this->clients as $client) {
+            $handlers[] = $client->handlerFor($service, $this->logger);
+        }
 
         return new WithUrls(
-            new Dispatcher(
-                [
-                    ...$this->handlers,
-                    ...array_map(fn(ServiceClient $client) => $client->handlerFor(
-                        $service,
-                        $this->logger,
-                    ), array_values($this->clients)),
-                ],
-                new EmulatorRedirect($this->emulator, $this->logger),
-                $this->logger,
-            ),
+            new Dispatcher($handlers, new EmulatorRedirect($this->emulator, $this->logger), $this->logger),
             $this->requestUrl,
         );
     }
