@@ -20,12 +20,30 @@ final class XmlDocumentTest extends TestCase
         self::assertSame(XML_TEXT_NODE, dom_import_simplexml($text)->firstChild?->nodeType);
     }
 
+    public function testLoadReadsAnyRoot(): void
+    {
+        $root = XmlDocument::load('<services><service code="A"/></services>', name: 'services.xml');
+
+        self::assertSame('services', $root->getName());
+        self::assertSame('A', (string) $root->service['code']);
+    }
+
     public function testMalformedXmlGivesTheFileAndLine(): void
     {
         $this->expectException(XmlException::class);
         $this->expectExceptionMessageMatches('/^home\.xml line 2: /');
 
         XmlDocument::load("<page>\n<text></page>", name: 'home.xml');
+    }
+
+    public function testEmptyContentIsAnError(): void
+    {
+        $this->expectException(XmlException::class);
+        // libxml 2.9.13 gives no error for it ("home.xml: invalid XML"), later versions one
+        // at line 1 ("home.xml line 1: Document is empty")
+        $this->expectExceptionMessageMatches('/^home\.xml( line 1)?: /');
+
+        XmlDocument::load('', name: 'home.xml');
     }
 
     public function testAnotherRootIsAnError(): void
