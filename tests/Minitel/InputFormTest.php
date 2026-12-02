@@ -22,9 +22,6 @@ final class InputFormTest extends TestCase
 
         // As the gateway does, whatever the form's keys
         self::assertSame([FunctionKey::Send, FunctionKey::Summary], $form->validWith);
-        self::assertTrue($form->isValidatedWith(FunctionKey::Summary));
-        self::assertTrue($form->isValidatedWith(FunctionKey::Send));
-        self::assertFalse($form->isValidatedWith(FunctionKey::Guide));
     }
 
     public function testSommaireGivenIsntAddedAgain(): void
@@ -32,7 +29,6 @@ final class InputFormTest extends TestCase
         $form = self::form(['name'], [FunctionKey::Summary, FunctionKey::Guide]);
 
         self::assertSame([FunctionKey::Summary, FunctionKey::Guide], $form->validWith);
-        self::assertFalse($form->isValidatedWith(FunctionKey::Send));
     }
 
     public function testRepetitionAndGuideCanValidateAForm(): void

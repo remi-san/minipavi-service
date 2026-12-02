@@ -68,14 +68,6 @@ final readonly class InputForm
     }
 
     /**
-     * Whether the key validates the form
-     */
-    public function isValidatedWith(FunctionKey $key): bool
-    {
-        return \in_array($key, $this->validWith, strict: true);
-    }
-
-    /**
      * What the gateway sent back (one text per field, in order), by the name of each field; a
      * field without text is empty
      *
