@@ -60,12 +60,14 @@ final class ShownScreen
      * Where the zone the columns before first leave starts again on row, once moved left so
      * that first is its column 1, and that zone: at its first text space (that isn't a
      * delimiter), the right half in first of a double-width text character, which is
-     * written as a space there (#170), or the top half of a tall text character drawn from
+     * written as a space there (#170), the top half of a tall text character drawn from
      * below last, the last row on the screen once moved, which is written as a space too
-     * (#173), whose zone isn't the one the columns from first leave alone, drawn on row, or on
+     * (#173), or the text character in first, which gives its place up to the delimiter
+     * when that zone shows another background or masking there than it would alone (#198),
+     * whose zone isn't the one the columns from first leave alone, drawn on row, or on
      * the row below when it is the top half of a tall one; the row and column it is drawn at
-     * (the column before first for a double-width one whose right half only is from first).
-     * Null if none is, nor is any needed
+     * (the column before first for a double-width one whose right half only is from first),
+     * whether it is a space, and its size. Null if none is, nor is any needed
      */
     public function restart(int $row, int $first, int $last): ?ZoneRestart
     {
@@ -77,10 +79,16 @@ final class ShownScreen
             $text = $this->text[$row][$col] ?? null;
             if (
                 $text !== null
-                && ($text->isSpace() || $text->position->col < $first || $text->position->row > $last)
                 && !$zone->showsAs($alone)
+                && (
+                    $text->isSpace()
+                    || $text->position->col < $first
+                    || $text->position->row > $last
+                    || $col === $first
+                    && !$zone->showsBackgroundAndMaskAs($alone)
+                )
             ) {
-                return new ZoneRestart($text->position, $zone);
+                return new ZoneRestart($text, $zone);
             }
         }
 
@@ -124,7 +132,9 @@ final class ShownScreen
      */
     private function cover(Position $position, string $bytes, Attributes $attributes): void
     {
-        $text = $attributes->isMosaic() ? null : new ShownText($position, space: $bytes === ' ');
+        $text = $attributes->isMosaic()
+            ? null
+            : new ShownText($position, $bytes === ' ', $attributes->width(), $attributes->height());
         $cells = Zones::cells($position->row, $position->col, $attributes->width(), $attributes->height());
         foreach ($cells as [$cellRow, $cellCol]) {
             $this->text[$cellRow][$cellCol] = $text;

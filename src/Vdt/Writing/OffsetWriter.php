@@ -28,8 +28,11 @@ use MiniPaviService\Vdt\Vdt;
  * delimiter written in the first text space it shows in, in the right half of a
  * double-width character left in column 1, or in the top half of a tall one left alone on
  * the last row, each written as a space (moved(), ShownScreen::restart(), #170, #173), as
- * what is drawn there isn't written: what is before that
- * space has no column left for one, and loses it. That space may be the top half of a tall
+ * what is drawn there isn't written. Where that zone shows a background or masking in the
+ * text character moved to column 1, which has no column left before it for a delimiter,
+ * that character gives its place up: it is written as a space, a delimiter of that zone
+ * (glyph(), #198). Text moved to column 1 in a zone that is only underlined keeps its
+ * glyph, and loses the zone up to that space. That space may be the top half of a tall
  * space drawn from the row below: the delimiter is written at normal height over it, once
  * that space is written. A delimiter something is drawn over later is written as a space, as
  * its zone doesn't last. Each text cell is written with the zone the cells written before it
@@ -76,10 +79,24 @@ final class OffsetWriter implements ScreenListener
         return new Vdt($writer->out->vdt());
     }
 
+    /**
+     * Writes a character drawn at position, moved. Where the zone of the columns going off
+     * the screen starts again in it (restartAt()), on its row or, for a tall one, on the row
+     * above, it is written as a space (#198): a delimiter of that zone, as high as it is
+     * where its top half shows that zone too (ShownScreen::showsOnTop()), otherwise a tall
+     * space with a delimiter at normal height over each half whose row starts a zone again
+     * there
+     */
     public function glyph(Position $position, string $bytes, Attributes $attributes): void
     {
         $restart = $this->restartAt($position->row, $position, $bytes, $attributes);
         $tall = $attributes->height() > 1;
+        $above = $tall ? $this->restartAt($position->row - 1, $position, $bytes, $attributes) : null;
+        if ($restart !== null || $above !== null) {
+            // A character moved to column 1 a zone starts again in is lost: written as a
+            // space, each of its halves the zone of its row (#198)
+            $bytes = ' ';
+        }
         if ($restart !== null && (!$tall || $this->shown->showsOnTop($position, $restart))) {
             // A tall one starts the zone again on the row above too, where it shows the same
             $this->writeDelimiter($position, $attributes, $restart);
@@ -91,7 +108,6 @@ final class OffsetWriter implements ScreenListener
             // change: a delimiter at normal height over its bottom half
             $this->writeDelimiter($position, $attributes->flattened(), $restart);
         }
-        $above = $tall ? $this->restartAt($position->row - 1, $position, $bytes, $attributes) : null;
         if ($above !== null) {
             // The zone of the row above starts again in its top half: a delimiter at normal
             // height over it
@@ -283,21 +299,23 @@ final class OffsetWriter implements ScreenListener
     /**
      * The zone of row restarted (not moved) a delimiter written for bytes drawn at position
      * (not moved) starts again, if the zone the columns going off the screen leave starts
-     * again there (ShownScreen::restart()): a text cell written as a space (moved() of the
-     * character drawn at position: a space, a character whose right half only stays in
-     * column 1, #170, or the top half of a tall one alone on the last row, #173), on a moved
-     * row (restarted is its row, or the row above for the top half of a tall one)
+     * again there (ShownScreen::restart(), ZoneRestart::isAt()): a text cell written as a
+     * space (moved() of the character drawn at position: a space, a character whose right
+     * half only stays in column 1, #170, or the top half of a tall one alone on the last
+     * row, #173), or the text character moved to column 1, which gives its place up (#198),
+     * on a moved row (restarted is its row, or the row above for the top half of a tall one)
      */
     private function restartAt(int $restarted, Position $position, string $bytes, Attributes $attributes): ?Zone
     {
         if ($restarted === 0 || $attributes->isMosaic()) {
             return null;
         }
-        if ($this->moved($position, $bytes, $attributes)?->bytes !== ' ') {
+        $moved = $this->moved($position, $bytes, $attributes);
+        if ($moved === null) {
             return null;
         }
         $restart = $this->shown->restart($restarted, 1 - $this->x, ScreenSize::ROWS - $this->y);
-        if ($restart === null || !$restart->isAt($position)) {
+        if ($restart === null || !$restart->isAt($position, $moved->bytes, $attributes)) {
             return null;
         }
 

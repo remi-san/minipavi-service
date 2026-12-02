@@ -8,23 +8,25 @@ use MiniPaviService\Minitel\Position;
 
 /**
  * Where the zone the columns going off the screen leave starts again on a row moved left
- * (ShownScreen::restart()): the position (not moved) of the text character a delimiter is
- * written in, and the zone it starts. Immutable.
+ * (ShownScreen::restart()): the text character a delimiter is written in, as the cell shows
+ * it once drawn, and the zone it starts. A character other than a space gives its place up
+ * to the delimiter (#170, #173, #198). Immutable.
  *
  * @internal
  */
 final readonly class ZoneRestart
 {
     public function __construct(
-        public Position $position,
+        private ShownText $text,
         public Zone $zone,
     ) {}
 
     /**
-     * Whether it is in the character drawn at position
+     * Whether it is in the character drawn at position with these attributes, written with
+     * bytes (ShownText::isDrawnAs())
      */
-    public function isAt(Position $position): bool
+    public function isAt(Position $position, string $bytes, Attributes $attributes): bool
     {
-        return $this->position->row === $position->row && $this->position->col === $position->col;
+        return $this->text->isDrawnAs($position, $bytes, $attributes);
     }
 }

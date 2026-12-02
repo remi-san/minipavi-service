@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Tests\Support;
 
+use MiniPaviService\Minitel\Color;
 use MiniPaviService\Minitel\ScreenSize;
 use MiniPaviService\Vdt\Offset;
 use MiniPaviService\Vdt\Screen\Attribute\Masking;
@@ -53,6 +54,10 @@ final class MovedScreens
     public static function assertShowsMoved(Screen $before, Screen $after, int $x, int $y): void
     {
         $before = self::withTopHalvesAsSpaces($before, ScreenSize::ROWS - $y);
+        $kept = [];
+        if ($x < 0) {
+            [$before, $kept] = self::withGlyphsGivingTheirPlaceUp($before, firstCol: 1 - $x);
+        }
         $glyphs = self::glyphColumns($before);
 
         for ($row = 0; $row <= ScreenSize::ROWS; $row++) {
@@ -95,9 +100,9 @@ final class MovedScreens
                 if (
                     $x < 0
                     && self::losesADelimiterOffTheScreen($before, $fromRow, firstCol: 1 - $x)
-                    && self::isUpToTheRestart($before, $fromRow, $start, firstCol: 1 - $x)
+                    && self::isUpToTheRestart($before, $kept, $fromRow, $start, firstCol: 1 - $x)
                 ) {
-                    $shown = self::isTheRestart($before, $fromRow, $fromCol, firstCol: 1 - $x)
+                    $shown = self::isTheRestart($before, $kept, $fromRow, $fromCol, firstCol: 1 - $x)
                         ? self::asADelimiter(...)
                         : self::withoutZoneFromOffTheScreen(...);
                     [$expected, $actual] = [$shown($expected), $shown($actual)];
@@ -126,6 +131,51 @@ final class MovedScreens
         }
 
         return new Screen($cells);
+    }
+
+    /**
+     * The screen, the text characters other than a space drawn from firstCol, which a row
+     * moved left so that firstCol is its column 1 shows on a background or masked, each as a
+     * space with its attributes, in each of its cells: there, Offset writes a delimiter of
+     * that zone in their place, as wide and as high as the character, or on a tall one's
+     * rows in different zones, a space with a delimiter at normal height over each half
+     * shown on a background or masked (#198). A character shown only underlined is kept.
+     * Each cell of a half shown neither on a background nor masked, on a row whose zone
+     * doesn't start again there, is in the second list, by row and column
+     *
+     * @return array{Screen, array<int, array<int, true>>}
+     */
+    private static function withGlyphsGivingTheirPlaceUp(Screen $screen, int $firstCol): array
+    {
+        $cells = $screen->cells;
+        $kept = [];
+        for ($row = 1; $row <= ScreenSize::ROWS; $row++) {
+            $cell = $screen->cell($row, $firstCol);
+            if (
+                $cell === null
+                || $cell->attributes->isMosaic()
+                || $cell->bytes === ' '
+                || $cell->part->isRight()
+                || $cell->attributes->background() === Color::Black && !$cell->attributes->isMasked()
+            ) {
+                continue;
+            }
+            $bottom = $cell->attributes->height() === 1 || $cell->part->isBottom() ? $row : $row + 1;
+            for ($glyphRow = $bottom - $cell->attributes->height() + 1; $glyphRow <= $bottom; $glyphRow++) {
+                for ($col = $firstCol; $col < ($firstCol + $cell->attributes->width()); $col++) {
+                    $glyph = $screen->cell($glyphRow, $col);
+                    if ($glyph === null) {
+                        continue;
+                    }
+                    $cells[$glyphRow][$col] = new Cell(' ', $glyph->attributes, $glyph->part);
+                    if ($glyph->attributes->background() === Color::Black && !$glyph->attributes->isMasked()) {
+                        $kept[$glyphRow][$col] = true;
+                    }
+                }
+            }
+        }
+
+        return [new Screen($cells), $kept];
     }
 
     /**
@@ -191,11 +241,14 @@ final class MovedScreens
      * Whether the cell at row, col comes before the first cell of its row a zone can start
      * again in, once moved left so that firstCol is its column 1, or is that cell
      * (isTheRestart())
+     *
+     * @param array<int, array<int, true>> $kept the cells written as a space no zone starts
+     *                                           again in (withGlyphsGivingTheirPlaceUp())
      */
-    private static function isUpToTheRestart(Screen $screen, int $row, int $col, int $firstCol): bool
+    private static function isUpToTheRestart(Screen $screen, array $kept, int $row, int $col, int $firstCol): bool
     {
         for ($before = $firstCol; $before < $col; $before++) {
-            if (self::isTheRestart($screen, $row, $before, $firstCol)) {
+            if (self::isTheRestart($screen, $kept, $row, $before, $firstCol)) {
                 return false;
             }
         }
@@ -206,10 +259,16 @@ final class MovedScreens
     /**
      * Whether a zone can start again in the cell at row, col, once moved left so that
      * firstCol is its column 1: a text space, or the right half of a double-width character
-     * in firstCol, which Offset writes as a space (#170)
+     * in firstCol, which Offset writes as a space (#170), but for a cell in kept
+     *
+     * @param array<int, array<int, true>> $kept the cells written as a space no zone starts
+     *                                           again in (withGlyphsGivingTheirPlaceUp())
      */
-    private static function isTheRestart(Screen $screen, int $row, int $col, int $firstCol): bool
+    private static function isTheRestart(Screen $screen, array $kept, int $row, int $col, int $firstCol): bool
     {
+        if (($kept[$row][$col] ?? false) === true) {
+            return false;
+        }
         $cell = $screen->cell($row, $col);
 
         return self::isTextSpace($cell) || $col === $firstCol && $cell?->part->isRight() === true;

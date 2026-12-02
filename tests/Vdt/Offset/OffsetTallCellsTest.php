@@ -35,7 +35,9 @@ final class OffsetTallCellsTest extends TestCase
 
     /**
      * Rows 10 with tall cells, moved left or kept in place: the row above, 9, shows what their
-     * top halves show, as in MiniPavi's emulator (#126, #151)
+     * top halves show, as in MiniPavi's emulator (#126, #151). Those whose zone starts again
+     * in a tall space after a text character are moved so that it goes off the screen, as one
+     * moved to column 1 gives its place up to the delimiter (#198)
      *
      * @return iterable<string, array{string, int}> what is drawn, and x
      */
@@ -47,7 +49,8 @@ final class OffsetTallCellsTest extends TestCase
             "\x1F\x4A\x42\x1B\x4D\x1B\x54 \x1B\x4C   \x1F\x4B\x42\x1B\x4DX",
             0,
         ];
-        // The same with ESC R before it: the green zone starts again in column 3
+        // The same with ESC R before it, moved to column 1: on row 10, the green zone starts
+        // again in column 2, where the top half of X gives its place up (#198)
         yield 'after a tall delimiter drawn over on its row only' => [
             "\x1F\x4A\x41\x1B\x52 \x1B\x4D\x1B\x54 \x1B\x4C   \x1F\x4B\x42\x1B\x4DX",
             -1,
@@ -61,43 +64,43 @@ final class OffsetTallCellsTest extends TestCase
         // half of a tall space, leaving its blue top half on row 9)
         yield 'over the bottom half of a tall cell whose top half shows another zone' => [
             "\x1F\x4A\x41\x1B\x52 \x1B\x4D\x1B\x54    \x1F\x4B\x42\x1B\x4DX",
-            -1,
+            -2,
         ];
         // ESC Q, a red delimiter, then a tall B and a tall space, whose top halves, on row 9,
         // are in no zone
         yield 'over the bottom half of a tall cell whose top half shows no zone' => [
             "\x1F\x4A\x41\x1B\x51 \x1B\x4DB \x1B\x52AA",
-            -1,
+            -2,
         ];
         // The same in double size
-        yield 'over the bottom half of a double-size cell' => ["\x1F\x4A\x41\x1B\x51 \x1B\x4FB \x1B\x52AA", -1];
+        yield 'over the bottom half of a double-size cell' => ["\x1F\x4A\x41\x1B\x51 \x1B\x4FB \x1B\x52AA", -3];
         // Row 9 green (ESC R, CAN), then row 10 as above: row 9's zone goes off the screen, and
         // starts again in the top half of the tall space from row 10 (#153)
         yield 'in the top half of a tall space from the row below' => [
             "\x1F\x49\x41\x1B\x52\x18\x1F\x4A\x41\x1B\x51 \x1B\x4DB \x1B\x52AA",
-            -1,
+            -2,
         ];
         // The same, row 9 underlined (ESC Z): the top half shows no underline, nor does the
         // delimiter written over it, as the zone before it isn't underlined
         yield 'in the top half of a tall space from the row below, underlined' => [
             "\x1F\x49\x41\x1B\x5A\x1B\x52\x18\x1F\x4A\x41\x1B\x51 \x1B\x4DB \x1B\x52AA",
-            -1,
+            -2,
         ];
         // Row 10 losing no zone: only row 9's starts again
         yield 'in the top half of a tall space, its own row keeping its zone' => [
             "\x1F\x49\x41\x1B\x52\x18\x1F\x4A\x42\x1B\x4DB AA",
-            -1,
+            -2,
         ];
         // Then spaces drawn after it on row 9, and on row 8 next to the column above it: each
         // in the zone its row shows there
         yield 'in the top half of a tall space, spaces drawn after it' => [
             "\x1F\x49\x41\x1B\x52\x18\x1F\x4A\x41\x1B\x51 \x1B\x4DB \x1B\x52AA\x1F\x49\x48 \x1F\x48\x44 ",
-            -1,
+            -2,
         ];
         // In double size: a double-width delimiter over both columns of the top half
         yield 'in the top half of a double-size space from the row below' => [
             "\x1F\x49\x41\x1B\x52\x18\x1F\x4A\x41\x1B\x51 \x1B\x4FB \x1B\x52AA",
-            -1,
+            -3,
         ];
         // The same, moved so that only the right half of the space stays: a delimiter one
         // column wide in column 1
