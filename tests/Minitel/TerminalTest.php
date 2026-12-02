@@ -12,6 +12,19 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(Terminal::class)]
 final class TerminalTest extends TestCase
 {
+    public function testTellsWhereTheUserIs(): void
+    {
+        $terminal = new Terminal('192.0.2.1', 'websocket', 'Cv5');
+
+        self::assertSame('192.0.2.1', $terminal->remoteAddr);
+        // A websocket with a known Minitel: an ESP32 or Minimit adapter
+        self::assertTrue($terminal->isAdapter());
+        self::assertFalse($terminal->isTelnetOrPhone());
+        self::assertFalse((new Terminal())->isAdapter());
+        // The version kept: without it, not an adapter
+        self::assertFalse((new Terminal('192.0.2.1', 'websocket'))->isAdapter());
+    }
+
     /**
      * @return iterable<string, array{Terminal, bool, bool}>
      */

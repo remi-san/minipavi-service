@@ -9,6 +9,7 @@ use MiniPaviService\Vdt\Screen\Attribute\CharacterSize;
 use MiniPaviService\Vdt\Screen\Attribute\Charset;
 use MiniPaviService\Vdt\Screen\Attributes;
 use MiniPaviService\Vdt\Screen\ShownScreen;
+use MiniPaviService\Vdt\Screen\ShownText;
 use MiniPaviService\Vdt\Screen\Zone;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -19,6 +20,7 @@ use PHPUnit\Framework\TestCase;
  * not as it is (ShownScreen::showsOnTop())
  */
 #[CoversClass(ShownScreen::class)]
+#[CoversClass(ShownText::class)]
 final class ShownScreenTest extends TestCase
 {
     public function testTheTopHalfOfATallSpaceShows(): void

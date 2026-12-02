@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace MiniPaviService\Tests\Page\Parser;
 
 use MiniPaviService\Minitel\FormField;
-use MiniPaviService\Minitel\InputField;
 use MiniPaviService\Page\Building\AttributeValues;
 use MiniPaviService\Page\Display\Line;
 use MiniPaviService\Page\Parser\Element\BackgroundBuilder;
@@ -48,7 +47,6 @@ use PHPUnit\Framework\TestCase;
  * Invalid pages, refused with their location
  */
 #[CoversClass(FormField::class)]
-#[CoversClass(InputField::class)]
 #[CoversClass(AttributeValues::class)]
 #[CoversClass(Line::class)]
 #[CoversClass(ElementFactory::class)]

@@ -57,7 +57,6 @@ use PHPUnit\Framework\TestCase;
 /**
  * Where and how a page draws its elements: their position, colour, alignment, and the keys
  */
-#[CoversClass(InputField::class)]
 #[CoversClass(AttributeValues::class)]
 #[CoversClass(Display::class)]
 #[CoversClass(EndKey::class)]

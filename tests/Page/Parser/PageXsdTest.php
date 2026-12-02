@@ -8,7 +8,6 @@ use MiniPaviService\Message\MessagesXmlParser;
 use MiniPaviService\Minitel\Color;
 use MiniPaviService\Minitel\FormField;
 use MiniPaviService\Minitel\FunctionKey;
-use MiniPaviService\Minitel\InputField;
 use MiniPaviService\Minitel\Keyboard;
 use MiniPaviService\Minitel\LocalEcho;
 use MiniPaviService\Minitel\Scroll;
@@ -65,7 +64,6 @@ use PHPUnit\Framework\TestCase;
  * by the schema are those of the parser.
  */
 #[CoversClass(FormField::class)]
-#[CoversClass(InputField::class)]
 #[CoversClass(AttributeValues::class)]
 #[CoversClass(Background::class)]
 #[CoversClass(Display::class)]

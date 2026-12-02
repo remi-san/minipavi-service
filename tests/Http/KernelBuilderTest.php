@@ -18,7 +18,6 @@ use MiniPaviService\Http\Emulator\EmulatorConfig;
 use MiniPaviService\Http\KernelBuilder;
 use MiniPaviService\Http\PhpHeaderSender;
 use MiniPaviService\Http\Url\RequestUrl;
-use MiniPaviService\Http\Url\UrlAttribute;
 use MiniPaviService\Http\WiredService;
 use MiniPaviService\InvalidValueException;
 use MiniPaviService\Message\MessagesXmlParser;
@@ -39,7 +38,6 @@ use Psr\Log\LogLevel;
  */
 #[CoversClass(KernelBuilder::class)]
 #[CoversClass(PhpHeaderSender::class)]
-#[CoversClass(UrlAttribute::class)]
 #[CoversClass(WiredService::class)]
 final class KernelBuilderTest extends TestCase
 {

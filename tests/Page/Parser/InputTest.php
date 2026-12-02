@@ -48,7 +48,6 @@ use PHPUnit\Framework\TestCase;
 /**
  * The input command of a page's <input>
  */
-#[CoversClass(InputField::class)]
 #[CoversClass(AttributeValues::class)]
 #[CoversClass(Display::class)]
 #[CoversClass(MinitelPage::class)]

@@ -12,6 +12,7 @@ use Nyholm\Psr7\ServerRequest;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(UrlAttribute::class)]
 #[CoversClass(WithUrls::class)]
 final class WithUrlsTest extends TestCase
 {
