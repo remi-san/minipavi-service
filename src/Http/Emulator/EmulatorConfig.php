@@ -23,6 +23,10 @@ final readonly class EmulatorConfig
         private ?string $serviceHost = null,
     ) {}
 
+    /**
+     * URL of the emulator opening the service at serviceUrl through the gateway (at the
+     * services' host on the gateway's side, if given)
+     */
     public function emulatorUrl(string $serviceUrl): string
     {
         return (

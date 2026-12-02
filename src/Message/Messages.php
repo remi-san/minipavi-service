@@ -47,6 +47,9 @@ final readonly class Messages
         return new self($texts + $this->texts);
     }
 
+    /**
+     * Whether a message of this name has a text
+     */
     public function has(string $name): bool
     {
         return array_key_exists($name, $this->texts);

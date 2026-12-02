@@ -90,11 +90,17 @@ final readonly class Paginator
         return $this->offset() + $this->itemCountOnPage();
     }
 
+    /**
+     * Whether this is the first page
+     */
     public function isFirst(): bool
     {
         return $this->index === 0;
     }
 
+    /**
+     * Whether this is the last page (a single page, as without items, is first and last)
+     */
     public function isLast(): bool
     {
         return $this->index === ($this->pageCount() - 1);

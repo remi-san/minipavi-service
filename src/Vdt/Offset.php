@@ -21,6 +21,9 @@ final readonly class Offset
         private int $y,
     ) {}
 
+    /**
+     * The content, moved
+     */
     public function apply(Vdt $vdt): Vdt
     {
         return OffsetWriter::write($vdt, $this->x, $this->y);

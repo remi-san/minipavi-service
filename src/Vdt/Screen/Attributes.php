@@ -81,16 +81,25 @@ final readonly class Attributes
         return $this->copy(background: $background);
     }
 
+    /**
+     * These attributes, with this character size
+     */
     public function withSize(CharacterSize $size): self
     {
         return $this->copy(size: $size);
     }
 
+    /**
+     * These attributes, blinking or not
+     */
     public function withBlinking(Blinking $blinking): self
     {
         return $this->copy(blinking: $blinking);
     }
 
+    /**
+     * These attributes, masked or not
+     */
     public function withMasking(Masking $masking): self
     {
         return $this->copy(masking: $masking);
@@ -104,6 +113,9 @@ final readonly class Attributes
         return $this->copy(underlining: $underlining);
     }
 
+    /**
+     * These attributes, in inverse video or not
+     */
     public function withInversion(Inversion $inversion): self
     {
         return $this->copy(inversion: $inversion);
@@ -125,41 +137,65 @@ final readonly class Attributes
         );
     }
 
+    /**
+     * Whether the charset is mosaic (SO), not text (SI)
+     */
     public function isMosaic(): bool
     {
         return $this->charset === Charset::Mosaic;
     }
 
+    /**
+     * The foreground colour: of the text, or of a mosaic's pixels
+     */
     public function foreground(): Color
     {
         return $this->foreground;
     }
 
+    /**
+     * The background colour
+     */
     public function background(): Color
     {
         return $this->background;
     }
 
+    /**
+     * Whether characters are double height, or double size
+     */
     public function isDoubleHeight(): bool
     {
         return $this->size->isTall();
     }
 
+    /**
+     * Whether characters are double width, or double size
+     */
     public function isDoubleWidth(): bool
     {
         return $this->size->isWide();
     }
 
+    /**
+     * Whether characters blink
+     */
     public function isBlinking(): bool
     {
         return $this->blinking === Blinking::Blink;
     }
 
+    /**
+     * Whether characters are masked
+     */
     public function isMasked(): bool
     {
         return $this->masking === Masking::Mask;
     }
 
+    /**
+     * Whether underlining is on: in mosaic, the separation (isSeparated())
+     */
     public function isUnderlined(): bool
     {
         return $this->underlining === Underlining::Underline;
@@ -173,6 +209,9 @@ final readonly class Attributes
         return $this->isMosaic() && $this->isUnderlined();
     }
 
+    /**
+     * Whether characters are in inverse video
+     */
     public function isInverse(): bool
     {
         return $this->inversion === Inversion::Inverse;

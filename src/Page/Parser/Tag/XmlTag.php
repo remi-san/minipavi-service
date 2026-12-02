@@ -52,6 +52,9 @@ final readonly class XmlTag
         return $children;
     }
 
+    /**
+     * Its attributes, to read typed
+     */
     public function values(): AttributeValues
     {
         return new AttributeValues($this->attributes);

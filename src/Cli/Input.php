@@ -15,6 +15,9 @@ use Symfony\Component\Console\Input\InputInterface;
  */
 final readonly class Input
 {
+    /**
+     * The argument's value; '' if it isn't text
+     */
     public static function string(InputInterface $input, string $argument): string
     {
         $value = $input->getArgument($argument);
@@ -23,6 +26,8 @@ final readonly class Input
     }
 
     /**
+     * The argument's values that are text
+     *
      * @return list<string>
      */
     public static function strings(InputInterface $input, string $argument): array
@@ -32,6 +37,9 @@ final readonly class Input
         return \is_array($values) ? array_values(array_filter($values, \is_string(...))) : [];
     }
 
+    /**
+     * The text, to write as is: its < and > not read as the console's tags
+     */
     public static function escape(string $text): string
     {
         return OutputFormatter::escape($text);

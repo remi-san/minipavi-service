@@ -21,16 +21,25 @@ final readonly class ParsedNodes
         public ?ReadingCommand $input = null,
     ) {}
 
+    /**
+     * Nothing: no node, no input
+     */
     public static function none(): self
     {
         return new self();
     }
 
+    /**
+     * This node alone, without input
+     */
     public static function node(Node $node): self
     {
         return new self([$node]);
     }
 
+    /**
+     * The command reading an <input> or a <form>, without node
+     */
     public static function input(ReadingCommand $input): self
     {
         return new self(input: $input);

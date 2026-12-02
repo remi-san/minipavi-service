@@ -165,6 +165,9 @@ final readonly class Zone
         return $this->background === $zone->background && $this->mask === $zone->mask;
     }
 
+    /**
+     * The zone's background colour
+     */
     public function background(): Color
     {
         return $this->background;
