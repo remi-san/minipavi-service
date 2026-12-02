@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Tests\Support;
 
+use MiniPaviService\Minitel\Color;
 use MiniPaviService\Minitel\ScreenSize;
 use MiniPaviService\Vdt\Offset;
 use MiniPaviService\Vdt\Screen\Attribute\Masking;
@@ -53,6 +54,9 @@ final class MovedScreens
     public static function assertShowsMoved(Screen $before, Screen $after, int $x, int $y): void
     {
         $before = self::withTopHalvesAsSpaces($before, ScreenSize::ROWS - $y);
+        if ($x < 0) {
+            $before = self::withGlyphsGivingTheirPlaceUp($before, firstCol: 1 - $x);
+        }
         $glyphs = self::glyphColumns($before);
 
         for ($row = 0; $row <= ScreenSize::ROWS; $row++) {
@@ -123,6 +127,42 @@ final class MovedScreens
                 continue;
             }
             $cells[$row][$col] = new Cell(' ', $cell->attributes->flattened(), $cell->part);
+        }
+
+        return new Screen($cells);
+    }
+
+    /**
+     * The screen, the text characters other than a space drawn from firstCol, which a row
+     * moved left so that firstCol is its column 1 shows on a background or masked, each as a
+     * space with its attributes, in each of its cells: there, Offset writes a delimiter of
+     * that zone in their place, as wide and as high as the character, or on a tall one's
+     * rows in different zones, a space with a delimiter at normal height over each half
+     * shown on a background or masked (#198). A character shown only underlined is kept
+     */
+    private static function withGlyphsGivingTheirPlaceUp(Screen $screen, int $firstCol): Screen
+    {
+        $cells = $screen->cells;
+        for ($row = 1; $row <= ScreenSize::ROWS; $row++) {
+            $cell = $screen->cell($row, $firstCol);
+            if (
+                $cell === null
+                || $cell->attributes->isMosaic()
+                || $cell->bytes === ' '
+                || $cell->part->isRight()
+                || $cell->attributes->background() === Color::Black && !$cell->attributes->isMasked()
+            ) {
+                continue;
+            }
+            $bottom = $cell->attributes->height() === 1 || $cell->part->isBottom() ? $row : $row + 1;
+            for ($glyphRow = $bottom - $cell->attributes->height() + 1; $glyphRow <= $bottom; $glyphRow++) {
+                for ($col = $firstCol; $col < ($firstCol + $cell->attributes->width()); $col++) {
+                    $glyph = $screen->cell($glyphRow, $col);
+                    if ($glyph !== null) {
+                        $cells[$glyphRow][$col] = new Cell(' ', $glyph->attributes, $glyph->part);
+                    }
+                }
+            }
         }
 
         return new Screen($cells);

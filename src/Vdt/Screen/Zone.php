@@ -152,11 +152,17 @@ final readonly class Zone
      */
     public function showsAs(self $zone): bool
     {
-        return (
-            $this->underline === $zone->underline
-            && $this->background === $zone->background
-            && $this->mask === $zone->mask
-        );
+        return $this->underline === $zone->underline && $this->showsBackgroundAndMaskAs($zone);
+    }
+
+    /**
+     * Whether a cell in this zone shows the same background and masking as in that one,
+     * underlined or not: what a text character's glyph is given up for, where a zone can
+     * start again only in its place (ShownScreen::restart(), #198)
+     */
+    public function showsBackgroundAndMaskAs(self $zone): bool
+    {
+        return $this->background === $zone->background && $this->mask === $zone->mask;
     }
 
     public function background(): Color

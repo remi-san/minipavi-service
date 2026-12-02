@@ -155,7 +155,7 @@ final class OffsetZonesTest extends TestCase
         // A green delimiter, then a clear screen: the spaces drawn after it are black
         yield 'a delimiter a clear screen erases' => ["\x1B\x52 \x0C\x1F\x4A\x42   ", -1];
         // CAN's delimiter goes off the screen, X then drawn in the column moved to column 1:
-        // the first cleared cell X doesn't draw over starts the zone again
+        // X gives its place up to a delimiter starting the zone again (#198)
         yield 'a clear line, drawn over in the column moved to column 1' => ["\x1B\x52\x18\x1F\x4A\x42X", -1];
         yield 'a clear line after a delimiter, drawn over' => ["\x1B\x52 \x18X", -1];
         // Spaces, the first one a green delimiter, then X over the second one
@@ -227,33 +227,34 @@ final class OffsetZonesTest extends TestCase
      */
     public static function cellsDrawnOver(): iterable
     {
-        // ESC R, CAN, then X in column 2, moved to column 1: the delimiter in column 2
+        // ESC Z, CAN, then X in column 2, moved to column 1: the delimiter in column 2. The zone
+        // is only underlined, so X keeps its place in column 1 (#198)
         yield 'a clear line' => [
-            "\x1F\x4A\x41\x1B\x52\x18\x1F\x4A\x42X",
+            "\x1F\x4A\x41\x1B\x5A\x18\x1F\x4A\x42X",
             -1,
-            "\x1F\x4A\x41 \x1B\x52 \x12\x65\x1F\x4A\x41X",
+            "\x1F\x4A\x41 \x1B\x5A \x12\x65\x1F\x4A\x41X",
         ];
-        // ESC R, spaces, then a double-width X over columns 2 and 3: the delimiter in column 4
+        // ESC Z, spaces, then a double-width X over columns 2 and 3: the delimiter in column 4
         yield 'by a double-width character' => [
-            "\x1F\x4A\x41\x1B\x52      \x1F\x4A\x42\x1B\x4EX",
+            "\x1F\x4A\x41\x1B\x5A      \x1F\x4A\x42\x1B\x4EX",
             -1,
-            "\x1F\x4A\x41  \x1B\x52   \x1F\x4A\x41\x1B\x4EX",
+            "\x1F\x4A\x41  \x1B\x5A   \x1F\x4A\x41\x1B\x4EX",
         ];
-        // ESC R, a space in column 2, X over it, then a double-width space in columns 3 and 4:
+        // ESC Z, a space in column 2, X over it, then a double-width space in columns 3 and 4:
         // the delimiter there
         yield 'next to a double-width space' => [
-            "\x1F\x4A\x41\x1B\x52  \x1F\x4A\x42X\x1B\x4E ",
+            "\x1F\x4A\x41\x1B\x5A  \x1F\x4A\x42X\x1B\x4E ",
             -1,
-            "\x1F\x4A\x41 \x1F\x4A\x41X\x1B\x4E\x1B\x52 ",
+            "\x1F\x4A\x41 \x1F\x4A\x41X\x1B\x4E\x1B\x5A ",
         ];
-        // ESC R, CAN, then A in columns 2 to 39: the delimiter in column 40, moved to 39
+        // ESC Z, CAN, then A in columns 2 to 39: the delimiter in column 40, moved to 39
         yield 'up to the last column' => [
-            "\x1F\x4A\x41\x1B\x52\x18\x1F\x4A\x42A\x12\x65",
+            "\x1F\x4A\x41\x1B\x5A\x18\x1F\x4A\x42A\x12\x65",
             -1,
-            "\x1F\x4A\x41 \x12\x65\x1B\x52 \x1F\x4A\x41A\x12\x65",
+            "\x1F\x4A\x41 \x12\x65\x1B\x5A \x1F\x4A\x41A\x12\x65",
         ];
         // ESC R, a space, A in column 2, then a space over it: A written as it is, then the
-        // delimiter over it
+        // delimiter over it (the space, not A, gives the delimiter its place)
         yield 'over a character' => ["\x1F\x4A\x41\x1B\x52 A\x1F\x4A\x42 ", -1, "\x1F\x4A\x41A\x1F\x4A\x41\x1B\x52 "];
         // A masked zone, then column 2 empty: the masking runs past it, up to A
         yield 'after an empty cell' => ["\x1F\x4A\x41\x1B\x58 \x1F\x4A\x43 A", -1, "\x1F\x4A\x42\x1B\x58 A"];
@@ -275,6 +276,117 @@ final class OffsetZonesTest extends TestCase
             -2,
             "\x1F\x4A\x41\x1B\x52 \x12\x65\x0C\x1F\x4A\x41 \x12\x65",
         ];
+    }
+
+    /**
+     * Text moved to column 1 whose zone's delimiter goes off the screen, its background or
+     * masking another than it shows from column 1: a delimiter of its zone is written in place
+     * of the character there, as wide and as high as it is, which is lost, so that the rest
+     * of the row shows its zone (#198). Each half of a tall one shows the zone of its row:
+     * one tall delimiter where both rows are in the same, otherwise a delimiter at normal
+     * height in each half that needs one, and a space in the other. A zone differing in
+     * underline only keeps the character, and starts again at the next space
+     *
+     * @return iterable<string, array{string, int, int, array<int, list<string>>}> what is
+     *     drawn, x, y, and by row, its columns from 1 once moved: each cell's text, then its
+     *     background colour, and +masked, +underlined when it is
+     */
+    public static function zonesStartedInColumn1(): iterable
+    {
+        yield 'a background' => ["\x1F\x43\x41AB\x1B\x51 CDEFGHIJ", -3, 0, [3 => [' :red', 'D:red', 'E:red']]];
+        yield 'a background after spaces' => [
+            "\x1F\x47\x41\x1B\x44\x1B\x56  BLUE-ISH",
+            -3,
+            0,
+            [7 => [' :cyan', 'U:cyan', 'E:cyan']],
+        ];
+        yield 'a masking' => ["\x1F\x45\x41\x1B\x58 ABC", -2, 0, [5 => [' :black', 'C:black+masked']]];
+        yield 'a background and an underline' => [
+            "\x1F\x45\x41\x1B\x5A\x1B\x51 ABCD",
+            -2,
+            0,
+            [5 => [' :red', 'C:red+underlined', 'D:red+underlined']],
+        ];
+        // The underline only: the character is kept, the zone starts again at the next space
+        yield 'an underline' => [
+            "\x1F\x45\x41\x1B\x5A ABC D",
+            -2,
+            0,
+            [5 => ['B:black', 'C:black', ' :black', 'D:black+underlined']],
+        ];
+        // Then the top half of a tall B drawn from the last row: B is kept too
+        yield 'an underline, then a tall character from the last row' => [
+            "\x1F\x57\x41\x1B\x5A A\x1F\x58\x43\x1B\x4DB",
+            -1,
+            0,
+            [23 => ['A:black', 'B:black'], 24 => ['empty', 'B:black']],
+        ];
+        // A double-width A in columns 2 and 3, moved to 1 and 2: a double-width delimiter
+        yield 'a double-width character' => [
+            "\x1F\x45\x41\x1B\x51 \x1B\x4EAB",
+            -1,
+            0,
+            [5 => [' :red', ' :red', 'B:red', 'B:red']],
+        ];
+        // A double-height delimiter, then TALL24 on rows 23 and 24: a double-height delimiter
+        yield 'a double-height character in a zone on both rows' => [
+            "\x1F\x58\x41\x1B\x51\x1B\x4D TALL24",
+            -1,
+            -1,
+            [22 => [' :red', 'A:red', 'L:red'], 23 => [' :red', 'A:red', 'L:red']],
+        ];
+        // A delimiter at normal height on row 10, then a tall A in column 2: its top half on
+        // row 9, black, is a space
+        yield 'a double-height character in a zone on its bottom row' => [
+            "\x1F\x4A\x41\x1B\x51 \x1B\x4DAB",
+            -1,
+            0,
+            [9 => [' :black', 'B:black'], 10 => [' :red', 'B:red']],
+        ];
+        // A delimiter on row 9, then a tall A drawn from row 10 in column 2: its bottom half on
+        // row 10, black, is a space
+        yield 'a double-height character in a zone on its top row' => [
+            "\x1F\x49\x41\x1B\x51 \x1F\x4A\x42\x1B\x4DAB",
+            -1,
+            0,
+            [9 => [' :red', 'B:red'], 10 => [' :black', 'B:black']],
+        ];
+        yield 'a double-size character' => [
+            "\x1F\x4A\x41\x1B\x51\x1B\x4F AB",
+            -2,
+            0,
+            [9 => [' :red', ' :red', 'B:red', 'B:red'], 10 => [' :red', ' :red', 'B:red', 'B:red']],
+        ];
+    }
+
+    /**
+     * @param array<int, list<string>> $expected
+     */
+    #[DataProvider('zonesStartedInColumn1')]
+    public function testOffsetStartsAZoneAgainInTheCharacterMovedToColumn1(
+        string $drawn,
+        int $x,
+        int $y,
+        array $expected,
+    ): void {
+        $moved = Screen::of((new Offset($x, $y))->apply(new Vdt($drawn)));
+
+        $shown = [];
+        foreach ($expected as $row => $cells) {
+            foreach (array_keys($cells) as $i) {
+                $cell = $moved->cell($row, $i + 1);
+                $shown[$row][$i] = $cell === null
+                    ? 'empty'
+                    : $cell->text()
+                    . ':'
+                    . $cell->attributes->background()->value
+                    . ($cell->attributes->isMasked() ? '+masked' : '')
+                    . ($cell->attributes->isUnderlined() ? '+underlined' : '');
+            }
+        }
+        self::assertSame($expected, $shown);
+        // And the rest of the screen as it was, moved
+        MovedScreens::assertScreenMoved(new Vdt($drawn), $x, $y);
     }
 
     #[DataProvider('cellsDrawnOver')]
