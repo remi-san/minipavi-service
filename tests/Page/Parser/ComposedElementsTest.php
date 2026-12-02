@@ -11,6 +11,7 @@ use MiniPaviService\Page\Building\PageXmlException;
 use MiniPaviService\Page\Parser\ElementSets;
 use MiniPaviService\Page\Parser\PageElements;
 use MiniPaviService\Page\Parser\PageXmlParser;
+use MiniPaviService\Page\Parser\StandardElement;
 use MiniPaviService\Page\Parser\StandardElements;
 use MiniPaviService\Tests\Support\ParsedPages;
 use MiniPaviService\Tests\Support\ScreenRows;
@@ -80,6 +81,97 @@ final class ComposedElementsTest extends TestCase
         new PageXmlParser(
             (new MessagesXmlParser())->defaults(),
             new ElementSets(new StandardElements(), new StarsElements('image')),
+        );
+    }
+
+    /**
+     * @return iterable<string, array{StandardElement, string}>
+     */
+    public static function frameworkElements(): iterable
+    {
+        yield 'background' => [StandardElement::Background, '<background>images/logo.vdt</background>'];
+        yield 'image' => [StandardElement::Image, '<image row="2">images/logo.vdt</image>'];
+        yield 'text' => [StandardElement::Text, '<text row="2">Hello</text>'];
+        yield 'line' => [StandardElement::Line, '<line row="2" length="3"/>'];
+        yield 'key' => [StandardElement::Key, '<key row="2">Envoi</key>'];
+        yield 'endkey' => [StandardElement::EndKey, '<endkey/>'];
+    }
+
+    /**
+     * The other framework elements are kept
+     */
+    #[DataProvider('frameworkElements')]
+    public function testServiceRemovesAFrameworkElement(StandardElement $removed, string $element): void
+    {
+        $elements = (new StandardElements())->without($removed);
+        foreach (self::frameworkElements() as [$kept, $keptElement]) {
+            if ($kept === $removed) {
+                continue;
+            }
+            self::parse($elements, "<page type=\"static\">{$keptElement}</page>");
+        }
+
+        $this->expectException(PageXmlException::class);
+        $this->expectExceptionMessage("f.xml line 2: <{$removed->value}>: unknown element");
+
+        self::parse($elements, "<page type=\"static\">\n{$element}</page>");
+    }
+
+    public function testServiceRemovesSeveralFrameworkElements(): void
+    {
+        $elements = (new StandardElements())->without(StandardElement::Background, StandardElement::Image);
+        $page = self::parse($elements, '<page type="static"><text row="3">Hello</text></page>');
+
+        self::assertSame(
+            [' 3|Hello                                   |'],
+            ScreenRows::drawn($page->display(new Terminal())),
+        );
+        $this->expectException(PageXmlException::class);
+        $this->expectExceptionMessage('f.xml line 1: <image>: unknown element');
+
+        self::parse($elements, '<page type="static"><image>images/logo.vdt</image></page>');
+    }
+
+    public function testElementsAreLeftOutOfANewSet(): void
+    {
+        $all = new StandardElements();
+        $withoutImage = $all->without(StandardElement::Image);
+        $withoutBoth = $withoutImage->without(StandardElement::Text);
+        $xml = '<page type="static"><image row="2">images/logo.vdt</image><text row="5">Hello</text></page>';
+
+        // Neither the set it is left out of nor the elements left out before change
+        self::assertSame(
+            [
+                ' 2|##                                      |',
+                ' 3|ok                                      |',
+                ' 5|Hello                                   |',
+            ],
+            ScreenRows::drawn(self::parse($all, $xml)->display(new Terminal())),
+        );
+        self::assertSame(
+            [' 5|Hello                                   |'],
+            ScreenRows::drawn(
+                self::parse($withoutImage, '<page type="static"><text row="5">Hello</text></page>')
+                    ->display(new Terminal()),
+            ),
+        );
+        $this->expectException(PageXmlException::class);
+        $this->expectExceptionMessage('f.xml line 1: <image>: unknown element');
+
+        self::parse($withoutBoth, $xml);
+    }
+
+    public function testServiceReplacesAFrameworkElementByRemovingIt(): void
+    {
+        $page = self::parse(
+            new ElementSets((new StandardElements())->without(StandardElement::Image), new StarsElements('image')),
+            '<page type="static"><image>images/logo.vdt</image><text row="3">Hello</text></page>',
+        );
+
+        // The service's <image>: its tag as a text on row 1
+        self::assertSame(
+            [' 1|image                                   |', ' 3|Hello                                   |'],
+            ScreenRows::drawn($page->display(new Terminal())),
         );
     }
 
