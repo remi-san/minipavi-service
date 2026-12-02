@@ -20,10 +20,11 @@ final class ErrorOutputTest extends TestCase
         $output = new BufferedOutput();
         $errors = ErrorOutput::of(new ArrayInput([]), $output);
 
-        $errors->report('home.xml line 2: <image>: Videotex file not found');
+        // Not read as the console's tags: <info> would be a style, </> would close one
+        $errors->report('home.xml line 2: <info>x</info> </>: not a text');
         $errors->report('menu.xml: not found');
 
-        self::assertSame("home.xml line 2: <image>: Videotex file not found\nmenu.xml: not found\n", $output->fetch());
+        self::assertSame("home.xml line 2: <info>x</info> </>: not a text\nmenu.xml: not found\n", $output->fetch());
     }
 
     public function testFailsWithTheErrorReported(): void
