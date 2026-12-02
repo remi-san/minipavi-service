@@ -4,11 +4,7 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Http;
 
-use MiniPaviService\Client\Html\HtmlClient;
-use MiniPaviService\Client\Html\HtmlForm;
 use MiniPaviService\Client\Html\HtmlRenderer;
-use MiniPaviService\Client\MiniPavi\MiniPaviClient;
-use MiniPaviService\Client\MiniPavi\MiniPaviCliGateway;
 use MiniPaviService\Core\Context\ContextSerializer;
 use MiniPaviService\Core\Context\Signing\ContextSigner;
 use MiniPaviService\Core\Context\Signing\HmacContextSigner;
@@ -18,8 +14,6 @@ use MiniPaviService\Core\Service;
 use MiniPaviService\Core\Sessions;
 use MiniPaviService\Http\Dispatch\ConditionalRequestHandler;
 use MiniPaviService\Http\Dispatch\Dispatcher;
-use MiniPaviService\Http\Dispatch\FromMiniPaviGateway;
-use MiniPaviService\Http\Dispatch\QueryParameterEquals;
 use MiniPaviService\Http\Emulator\EmulatorConfig;
 use MiniPaviService\Http\Emulator\EmulatorRedirect;
 use MiniPaviService\Http\Url\RequestUrl;
@@ -36,13 +30,15 @@ use Psr\Log\NullLogger;
 
 /**
  * Builds the Kernel a service's public/index.php runs, from its router and messages, with the
- * framework's wiring: the gateway's requests run the service with MiniPaviClient, browsers
- * asking ?web=true with HtmlClient, and the others are sent to the emulator (EmulatorRedirect);
- * the URLs are computed by WithUrls, the request created with nyholm/psr7-server.
+ * framework's wiring: the service's handlers first, then its clients (ServiceClient), each
+ * running the service for its requests: the framework's, the gateway's requests with
+ * MiniPaviClient and browsers asking ?web=true with HtmlClient, and those the service adds;
+ * the others are sent to the emulator (EmulatorRedirect). The URLs are computed by WithUrls,
+ * the request created with nyholm/psr7-server.
  *
  * Each with...() gives a builder changing one thing; the defaults: no logger, the request's URL
- * as it comes, the minipavi.fr emulator and gateway, no other handler, Service's maximum of page
- * changes, and the Minitel font of the HTML client. The context has no default: build() needs a
+ * as it comes, the minipavi.fr emulator and gateway, no other handler, the framework's clients
+ * (with the Minitel font in the HTML client), and Service's maximum of page changes. The context has no default: build() needs a
  * key signing it (withContextKey()), or to be told it isn't signed (withUnsignedContext()).
  */
 final readonly class KernelBuilder
@@ -51,6 +47,7 @@ final readonly class KernelBuilder
      * @param string $contextKey key signing the context (HmacContextSigner); '': none
      * @param bool $unsignedContext whether the context isn't signed, without a key
      * @param list<ConditionalRequestHandler> $handlers the service's, tried first
+     * @param array<string, ServiceClient> $clients tried next, in this order, by name
      */
     private function __construct(
         private Router $router,
@@ -61,8 +58,8 @@ final readonly class KernelBuilder
         private RequestUrl $requestUrl,
         private EmulatorConfig $emulator,
         private array $handlers,
+        private array $clients,
         private int $maxPageChanges,
-        private string $fontFile,
     ) {}
 
     /**
@@ -79,8 +76,11 @@ final readonly class KernelBuilder
             requestUrl: new RequestUrl(),
             emulator: new EmulatorConfig(),
             handlers: [],
+            clients: [
+                'gateway' => ServiceClient::gateway(),
+                'web' => ServiceClient::web($messages, HtmlRenderer::MINITEL_FONT),
+            ],
             maxPageChanges: Sessions::MAX_PAGE_CHANGES,
-            fontFile: HtmlRenderer::MINITEL_FONT,
         );
     }
 
@@ -137,6 +137,21 @@ final readonly class KernelBuilder
     }
 
     /**
+     * A client the service is run through, for the requests its matcher matches (e.g. another
+     * terminal's), tried after the service's handlers, and after the framework's clients
+     * (gateway, then web) in the order they are added. A client named like one already given
+     * replaces it, in its place: the framework's too
+     */
+    public function withClient(ServiceClient $client): self
+    {
+        // Assigned, not spread: a spread renumbers the names PHP takes as integers ('1')
+        $clients = $this->clients;
+        $clients[$client->name()] = $client;
+
+        return $this->with(clients: $clients);
+    }
+
+    /**
      * Page changes (ChangePage) allowed in one request, more being taken as controllers
      * changing to each other endlessly (Sessions); 0 forbids them, and a negative number
      * makes build() throw
@@ -148,7 +163,8 @@ final readonly class KernelBuilder
 
     /**
      * The TrueType font of the HTML client's screen (HtmlRenderer), instead of the Minitel font
-     * of the framework. Checked here, as HtmlRenderer only reads it for each browser's request
+     * of the framework: the browsers' client (ServiceClient::web()) with this font replaces the
+     * client named web. Checked here, as HtmlRenderer only reads it for each browser's request
      *
      * @throws InvalidValueException if the font file can't be read
      */
@@ -158,7 +174,7 @@ final readonly class KernelBuilder
             throw new InvalidValueException("Font file not found: {$fontFile}");
         }
 
-        return $this->with(fontFile: $fontFile);
+        return $this->withClient(ServiceClient::web($this->messages, $fontFile));
     }
 
     /**
@@ -167,6 +183,7 @@ final readonly class KernelBuilder
      * need its own copy
      *
      * @param ?list<ConditionalRequestHandler> $handlers
+     * @param ?array<string, ServiceClient> $clients
      */
     private function with(
         ?LoggerInterface $logger = null,
@@ -176,8 +193,8 @@ final readonly class KernelBuilder
         ?RequestUrl $requestUrl = null,
         ?EmulatorConfig $emulator = null,
         ?array $handlers = null,
+        ?array $clients = null,
         ?int $maxPageChanges = null,
-        ?string $fontFile = null,
     ): self {
         return new self(
             $this->router,
@@ -188,8 +205,8 @@ final readonly class KernelBuilder
             $requestUrl ?? $this->requestUrl,
             $emulator ?? $this->emulator,
             $handlers ?? $this->handlers,
+            $clients ?? $this->clients,
             $maxPageChanges ?? $this->maxPageChanges,
-            $fontFile ?? $this->fontFile,
         );
     }
 
@@ -226,7 +243,8 @@ final readonly class KernelBuilder
     }
 
     /**
-     * What the Kernel has handle the request: WithUrls, then the Dispatcher
+     * What the Kernel has handle the request: WithUrls, then the Dispatcher, trying the
+     * service's handlers, then its clients
      *
      * @throws \LogicException without a key signing the context, nor withUnsignedContext()
      * @throws MessagesException if the messages miss some of the framework's
@@ -240,23 +258,10 @@ final readonly class KernelBuilder
             new Dispatcher(
                 [
                     ...$this->handlers,
-                    new ConditionalRequestHandler(
-                        'gateway',
-                        new FromMiniPaviGateway(),
-                        new ServiceRunner($service, new MiniPaviClient(new MiniPaviCliGateway()), $this->logger),
-                    ),
-                    new ConditionalRequestHandler(
-                        'web',
-                        new QueryParameterEquals('web', 'true'),
-                        new ServiceRunner(
-                            $service,
-                            new HtmlClient(
-                                new HtmlForm(new HtmlRenderer($this->fontFile), $this->messages),
-                                $this->messages,
-                            ),
-                            $this->logger,
-                        ),
-                    ),
+                    ...array_map(fn(ServiceClient $client) => $client->handlerFor(
+                        $service,
+                        $this->logger,
+                    ), array_values($this->clients)),
                 ],
                 new EmulatorRedirect($this->emulator, $this->logger),
                 $this->logger,

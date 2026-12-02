@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Tests\Http;
 
+use MiniPaviService\Client\Html\HtmlRenderer;
 use MiniPaviService\Controller\Parameters\NoParameters;
 use MiniPaviService\Controller\Request;
 use MiniPaviService\Controller\Response\ChangePage;
@@ -17,6 +18,7 @@ use MiniPaviService\Http\Dispatch\QueryParameterEquals;
 use MiniPaviService\Http\Emulator\EmulatorConfig;
 use MiniPaviService\Http\KernelBuilder;
 use MiniPaviService\Http\PhpHeaderSender;
+use MiniPaviService\Http\ServiceClient;
 use MiniPaviService\Http\Url\RequestUrl;
 use MiniPaviService\Http\WiredService;
 use MiniPaviService\InvalidValueException;
@@ -24,6 +26,7 @@ use MiniPaviService\Message\MessagesXmlParser;
 use MiniPaviService\Minitel\ConnectionCode;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Tests\Support\CallbackController;
+use MiniPaviService\Tests\Support\MemoryClient;
 use MiniPaviService\Tests\Support\MemoryLogger;
 use MiniPaviService\Tests\Support\RecordingHandler;
 use MiniPaviService\Vdt\Vdt;
@@ -156,6 +159,85 @@ final class KernelBuilderTest extends TestCase
         );
 
         self::assertSame('first', $page);
+    }
+
+    #[RunInSeparateProcess]
+    public function testAClientOfTheServiceRunsIt(): void
+    {
+        $page = self::serve(
+            $this->builder
+                ->withContextKey('secret')
+                ->withClient(
+                    new ServiceClient(
+                        'api',
+                        new QueryParameterEquals('api', 'true'),
+                        new MemoryClient(new GatewayRequest(ConnectionCode::Connect)),
+                    ),
+                ),
+            query: 'api=true',
+        );
+
+        self::assertStringContainsString('HOME', $page);
+    }
+
+    /**
+     * The framework's clients come before the service's: a service's client for the requests
+     * of one of them only gets them by taking its name
+     */
+    #[RunInSeparateProcess]
+    public function testAClientNamedLikeAnotherReplacesItInItsPlace(): void
+    {
+        $other = new MemoryClient(new GatewayRequest(ConnectionCode::Connect));
+        $replacing = new MemoryClient(new GatewayRequest(ConnectionCode::Connect));
+
+        self::serve(
+            $this->builder
+                ->withContextKey('secret')
+                ->withClient(new ServiceClient('other', new QueryParameterEquals('web', 'true'), $other))
+                ->withClient(new ServiceClient('web', new QueryParameterEquals('web', 'true'), $replacing)),
+            query: 'web=true',
+        );
+
+        self::assertCount(1, $replacing->responded);
+        self::assertSame([], $other->responded);
+    }
+
+    /**
+     * A name PHP would take as an integer key
+     */
+    #[RunInSeparateProcess]
+    public function testAClientNamedLikeANumberReplacesTheOneOfThatName(): void
+    {
+        $first = new MemoryClient(new GatewayRequest(ConnectionCode::Connect));
+        $second = new MemoryClient(new GatewayRequest(ConnectionCode::Connect));
+
+        self::serve(
+            $this->builder
+                ->withContextKey('secret')
+                ->withClient(new ServiceClient('1', new QueryParameterEquals('api', 'true'), $first))
+                ->withClient(new ServiceClient('1', new QueryParameterEquals('api', 'true'), $second)),
+            query: 'api=true',
+        );
+
+        self::assertCount(1, $second->responded);
+        self::assertSame([], $first->responded);
+    }
+
+    #[RunInSeparateProcess]
+    public function testTheFontGivenReplacesTheBrowsersClient(): void
+    {
+        $replaced = new MemoryClient(new GatewayRequest(ConnectionCode::Connect));
+
+        $html = self::serve(
+            $this->builder
+                ->withContextKey('secret')
+                ->withClient(new ServiceClient('web', new QueryParameterEquals('web', 'true'), $replaced))
+                ->withFont(HtmlRenderer::MINITEL_FONT),
+            query: 'web=true',
+        );
+
+        self::assertSame([], $replaced->responded);
+        self::assertStringContainsString('<title>http://example.org/Svc/index.php', $html);
     }
 
     #[RunInSeparateProcess]
