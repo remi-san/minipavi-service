@@ -84,27 +84,17 @@ final readonly class OffsetWriter implements ScreenListener
         $restart = $this->shown->restartAt($position->row, $position, $bytes, $attributes);
         $tall = $attributes->height() > 1;
         $above = $tall ? $this->shown->restartAt($position->row - 1, $position, $bytes, $attributes) : null;
-        if ($restart !== null || $above !== null) {
-            // A character moved to column 1 a zone starts again in is lost: written as a
-            // space, each of its halves the zone of its row (#198)
-            $bytes = ' ';
+        if ($restart === null && $above === null) {
+            $this->out->glyph($position, $bytes, $attributes);
+            return;
         }
         if ($restart !== null && (!$tall || $this->shown->showsOnTop($position, $restart))) {
-            // A tall one starts the zone again on the row above too, where it shows the same
             $this->out->delimiter($position, $attributes, $restart);
             return;
         }
-        $this->out->glyph($position, $bytes, $attributes);
-        if ($restart !== null) {
-            // A tall space whose top half shows another zone, which a tall delimiter would
-            // change: a delimiter at normal height over its bottom half
-            $this->out->delimiter($position, $attributes->flattened(), $restart);
-        }
-        if ($above !== null) {
-            // The zone of the row above starts again in its top half: a delimiter at normal
-            // height over it, once that space is written
-            $this->out->delimiter(new Position($position->row - 1, $position->col), $attributes->flattened(), $above);
-        }
+        $this->out->glyph($position, ' ', $attributes);
+        $this->delimitHalf($position, $attributes, $restart);
+        $this->delimitHalf(new Position($position->row - 1, $position->col), $attributes, $above);
     }
 
     public function delimiter(Position $position, Attributes $attributes, Zone $zone): void
@@ -159,5 +149,16 @@ final readonly class OffsetWriter implements ScreenListener
         // A delimiter drawn over, on its row and in double height the row above: its zone
         // doesn't last, nor is it written
         $this->out->clearLine($position, $attributes, $this->shown->shows($position, $attributes) ? $delimiter : null);
+    }
+
+    /**
+     * Writes a delimiter of zone at normal height over the half of a tall space at position,
+     * once that space is written, if the zone starts again there
+     */
+    private function delimitHalf(Position $position, Attributes $attributes, ?Zone $zone): void
+    {
+        if ($zone !== null) {
+            $this->out->delimiter($position, $attributes->flattened(), $zone);
+        }
     }
 }

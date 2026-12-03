@@ -83,7 +83,7 @@ final readonly class Move
             }
             $attributes = $attributes->writableOn($row);
         }
-        if ($col < 1 && ($col + $attributes->width()) > 1) {
+        if (self::keepsRightHalfOnly($col, $attributes)) {
             return new WrittenCharacter(new Position($row, 1), ' ', $attributes->narrowed());
         }
         if (!ScreenSize::hasColumn($col)) {
@@ -104,8 +104,7 @@ final readonly class Move
      */
     public function asShown(Position $position, string $bytes, Attributes $attributes): WrittenCharacter
     {
-        // Row 0, the status row, not moved, has no tall character (Attributes::allowsDoubleHeight())
-        if (($position->row + $this->y) !== (ScreenSize::ROWS + 1) || $attributes->height() === 1) {
+        if (!$this->leavesTopHalfAlone($position, $attributes)) {
             return new WrittenCharacter($position, $bytes, $attributes);
         }
 
@@ -126,6 +125,23 @@ final readonly class Move
         }
 
         return new Position($row, $col);
+    }
+
+    /**
+     * Whether a tall character drawn at position has its bottom row moved off the screen,
+     * leaving its top half alone on the last row (row 0 has no tall character)
+     */
+    private function leavesTopHalfAlone(Position $position, Attributes $attributes): bool
+    {
+        return ($position->row + $this->y) === (ScreenSize::ROWS + 1) && $attributes->height() > 1;
+    }
+
+    /**
+     * Whether a character moved to col keeps only its right half on the screen, in column 1
+     */
+    private static function keepsRightHalfOnly(int $col, Attributes $attributes): bool
+    {
+        return $col < 1 && ($col + $attributes->width()) > 1;
     }
 
     /**
