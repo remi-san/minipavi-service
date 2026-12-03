@@ -21,9 +21,9 @@ final readonly class HtmlInputJson
      */
     public function decode(string $json): ?HtmlInput
     {
-        $input = json_decode($json, associative: true);
+        $input = PostedValues::of(json_decode($json, associative: true));
         $fields = [];
-        foreach (\is_array($input['fields'] ?? null) ? $input['fields'] : [] as $field) {
+        foreach ($input->objects('fields') as $field) {
             $read = self::field($field);
             if ($read === null) {
                 return null;
@@ -35,8 +35,8 @@ final readonly class HtmlInputJson
             return null;
         }
         $validWith = [];
-        foreach (\is_array($input['validWith'] ?? null) ? $input['validWith'] : [] as $name) {
-            $key = \is_string($name) ? FunctionKey::tryFrom($name) : null;
+        foreach ($input->texts('validWith') as $name) {
+            $key = FunctionKey::tryFrom($name);
             if ($key === null) {
                 continue;
             }
@@ -81,21 +81,20 @@ final readonly class HtmlInputJson
     /**
      * A field from its JSON, null without its position and size, or off the screen
      */
-    private static function field(mixed $field): ?HtmlField
+    private static function field(PostedValues $field): ?HtmlField
     {
-        $row = \is_array($field) ? $field['row'] ?? null : null;
-        $col = \is_array($field) ? $field['col'] ?? null : null;
-        $length = \is_array($field) ? $field['length'] ?? null : null;
-        if (!(\is_int($row) && \is_int($col) && \is_int($length))) {
+        $row = $field->int('row');
+        $col = $field->int('col');
+        $length = $field->int('length');
+        if ($row === null || $col === null || $length === null) {
             return null;
         }
-        $text = $field['text'] ?? '';
         try {
             return new HtmlField(
                 new Span(new Position($row, $col), $length),
-                \is_string($text) ? $text : '',
+                $field->text('text'),
                 // Masked only if it says so: anything else isn't
-                ($field['masked'] ?? false) === true,
+                $field->isTrue('masked'),
             );
         } catch (InvalidValueException) {
             return null;

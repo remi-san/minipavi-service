@@ -95,20 +95,19 @@ final readonly class HtmlForm
      */
     public function read(ServerRequestInterface $request): ?PostedForm
     {
-        $form = self::form($request);
-        $key = FunctionKey::tryFrom(self::text($form, self::KEY));
+        $form = PostedValues::of($request->getParsedBody());
+        $key = FunctionKey::tryFrom($form->text(self::KEY));
         if ($key === null) {
             return null;
         }
-        $content = \is_array($form[self::CONTENT] ?? null) ? $form[self::CONTENT] : [];
 
         return new PostedForm(
             $key,
-            array_values(array_map(static fn(mixed $line) => \is_string($line) ? $line : '', $content)),
-            self::text($form, self::CONTEXT),
+            $form->texts(self::CONTENT),
+            $form->text(self::CONTEXT),
             new HtmlPageState(
-                new Vdt((string) base64_decode(self::text($form, self::SCREEN), strict: true)),
-                $this->inputs->decode(self::text($form, self::INPUT)),
+                new Vdt((string) base64_decode($form->text(self::SCREEN), strict: true)),
+                $this->inputs->decode($form->text(self::INPUT)),
             ),
         );
     }
@@ -168,26 +167,6 @@ final readonly class HtmlForm
         }
 
         return '<div class="keys">' . $buttons . '</div>';
-    }
-
-    /**
-     * @return array<mixed>
-     */
-    private static function form(ServerRequestInterface $request): array
-    {
-        $body = $request->getParsedBody();
-
-        return \is_array($body) ? $body : [];
-    }
-
-    /**
-     * @param array<mixed> $values
-     */
-    private static function text(array $values, string $name): string
-    {
-        $value = $values[$name] ?? '';
-
-        return \is_string($value) ? $value : '';
     }
 
     private static function hidden(string $name, string $value): string

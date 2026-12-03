@@ -7,6 +7,7 @@ namespace MiniPaviService\Tests\Client\Html;
 use MiniPaviService\Client\Html\HtmlForm;
 use MiniPaviService\Client\Html\HtmlInput;
 use MiniPaviService\Client\Html\HtmlRenderer;
+use MiniPaviService\Client\Html\PostedValues;
 use MiniPaviService\Gateway\Command\InputCommand;
 use MiniPaviService\Message\MessagesXmlParser;
 use MiniPaviService\Minitel\FunctionKey;
@@ -28,6 +29,7 @@ use PHPUnit\Framework\TestCase;
  * Tests\Client\Html\HtmlClient); the screen's own HTML is HtmlRendererTest's
  */
 #[CoversClass(HtmlForm::class)]
+#[CoversClass(PostedValues::class)]
 final class HtmlFormTest extends TestCase
 {
     // The page's style, after the screen's
