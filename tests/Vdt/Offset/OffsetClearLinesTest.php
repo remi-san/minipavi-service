@@ -114,7 +114,7 @@ final class OffsetClearLinesTest extends TestCase
 {
     public function testOffsetWritesTheDelimiterOfAClearLine(): void
     {
-        // Row 10: A, ESC Z, CAN (its first space a delimiter), HT, B, C (#28)
+        // Row 10: A, ESC Z, CAN (its first space a delimiter), HT, B, C
         $vdt = new Vdt("\x1F\x4A\x41A\x1B\x5A\x18\x09BC");
 
         foreach ([[0, 0], [2, 1], [-1, 0]] as [$x, $y]) {
@@ -160,7 +160,7 @@ final class OffsetClearLinesTest extends TestCase
      * the next row (two rows down in double size), as text wraps (MiniPavi's emulator,
      * decoder.js, clear("eol")). Moved, each space is where the source's is, moved: none
      * runs on from the moved column, and the run-on part stays when the CAN's row goes off
-     * the screen (#152)
+     * the screen
      *
      * @return iterable<string, array{string, int, int}> what is drawn, x and y
      */
@@ -194,7 +194,7 @@ final class OffsetClearLinesTest extends TestCase
      * CANs in double height on row 10, their spaces' top halves on row 9, the first one a
      * delimiter drawn there too (MiniPavi's emulator, decoder.js, printDelimiter()): its top
      * half still starts its zone on row 9 once its bottom half is drawn over, and the top
-     * halves on row 9 show row 9's zone (#162)
+     * halves on row 9 show row 9's zone
      *
      * @return iterable<string, array{string, int, int}> what is drawn, x and y
      */

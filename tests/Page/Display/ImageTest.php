@@ -20,7 +20,7 @@ use PHPUnit\Framework\TestCase;
 final class ImageTest extends TestCase
 {
     /**
-     * Pictures whose zones change after they are drawn, in row 1 (#126): drawn at a position,
+     * Pictures whose zones change after they are drawn, in row 1: drawn at a position,
      * so moved right and down, none of their columns goes off the screen on the left
      *
      * @return iterable<string, array{string}> the picture

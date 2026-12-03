@@ -105,7 +105,7 @@ final class HtmlRendererTest extends TestCase
 
     public function testDrawsAG2CharacterTheMinitelDoesntHaveAsItDoes(): void
     {
-        // A diaeresis and u, which the Minitel shows as _ (#90)
+        // A diaeresis and u, which the Minitel shows as _
         $html = $this->render(Vdt::join(Vdt::position(new Position(row: 1)), new Vdt("\x19\x48u")));
 
         self::assertStringContainsString('style="color:#ffffff;background:#000000">_</span>', $html);
@@ -140,7 +140,7 @@ final class HtmlRendererTest extends TestCase
 
     public function testDoubleWidthInTheLastColumnShowsItsLeftHalfOnly(): void
     {
-        // As in MiniPavi's emulator (#141): the row keeps its 40 columns, the next row is
+        // As in MiniPavi's emulator: the row keeps its 40 columns, the next row is
         // where it was
         $html = $this->render(new Vdt("\x1F\x41\x68\x1B\x4EW\x1F\x42\x41Z"));
 
@@ -156,7 +156,7 @@ final class HtmlRendererTest extends TestCase
     public function testDoubleHeightShowsItsTopHalfOnTheRowAbove(): void
     {
         // Row 1: a zone on blue; ESC M and x on row 2, column 3: its top half on blue, on
-        // row 1, its bottom half on black, as in MiniPavi's emulator (#141)
+        // row 1, its bottom half on black, as in MiniPavi's emulator
         $html = $this->render(new Vdt("\x1F\x41\x41\x1B\x54 \x18\x1F\x42\x43\x1B\x4Dx"));
 
         self::assertStringContainsString(
@@ -335,7 +335,7 @@ final class HtmlRendererTest extends TestCase
 
     /**
      * The G0 characters MiniPavi's emulator draws as a line across or down the cell (its
-     * sprite sheet, font/ef9345-g0.png), which the Minitel font doesn't have (#143)
+     * sprite sheet, font/ef9345-g0.png), which the Minitel font doesn't have
      *
      * @return iterable<string, array{string, string}> the character, and the edge of its line
      */

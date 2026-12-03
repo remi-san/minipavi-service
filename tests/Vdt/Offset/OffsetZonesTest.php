@@ -139,7 +139,7 @@ final class OffsetZonesTest extends TestCase
     public function testOffsetKeepsTheSizeSetAfterSi(): void
     {
         // Row 10: SO, ESC M (ignored in mosaic), a mosaic character, SI, ESC M, A: SI sets the
-        // size back to normal, so offset() must send ESC M after it again (#26)
+        // size back to normal, so offset() must send ESC M after it again
         $moved = Screen::of((new Offset(x: 0, y: 2))->apply(new Vdt("\x1F\x4A\x41\x0E\x1B\x4D\x7F\x0F\x1B\x4DA")));
 
         self::assertSame('A', $moved->cell(row: 12, col: 2)?->bytes);
@@ -149,8 +149,8 @@ final class OffsetZonesTest extends TestCase
     public function testOffsetKeepsInverseAndUnderlineSetAfterSi(): void
     {
         // Row 10: ESC ], ESC Z, a space, A, SO, a mosaic character, SI, ESC ], ESC Z, a space,
-        // B: SO and SI turn them off, so offset() must send them after the SI again (#26), and
-        // the mosaic cell ends the zone, so the space after it must start it again (#28)
+        // B: SO and SI turn them off, so offset() must send them after the SI again, and
+        // the mosaic cell ends the zone, so the space after it must start it again
         $moved = Screen::of((new Offset(x: 0, y: 2))->apply(
             new Vdt("\x1F\x4A\x41\x1B\x5D\x1B\x5A A\x0E\x7F\x0F\x1B\x5D\x1B\x5A B"),
         ));
@@ -164,7 +164,7 @@ final class OffsetZonesTest extends TestCase
     public function testOffsetWritesDelimitersAgain(): void
     {
         // Row 10: ESC Z, a space, A, B, ESC Y, C, a space (ending the zone), D: moved, each
-        // delimiter is sent again with its ESC Z or ESC Y just before it (#28)
+        // delimiter is sent again with its ESC Z or ESC Y just before it
         $vdt = new Vdt("\x1F\x4A\x41\x1B\x5A AB\x1B\x59C D");
 
         self::assertSame(
@@ -183,7 +183,7 @@ final class OffsetZonesTest extends TestCase
     }
 
     /**
-     * A zone (#28, #30) is kept moved, its delimiter written again, and its background,
+     * A zone is kept moved, its delimiter written again, and its background,
      * masking and underline sent only before it, as on the Minitel they wait for one
      */
     #[DataProviderExternal(ZonesTest::class, 'backgroundZones')]
@@ -236,7 +236,7 @@ final class OffsetZonesTest extends TestCase
     /**
      * Rows 10 moved left, whose zones the columns going off the screen change after the cells
      * on the screen are drawn: those cells show the zone they are in once all is drawn, as in
-     * MiniPavi's emulator (#126), not the one they were drawn in
+     * MiniPavi's emulator, not the one they were drawn in
      *
      * @return iterable<string, array{string, int}> what is drawn from row 10, column 1, and x
      */
@@ -256,7 +256,7 @@ final class OffsetZonesTest extends TestCase
         // A green delimiter, then a clear screen: the spaces drawn after it are black
         yield 'a delimiter a clear screen erases' => ["\x1B\x52 \x0C\x1F\x4A\x42   ", -1];
         // CAN's delimiter goes off the screen, X then drawn in the column moved to column 1:
-        // X gives its place up to a delimiter starting the zone again (#198)
+        // X gives its place up to a delimiter starting the zone again
         yield 'a clear line, drawn over in the column moved to column 1' => ["\x1B\x52\x18\x1F\x4A\x42X", -1];
         yield 'a clear line after a delimiter, drawn over' => ["\x1B\x52 \x18X", -1];
         // Spaces, the first one a green delimiter, then X over the second one
@@ -271,7 +271,7 @@ final class OffsetZonesTest extends TestCase
 
     /**
      * The zones a column left on the screen changes after the cells after it are drawn: the
-     * cells are written as drawn, and the screen changes when that column is (#126)
+     * cells are written as drawn, and the screen changes when that column is
      *
      * @return iterable<string, array{string, int, string}> what is drawn, x, and how it is
      *                                                      written
@@ -321,7 +321,7 @@ final class OffsetZonesTest extends TestCase
 
     /**
      * Rows 10 moved left, whose zone went off the screen: it starts again at the first space
-     * nothing is drawn over later, up to the clear screen that erases it, if any (#126)
+     * nothing is drawn over later, up to the clear screen that erases it, if any
      *
      * @return iterable<string, array{string, int, string}> what is drawn, x, and how it is
      *                                                      written
@@ -329,7 +329,7 @@ final class OffsetZonesTest extends TestCase
     public static function cellsDrawnOver(): iterable
     {
         // ESC Z, CAN, then X in column 2, moved to column 1: the delimiter in column 2. The zone
-        // is only underlined, so X keeps its place in column 1 (#198)
+        // is only underlined, so X keeps its place in column 1
         yield 'a clear line' => [
             "\x1F\x4A\x41\x1B\x5A\x18\x1F\x4A\x42X",
             -1,
@@ -380,13 +380,9 @@ final class OffsetZonesTest extends TestCase
     }
 
     /**
-     * Text moved to column 1 whose zone's delimiter goes off the screen, its background or
-     * masking another than it shows from column 1: a delimiter of its zone is written in place
-     * of the character there, as wide and as high as it is, which is lost, so that the rest
-     * of the row shows its zone (#198). Each half of a tall one shows the zone of its row:
-     * one tall delimiter where both rows are in the same, otherwise a delimiter at normal
-     * height in each half that needs one, and a space in the other. A zone differing in
-     * underline only keeps the character, and starts again at the next space
+     * Text moved to column 1 whose zone's delimiter goes off the screen, shown on another
+     * background or masking: the character gives its place up to a delimiter of its zone, so
+     * that the rest of the row shows it. A zone differing in underline only keeps it
      *
      * @return iterable<string, array{string, int, int, array<int, list<string>>}> what is
      *     drawn, x, y, and by row, its columns from 1 once moved: each cell's text, then its

@@ -247,14 +247,14 @@ final class CodesTest extends TestCase
      */
     public static function deviations(): iterable
     {
-        // MiniPaviCli sends the cedilla with a lowercase c (#58)
+        // MiniPaviCli sends the cedilla with a lowercase c
         yield 'Ç' => ['Ç', 'ç', 'Ç'];
         // MiniPaviCli replaces the bytes it takes as undefined before encoding the characters
-        // holding them (#137): ← (e2 86 90) is sent as e2 86 20, shown as ? then a space
+        // holding them: ← (e2 86 90) is sent as e2 86 20, shown as ? then a space
         yield '←' => ['←', '? ', '←'];
         yield 'ō' => ['ō', '? ', 'o'];
         yield 'ā' => ['ā', '? ', 'a'];
-        // MiniPaviCli sends G2 codes the Minitel doesn't have, shown as _ (#137): the letter
+        // MiniPaviCli sends G2 codes the Minitel doesn't have, shown as _: the letter
         // without its accent, ß as ss, β as b
         yield 'ü' => ['ü', '_', 'u'];
         yield 'ä' => ['ä', '_', 'a'];
@@ -267,11 +267,11 @@ final class CodesTest extends TestCase
         yield 'ì' => ['ì', '_', 'i'];
         yield 'ß' => ['ß', '_', 'ss'];
         yield 'β' => ['β', '_', 'b'];
-        // MiniPaviCli doesn't encode characters the Minitel has, sent as ? (#137)
+        // MiniPaviCli doesn't encode characters the Minitel has, sent as ?
         yield '÷' => ['÷', '?', '÷'];
         yield 'Ë' => ['Ë', '?', 'Ë'];
         // MiniPaviCli doesn't encode the Latin-1 letters the Minitel doesn't have, sent as ?, or
-        // as ? and a space for those holding a byte it takes as undefined (#137): the letter
+        // as ? and a space for those holding a byte it takes as undefined: the letter
         // without its accent, in the same case, Æ æ as AE ae, Ð ð as D d, Þ þ as TH th
         foreach (['Á' => 'A', 'Í' => 'I', 'Ï' => 'I', 'Ð' => 'D', 'Ý' => 'Y'] as $letter => $shown) {
             yield $letter => [$letter, '? ', $shown];
@@ -306,7 +306,7 @@ final class CodesTest extends TestCase
         ] as $letter => $shown) {
             yield $letter => [$letter, '?', $shown];
         }
-        // The Minitel has no §, nor anything like it: Vdt sends the ? the Minitel shows (#137).
+        // The Minitel has no §, nor anything like it: Vdt sends the ? the Minitel shows.
         // Sent in 7 bits, MiniPaviCli's § is ? too: VdtTest checks the screen shows ? for it
         yield '§' => ['§', '?', '?'];
     }

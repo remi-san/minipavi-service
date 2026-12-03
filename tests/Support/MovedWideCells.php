@@ -10,12 +10,8 @@ use MiniPaviService\Vdt\Screen\Part;
 
 /**
  * What a cell of a screen moved shows, compared with the cell it comes from (MovedScreens), for
- * the halves of the double-width characters at the edges of the screen. A double-width
- * character moved partly off the screen on the right shows its left half in the last column, as
- * the Minitel shows one written there (MiniPavi's emulator, decoder.js, printG0Char()); moved
- * partly off on the left, its right half shows as a space one column wide (narrowed()) does: a
- * space's right half as it is, another character's without its glyph (its background, or its
- * colour when inverted), as the Minitel can't show a right half alone.
+ * the double-width characters at the edges: the left half in the last column, and the right
+ * half in column 1 as a space one column wide, as the Minitel can't show a right half alone.
  */
 final readonly class MovedWideCells
 {

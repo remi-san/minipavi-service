@@ -11,21 +11,16 @@ use MiniPaviService\Vdt\Screen\Screen;
 
 /**
  * The text characters a screen moved left shows in column 1 that give their place up to a
- * delimiter (#198), as MovedScreens compares them
+ * delimiter, as MovedScreens compares them
  */
 final readonly class GlyphsGivingTheirPlaceUp
 {
     private function __construct() {}
 
     /**
-     * The screen, the text characters other than a space drawn from firstCol, which a row
-     * moved left so that firstCol is its column 1 shows on a background or masked, each as a
-     * space with its attributes, in each of its cells: there, Offset writes a delimiter of
-     * that zone in their place, as wide and as high as the character, or on a tall one's
-     * rows in different zones, a space with a delimiter at normal height over each half
-     * shown on a background or masked (#198). A character shown only underlined is kept.
-     * Each cell of a half shown neither on a background nor masked, on a row whose zone
-     * doesn't start again there, is in the second list, by row and column
+     * The screen, the characters in firstCol shown on a background or masked, once moved to
+     * column 1, each as the space Offset writes in their place; and, by row and column, the
+     * cells of a half whose zone doesn't start again there
      *
      * @return array{Screen, array<int, array<int, true>>}
      */

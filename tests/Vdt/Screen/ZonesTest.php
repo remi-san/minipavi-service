@@ -87,7 +87,7 @@ final class ZonesTest extends TestCase
     /**
      * Inverse video and underline (separation, in mosaic) after SO and SI, which the Minitel
      * turns off: inverse and separation on SO and SI; an underlined zone ends at a mosaic cell
-     * (MiniPavi's emulator, setCharType(), #26)
+     * (MiniPavi's emulator, setCharType())
      *
      * @return iterable<string, array{string, int, bool, bool}>
      */
@@ -127,7 +127,7 @@ final class ZonesTest extends TestCase
      * Underline in text, a zone attribute: ESC Z and ESC Y wait for a delimiter, a space drawn
      * while an attribute waits, which isn't underlined itself and starts a zone running along
      * its row up to the next delimiter, mosaic or empty cell (MiniPavi's emulator,
-     * setUnderline(), printDelimiter(), drawRow(), #28)
+     * setUnderline(), printDelimiter(), drawRow())
      *
      * @return iterable<string, array{string, string}> what is sent, and each cell from
      *                                                 column 1: U underlined, . not, ' ' empty
@@ -226,12 +226,9 @@ final class ZonesTest extends TestCase
     }
 
     /**
-     * The background colour in text, a zone attribute: ESC P to ESC W wait for a delimiter
-     * there, and a text cell is drawn on the background of the last delimiter or mosaic cell
-     * before it on its row, black from column 1 and after an empty cell. In mosaic, the colour
-     * applies at once, and SO applies the waiting one; a delimiter with no background waiting
-     * takes the last one applied (MiniPavi's emulator, setBgColor(), setCharType(),
-     * printDelimiter(), drawRow(), #30: each case checked on its screen)
+     * The background colour, a zone attribute in text, waiting for a delimiter; in mosaic, it
+     * applies at once (MiniPavi's emulator, setBgColor(), drawRow(): each case checked on its
+     * screen)
      *
      * @return iterable<string, array{string, string}> what is sent, and the background of
      *                                                 each cell from column 1: B blue, R red,
@@ -299,7 +296,7 @@ final class ZonesTest extends TestCase
      * Masking, a zone attribute in text and in mosaic: ESC X and ESC _ wait for a delimiter,
      * and masking runs from it to the next delimiter that sets it, across mosaic and empty
      * cells, the delimiters themselves masked as what is before them (MiniPavi's emulator,
-     * setMask(), printDelimiter(), drawRow(), #30: each case checked on its screen)
+     * setMask(), printDelimiter(), drawRow(): each case checked on its screen)
      *
      * @return iterable<string, array{string, string}> what is sent, and each cell from
      *                                                 column 1: M masked, . not, ' ' empty
@@ -343,7 +340,7 @@ final class ZonesTest extends TestCase
      * A delimiter after a mosaic cell: SI keeps the background colour the mosaic cell was
      * drawn on, which the delimiter takes, if no other waits, and it starts the zone of what
      * waits, underline included, as after a text cell (MiniPavi's emulator, setCharType(),
-     * printDelimiter(), drawRow(), #95: each case checked on its screen, zoomed, the text
+     * printDelimiter(), drawRow(): each case checked on its screen, zoomed, the text
      * underlined in its own colour)
      *
      * @return iterable<string, array{string, string, string}> what is sent, and each cell from
@@ -450,7 +447,7 @@ final class ZonesTest extends TestCase
     /**
      * A tall delimiter (ESC M, ESC O) is a delimiter on the row above too, where its top half
      * is: it starts its zone there, for the cells after it on that row (MiniPavi's emulator,
-     * printDelimiter(), drawRow(), #94: each case checked on its screen). Screen keeps a tall
+     * printDelimiter(), drawRow(): each case checked on its screen). Screen keeps a tall
      * character in its bottom cell only: the cells of the row above it are what was drawn
      * there before
      *
@@ -471,7 +468,6 @@ final class ZonesTest extends TestCase
         $row9 = static fn(int $col): string => Videotex::position(9, $col);
         $row10 = static fn(int $col): string => Videotex::position(10, $col);
 
-        // The issue's two cases (seen by the tester on PR #91)
         yield 'a background' => ["{$row9(5)}XYZ{$row10(4)}{$tall}{$blue} ", 9, '   BBBB'];
         yield 'masking' => ["{$row9(5)}MNO{$row10(4)}{$mask}{$tall} ", 9, '   .MMM'];
         yield 'underline' => ["{$row9(5)}UND{$row10(4)}{$tall}" . Videotex::UNDERLINE_ON . ' ', 9, '   .UUU'];
@@ -533,7 +529,7 @@ final class ZonesTest extends TestCase
     /**
      * Tall text is text on the row above too, with or without a tall delimiter (as
      * zonesOnTheRowAbove()), carrying the zone of that row on or ending the one of a delimiter
-     * it is drawn over (MiniPavi's emulator, printG0Char(), drawRow(), #94: each case checked
+     * it is drawn over (MiniPavi's emulator, printG0Char(), drawRow(): each case checked
      * on its screen)
      *
      * @return iterable<string, array{string, int, string}> what is sent, the row looked at,
@@ -572,7 +568,7 @@ final class ZonesTest extends TestCase
         ];
         // The delimiter's space, in column 4, is shown out of a zone too
         yield 'tall text over a delimiter' => ["{$row9(2)}ab{$blue} cd{$row10(4)}{$tall}x", 9, ' .....'];
-        // In a zone, the one before the delimiter carries on (checked by the tester on PR #144)
+        // In a zone, the one before the delimiter carries on (checked in MiniPavi's emulator)
         yield 'tall text over a delimiter in a zone' => [
             "{$row9(1)}{$red} ab{$green} cdef{$row10(4)}{$tall}x",
             9,
@@ -588,7 +584,7 @@ final class ZonesTest extends TestCase
     }
 
     /**
-     * The row above row 1 is the status row (checked in MiniPavi's emulator, #94): a tall
+     * The row above row 1 is the status row (checked in MiniPavi's emulator): a tall
      * delimiter on row 1 starts its zone there too; ESC M sent on row 1 is discarded, so a
      * delimiter drawn after it is a cell high
      *

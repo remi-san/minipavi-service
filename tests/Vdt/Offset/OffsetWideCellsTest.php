@@ -109,7 +109,7 @@ final class OffsetWideCellsTest extends TestCase
      * Double-width and double-size cells moved right partly off the screen: their left half
      * shows in the last column, as the Minitel shows a wide character written there
      * (MiniPavi's emulator, decoder.js, printG0Char(), printDelimiter(): the cells past the
-     * last column aren't drawn), not nothing (#152)
+     * last column aren't drawn), not nothing
      *
      * @return iterable<string, array{string, int}> what is drawn, and x
      */
@@ -137,7 +137,7 @@ final class OffsetWideCellsTest extends TestCase
      * Double-width and double-size spaces and delimiters moved left partly off the screen:
      * the right half that stays shows as a space one column wide does, so it is written as
      * one (at normal width, or double height for double size), and a delimiter's zone starts
-     * there (#152). The Minitel can't show a right half alone (MiniPavi's emulator,
+     * there. The Minitel can't show a right half alone (MiniPavi's emulator,
      * decoder.js, locate() ignores column 0, and a character is drawn from its left half)
      *
      * @return iterable<string, array{string, int}> what is drawn from row 10, column 1, and x
@@ -159,12 +159,9 @@ final class OffsetWideCellsTest extends TestCase
     }
 
     /**
-     * Double-width and double-size characters other than a space moved left so that only their
-     * right half stays: the Minitel can't show a right half alone (a character is drawn from
-     * its left half, and a positioning in column 0 is ignored: MiniPavi's emulator, decoder.js,
-     * locate()), so it is written as a space one column wide, with its attributes, which shows
-     * its background (or its colour, inverted) without its glyph, rather than nothing, which
-     * would leave what was drawn there before it (#152)
+     * Wide characters other than a space moved left so that only their right half stays,
+     * which the Minitel can't show alone (MiniPavi's emulator, decoder.js, locate()): written
+     * as a space one column wide, which shows their background without their glyph
      *
      * @return iterable<string, array{string, int}> what is drawn from row 10, column 1, and x
      */
@@ -189,7 +186,7 @@ final class OffsetWideCellsTest extends TestCase
     /**
      * A zone whose delimiter goes off the screen starts again at the right half of a
      * double-width or double-size character that stays in column 1, written as a space one
-     * column wide (#170): the cells after it show their zone from column 2, rather than from
+     * column wide: the cells after it show their zone from column 2, rather than from
      * the next space
      *
      * @return iterable<string, array{string, int, int}> what is drawn, x and y
@@ -213,7 +210,7 @@ final class OffsetWideCellsTest extends TestCase
             -3,
             0,
         ];
-        // The fuzzer's (#168): an underlining zone from column 4 of tall spaces, a
+        // An underlining zone from column 4 of tall spaces, a
         // double-width L at normal height over columns 5 and 6
         yield 'tall spaces after it, moved up' => [
             "\x1F\x4A\x41N\x1B\x4D \x1B\x5AS      \x1F\x4A\x45\x1B\x4EL",
@@ -238,7 +235,7 @@ final class OffsetWideCellsTest extends TestCase
     /**
      * Double-width and double-size spaces and delimiters in the last column, which shows their
      * left half only, moved left: that half is written as a space one column wide, and the
-     * column after it stays as it was, as in the source (#152)
+     * column after it stays as it was, as in the source
      *
      * @return iterable<string, array{string, int}> what is drawn, and x
      */
