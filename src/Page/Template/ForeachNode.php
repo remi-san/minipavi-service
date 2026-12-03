@@ -15,14 +15,12 @@ use MiniPaviService\InvalidValueException;
 final readonly class ForeachNode implements Node
 {
     /**
-     * @param string $items variable holding the items (array or iterable)
-     * @param int $row first row of the first item; relative to the enclosing item if nested
+     * @param ForeachLoop $loop its attributes: the items, the name of each, their rows
+     * @param Nodes $children drawn once per item
+     * @param string $location file and line of the <foreach>, for its errors
      */
     public function __construct(
-        private string $items,
-        private string $as,
-        private int $row,
-        private int $step,
+        private ForeachLoop $loop,
         private Nodes $children,
         private string $location,
     ) {}
@@ -30,24 +28,24 @@ final readonly class ForeachNode implements Node
     public function elements(Scope $scope): array
     {
         try {
-            $items = $scope->value($this->items);
+            $items = $scope->value($this->loop->items);
         } catch (InvalidValueException $e) {
             throw new TemplateException("{$this->location}: <foreach>: " . $e->getMessage(), previous: $e);
         }
         if (!is_iterable($items)) {
             throw new TemplateException(
-                "{$this->location}: <foreach>: {{{$this->items}}} is not a list (" . get_debug_type($items) . ')',
+                "{$this->location}: <foreach>: {{{$this->loop->items}}} is not a list (" . get_debug_type($items) . ')',
             );
         }
         $items = is_array($items) ? array_values($items) : iterator_to_array($items, preserve_keys: false);
 
-        $start = $scope->rows()->rowOf($this->row);
+        $start = $scope->rows()->rowOf($this->loop->row);
         $count = count($items);
         $elements = [];
         foreach ($items as $i => $item) {
             $itemScope = $scope->with(
                 [
-                    $this->as => $item,
+                    $this->loop->as => $item,
                     'loop' => [
                         'index' => $i + 1,
                         'count' => $count,
@@ -55,7 +53,7 @@ final readonly class ForeachNode implements Node
                         'last' => $i === ($count - 1),
                     ],
                 ],
-                $start + ($i * $this->step),
+                $start + ($i * $this->loop->step),
             );
             array_push($elements, ...$this->children->elements($itemScope));
         }

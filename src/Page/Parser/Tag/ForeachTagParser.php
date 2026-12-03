@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace MiniPaviService\Page\Parser\Tag;
 
 use MiniPaviService\Page\Building\PageXmlException;
+use MiniPaviService\Page\Template\ForeachLoop;
+use MiniPaviService\Page\Template\ForeachNode;
 use MiniPaviService\Page\Template\Nodes;
 
 /**
@@ -35,6 +37,6 @@ final readonly class ForeachTagParser implements TagParser
         });
         $children = $nodes->parse($tag->element, $position->inLoop());
 
-        return ParsedNodes::node($loop->node(new Nodes($children->nodes), $tag->at));
+        return ParsedNodes::node(new ForeachNode($loop, new Nodes($children->nodes), $tag->at));
     }
 }
