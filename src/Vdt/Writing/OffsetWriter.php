@@ -110,22 +110,8 @@ final class OffsetWriter implements ScreenListener
         }
         if ($above !== null) {
             // The zone of the row above starts again in its top half: a delimiter at normal
-            // height over it
-            $this->delimiterOnTop(new Position($position->row - 1, $position->col), $attributes->flattened(), $above);
-        }
-    }
-
-    /**
-     * Writes a delimiter starting zone at position, moved, at normal height (attributes), over
-     * the top half of the tall space drawn in its column on the row below, once that space is
-     * written
-     */
-    private function delimiterOnTop(Position $position, Attributes $attributes, Zone $zone): void
-    {
-        $this->zones->delimiter($position, $attributes, $zone);
-        $moved = $this->moved($position, ' ', $attributes);
-        if ($moved !== null) {
-            $this->out->delimiter($moved->position, $moved->attributes, $zone);
+            // height over it, once that space is written
+            $this->writeDelimiter(new Position($position->row - 1, $position->col), $attributes->flattened(), $above);
         }
     }
 
