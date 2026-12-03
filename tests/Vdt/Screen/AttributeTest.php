@@ -85,7 +85,7 @@ final class AttributeTest extends TestCase
     }
 
     /**
-     * Each attribute sets its own character attribute, and its opposite sets it back
+     * Each attribute sets its own character attribute
      */
     public function testEachAttributeSetsItsCharacterAttribute(): void
     {
@@ -96,18 +96,34 @@ final class AttributeTest extends TestCase
         self::assertTrue($defaults->with(Underlining::Underline)->isUnderlined());
         self::assertTrue($defaults->with(Inversion::Inverse)->isInverse());
         self::assertTrue($defaults->with(CharacterSize::Double)->isDoubleHeight());
-        foreach ([
-            [Blinking::Blink, Blinking::Fixed],
-            [Masking::Mask, Masking::Unmask],
-            [Underlining::Underline, Underlining::NoUnderline],
-            [Inversion::Inverse, Inversion::NoInverse],
-            [CharacterSize::Double, CharacterSize::Normal],
-            [new TextColor(Color::Red), new TextColor(Color::White)],
-            [new BackgroundColor(Color::Red), new BackgroundColor(Color::Black)],
-        ] as [$on, $off]) {
-            self::assertEquals($defaults, $defaults->with($on)->with($off), $on->code());
-            self::assertNotEquals($defaults, $defaults->with($on), $on->code());
-        }
+    }
+
+    /**
+     * Attributes, each with its opposite
+     *
+     * @return iterable<string, array{Attribute, Attribute}>
+     */
+    public static function opposites(): iterable
+    {
+        yield 'blinking' => [Blinking::Blink, Blinking::Fixed];
+        yield 'masking' => [Masking::Mask, Masking::Unmask];
+        yield 'underlining' => [Underlining::Underline, Underlining::NoUnderline];
+        yield 'inversion' => [Inversion::Inverse, Inversion::NoInverse];
+        yield 'size' => [CharacterSize::Double, CharacterSize::Normal];
+        yield 'text color' => [new TextColor(Color::Red), new TextColor(Color::White)];
+        yield 'background color' => [new BackgroundColor(Color::Red), new BackgroundColor(Color::Black)];
+    }
+
+    /**
+     * An attribute changes the character attributes, and its opposite sets them back
+     */
+    #[DataProvider('opposites')]
+    public function testAnAttributesOppositeSetsItBack(Attribute $on, Attribute $off): void
+    {
+        $defaults = Attributes::defaults();
+
+        self::assertEquals($defaults, $defaults->with($on)->with($off), $on->code());
+        self::assertNotEquals($defaults, $defaults->with($on), $on->code());
     }
 
     /**
@@ -172,26 +188,52 @@ final class AttributeTest extends TestCase
     }
 
     /**
+     * The attributes other than masking, underlining and the background colour
+     *
+     * @return iterable<string, array{Attribute}>
+     */
+    public static function notWaiting(): iterable
+    {
+        yield 'text color' => [new TextColor(Color::Red)];
+        yield 'size' => [CharacterSize::DoubleWidth];
+        yield 'blinking' => [Blinking::Blink];
+        yield 'inversion' => [Inversion::Inverse];
+    }
+
+    /**
      * Only masking, underlining and the background colour wait for a delimiter: the others
      * leave the zone attributes as they are
      */
-    public function testOnlyZoneAttributesWait(): void
+    #[DataProvider('notWaiting')]
+    public function testOnlyZoneAttributesWait(Attribute $attribute): void
     {
         $zone = Zone::none();
 
-        foreach ([
-            new TextColor(Color::Red),
-            CharacterSize::DoubleWidth,
-            Blinking::Blink,
-            Inversion::Inverse,
-        ] as $attribute) {
-            self::assertFalse($attribute->waitsIn(Attributes::defaults()), $attribute->code());
-            self::assertSame($zone, $attribute->waitingIn($zone), $attribute->code());
-        }
-        foreach ([new BackgroundColor(Color::Red), Masking::Mask, Underlining::Underline] as $attribute) {
-            self::assertTrue($attribute->waitsIn(Attributes::defaults()), $attribute->code());
-            self::assertTrue($attribute->waitingIn($zone)->isWaiting(), $attribute->code());
-        }
+        self::assertFalse($attribute->waitsIn(Attributes::defaults()), $attribute->code());
+        self::assertSame($zone, $attribute->waitingIn($zone), $attribute->code());
+    }
+
+    /**
+     * Masking, underlining and the background colour
+     *
+     * @return iterable<string, array{Attribute}>
+     */
+    public static function zoneAttributes(): iterable
+    {
+        yield 'background color' => [new BackgroundColor(Color::Red)];
+        yield 'masking' => [Masking::Mask];
+        yield 'underlining' => [Underlining::Underline];
+    }
+
+    /**
+     * Masking, underlining and the background colour wait for a delimiter, which starts the
+     * zone they set
+     */
+    #[DataProvider('zoneAttributes')]
+    public function testZoneAttributesWait(Attribute $attribute): void
+    {
+        self::assertTrue($attribute->waitsIn(Attributes::defaults()), $attribute->code());
+        self::assertTrue($attribute->waitingIn(Zone::none())->isWaiting(), $attribute->code());
     }
 
     /**
