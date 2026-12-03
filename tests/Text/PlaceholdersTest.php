@@ -160,4 +160,29 @@ final class PlaceholdersTest extends TestCase
     {
         self::assertSame('{{user-name}}', (new Placeholders(['user' => 'Ada']))->substitute('{{user-name}}'));
     }
+
+    /**
+     * @return iterable<string, array{string, bool, bool}> variable, whether it is a name, and
+     *                                                    a path
+     */
+    public static function variables(): iterable
+    {
+        yield 'a name' => ['user', true, true];
+        yield 'a name starting with _' => ['_user1', true, true];
+        yield 'a dotted path' => ['user.address.city', false, true];
+        yield 'a path to an index' => ['items.0', false, true];
+        yield 'starting with a digit' => ['1user', false, false];
+        yield 'a dash' => ['user-name', false, false];
+        yield 'a trailing dot' => ['user.', false, false];
+        yield 'a space' => ['user name', false, false];
+        yield 'braces' => ['{{user}}', false, false];
+        yield 'empty' => ['', false, false];
+    }
+
+    #[DataProvider('variables')]
+    public function testTellsTheNamesAndPathsOfVariables(string $variable, bool $name, bool $path): void
+    {
+        self::assertSame($name, Placeholders::isName($variable));
+        self::assertSame($path, Placeholders::isPath($variable));
+    }
 }
