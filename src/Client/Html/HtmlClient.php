@@ -6,7 +6,6 @@ namespace MiniPaviService\Client\Html;
 
 use MiniPaviService\Client\Client;
 use MiniPaviService\Gateway\GatewayRequest;
-use MiniPaviService\Message\Messages;
 use MiniPaviService\Minitel\ConnectionCode;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -23,11 +22,9 @@ final readonly class HtmlClient implements Client
 {
     /**
      * @param HtmlForm $form the page's
-     * @param Messages $messages the service's: the error leaving it
      */
     public function __construct(
         private HtmlForm $form,
-        private Messages $messages,
     ) {}
 
     /**
@@ -46,7 +43,6 @@ final readonly class HtmlClient implements Client
             $posted->page,
             $serviceUrl,
             $this->form,
-            $this->messages,
         );
     }
 
@@ -64,6 +60,6 @@ final readonly class HtmlClient implements Client
      */
     private function blankPage(GatewayRequest $request, string $serviceUrl): HtmlExchange
     {
-        return new HtmlExchange($request, new HtmlPageState(), $serviceUrl, $this->form, $this->messages);
+        return new HtmlExchange($request, new HtmlPageState(), $serviceUrl, $this->form);
     }
 }

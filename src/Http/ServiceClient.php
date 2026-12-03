@@ -55,7 +55,7 @@ final readonly class ServiceClient
         return new self(
             'web',
             new QueryParameterEquals('web', 'true'),
-            new HtmlClient(new HtmlForm(new HtmlRenderer($fontFile), $messages), $messages),
+            new HtmlClient(new HtmlForm(new HtmlRenderer($fontFile), $messages)),
         );
     }
 
