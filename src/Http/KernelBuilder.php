@@ -7,8 +7,6 @@ namespace MiniPaviService\Http;
 use MiniPaviService\Client\Html\HtmlRenderer;
 use MiniPaviService\Core\Context\ContextSerializer;
 use MiniPaviService\Core\Context\Signing\ContextSigner;
-use MiniPaviService\Core\Context\Signing\HmacContextSigner;
-use MiniPaviService\Core\Context\Signing\UnsignedContext;
 use MiniPaviService\Core\Routing\Router;
 use MiniPaviService\Core\Service;
 use MiniPaviService\Core\Sessions;
@@ -44,8 +42,7 @@ use Psr\Log\NullLogger;
 final readonly class KernelBuilder
 {
     /**
-     * @param string $contextKey key signing the context (HmacContextSigner); '': none
-     * @param bool $unsignedContext whether the context isn't signed, without a key
+     * @param ?ContextSigning $signing how the context is signed; null: not chosen yet
      * @param list<ConditionalRequestHandler> $handlers the service's, tried first
      * @param array<string, ServiceClient> $clients tried next, in this order, by name
      */
@@ -53,8 +50,7 @@ final readonly class KernelBuilder
         private Router $router,
         private Messages $messages,
         private LoggerInterface $logger,
-        private string $contextKey,
-        private bool $unsignedContext,
+        private ?ContextSigning $signing,
         private RequestUrl $requestUrl,
         private EmulatorConfig $emulator,
         private array $handlers,
@@ -71,8 +67,7 @@ final readonly class KernelBuilder
             $router,
             $messages,
             new NullLogger(),
-            contextKey: '',
-            unsignedContext: false,
+            signing: null,
             requestUrl: new RequestUrl(),
             emulator: new EmulatorConfig(),
             handlers: [],
@@ -97,7 +92,7 @@ final readonly class KernelBuilder
      */
     public function withContextKey(#[\SensitiveParameter] string $key): self
     {
-        return $this->with(contextKey: $key, unsignedContext: false);
+        return $this->withSigning($key === '' ? null : new KeyContextSigning($key));
     }
 
     /**
@@ -107,7 +102,7 @@ final readonly class KernelBuilder
      */
     public function withUnsignedContext(): self
     {
-        return $this->with(contextKey: '', unsignedContext: true);
+        return $this->withSigning(new NoContextSigning());
     }
 
     /**
@@ -186,9 +181,6 @@ final readonly class KernelBuilder
      */
     private function with(
         ?LoggerInterface $logger = null,
-        #[\SensitiveParameter]
-        ?string $contextKey = null,
-        ?bool $unsignedContext = null,
         ?RequestUrl $requestUrl = null,
         ?EmulatorConfig $emulator = null,
         ?array $handlers = null,
@@ -199,13 +191,31 @@ final readonly class KernelBuilder
             $this->router,
             $this->messages,
             $logger ?? $this->logger,
-            $contextKey ?? $this->contextKey,
-            $unsignedContext ?? $this->unsignedContext,
+            $this->signing,
             $requestUrl ?? $this->requestUrl,
             $emulator ?? $this->emulator,
             $handlers ?? $this->handlers,
             $clients ?? $this->clients,
             $maxPageChanges ?? $this->maxPageChanges,
+        );
+    }
+
+    /**
+     * A copy signing the context as chosen; null: not chosen. Not with(), where null means
+     * "not given"
+     */
+    private function withSigning(?ContextSigning $signing): self
+    {
+        return new self(
+            $this->router,
+            $this->messages,
+            $this->logger,
+            $signing,
+            $this->requestUrl,
+            $this->emulator,
+            $this->handlers,
+            $this->clients,
+            $this->maxPageChanges,
         );
     }
 
@@ -301,14 +311,6 @@ final readonly class KernelBuilder
      */
     private function chosenSigner(): ?ContextSigner
     {
-        if ($this->contextKey !== '') {
-            return new HmacContextSigner($this->contextKey);
-        }
-        if (!$this->unsignedContext) {
-            return null;
-        }
-        $this->logger->warning('The context is not signed: it can be forged');
-
-        return new UnsignedContext();
+        return $this->signing?->signer($this->logger);
     }
 }
