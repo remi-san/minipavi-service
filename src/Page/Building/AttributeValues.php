@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MiniPaviService\Page\Building;
 
 use MiniPaviService\InvalidValueException;
+use MiniPaviService\Minitel\Color;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\Mask;
 use MiniPaviService\Minitel\Position;
@@ -194,6 +195,28 @@ final readonly class AttributeValues
             . implode(', ', array_map(static fn(\BackedEnum $case) => $case->value, $cases))
             . ')',
         );
+    }
+
+    /**
+     * The colour named by the attribute (Color's values: red, blue...), or default if absent:
+     * white, the foreground of the screen, unless another is given (e.g. green for a key)
+     *
+     * @throws PageXmlException for another value, naming the colours
+     */
+    public function color(string $name, Color $default = Color::White): Color
+    {
+        return $this->optionalColor($name) ?? $default;
+    }
+
+    /**
+     * The colour named by the attribute (Color's values: red, blue...), or null if absent (e.g.
+     * no background)
+     *
+     * @throws PageXmlException for another value, naming the colours
+     */
+    public function optionalColor(string $name): ?Color
+    {
+        return $this->enum($name, ...Color::cases());
     }
 
     /**

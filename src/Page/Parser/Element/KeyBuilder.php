@@ -30,8 +30,8 @@ final readonly class KeyBuilder implements ElementBuilder
         return new Key(
             $text,
             $attributes->position(),
-            color: $attributes->enum('color', ...Color::cases()) ?? Color::Green,
-            bg: $attributes->enum('bg', ...Color::cases()),
+            color: $attributes->color('color', default: Color::Green),
+            bg: $attributes->optionalColor('bg'),
         );
     }
 }

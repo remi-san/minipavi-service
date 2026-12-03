@@ -99,4 +99,48 @@ final class AttributeValuesTest extends TestCase
 
         (new AttributeValues(['color' => 'green']))->enum('color', Color::Red, Color::Blue);
     }
+
+    public function testAColorIsTheOneNamedByTheAttribute(): void
+    {
+        $values = new AttributeValues(['color' => 'blue', 'bg' => 'red']);
+
+        self::assertSame(Color::Blue, $values->color('color'));
+        self::assertSame(Color::Red, $values->optionalColor('bg'));
+    }
+
+    public function testAColorAbsentIsWhiteByDefault(): void
+    {
+        self::assertSame(Color::White, (new AttributeValues([]))->color('color'));
+    }
+
+    public function testAColorAbsentIsTheDefaultGiven(): void
+    {
+        self::assertSame(Color::Green, (new AttributeValues([]))->color('color', default: Color::Green));
+    }
+
+    public function testAnOptionalColorAbsentIsNone(): void
+    {
+        self::assertNull((new AttributeValues([]))->optionalColor('bg'));
+    }
+
+    /**
+     * @return iterable<string, array{\Closure(AttributeValues): ?Color}>
+     */
+    public static function colorReads(): iterable
+    {
+        yield 'color' => [static fn(AttributeValues $values) => $values->color('color')];
+        yield 'optional color' => [static fn(AttributeValues $values) => $values->optionalColor('color')];
+    }
+
+    /**
+     * @param \Closure(AttributeValues): ?Color $read
+     */
+    #[DataProvider('colorReads')]
+    public function testAnUnknownColorIsAnErrorNamingTheColors(\Closure $read): void
+    {
+        $this->expectException(PageXmlException::class);
+        $this->expectExceptionMessage('unknown color "pink" (black, red, green, yellow, blue, magenta, cyan, white)');
+
+        $read(new AttributeValues(['color' => 'pink']));
+    }
 }

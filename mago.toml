@@ -73,6 +73,15 @@ exclude = [
     "src/Vdt/Writing/Writer.php",
 ]
 
+# cyclomatic-complexity, as too-many-methods: a class over its threshold is split when it has
+# more than one concern; one whose complexity is the sum of small, independent methods of one
+# cohesive API, which a split would make worse, is excluded below, its reason next to it
+[linter.rules.cyclomatic-complexity]
+exclude = [
+    # Typed readers of one element's attributes, one per kind of value, each checking its value
+    "src/Page/Building/AttributeValues.php",
+]
+
 # Layers of src/, each using only those below it (mago guard, in composer analyse). At the
 # bottom, the helpers; then Minitel (the terminal's facts) <- Vdt (Videotex, and the screen it
 # draws, as a model: Client\Html draws it in HTML) <- Gateway (what MiniPavi sends and is

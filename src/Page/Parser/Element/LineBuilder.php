@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Page\Parser\Element;
 
-use MiniPaviService\Minitel\Color;
 use MiniPaviService\Minitel\Span;
 use MiniPaviService\Page\Building\AttributeValues;
 use MiniPaviService\Page\Building\ElementBuilder;
@@ -36,7 +35,7 @@ final readonly class LineBuilder implements ElementBuilder
         return new Line(
             new Span($attributes->position(), $attributes->optionalInt('length')),
             char: self::CHARS[$char] ?? $char,
-            color: $attributes->enum('color', ...Color::cases()) ?? Color::White,
+            color: $attributes->color('color'),
         );
     }
 }
