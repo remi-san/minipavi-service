@@ -888,7 +888,7 @@ own by giving its `PageElements` with the framework's, in an `ElementSets`. For 
 `builders()` gets the files of the page's folder (`PageFiles`) and the page's messages, and
 returns a `Page\Building\ElementBuilder` per element: its tag, and how it is built from its
 attributes (an `AttributeValues`, reading them typed: `int()`,
-`enum('color', ...Color::cases())`, `position()` for `row` and `col`...) and text (placeholders
+`color('color')` (white by default), `optionalColor('bg')`, `position()` for `row` and `col`...) and text (placeholders
 already replaced). The builder is also told where the element is, a `Placement`, and decides what that
 means for it: `checkPlacement()`, when the page is read, may refuse it there
 (`$placement->refuseInLoop()` for an element drawn once per page, as `<endkey>`), and `build()`
