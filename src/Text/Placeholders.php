@@ -46,11 +46,11 @@ final readonly class Placeholders
 
     /**
      * Whether name can be a variable's (e.g. the as of a <foreach>): user, but not user.name,
-     * 1user or user-name
+     * 1user, user-name or user followed by a newline (\z, where $ would allow one)
      */
     public static function isName(string $name): bool
     {
-        return preg_match('/^' . self::NAME . '$/', $name) === 1;
+        return preg_match('/^' . self::NAME . '\z/', $name) === 1;
     }
 
     /**
@@ -59,7 +59,7 @@ final readonly class Placeholders
      */
     public static function isPath(string $path): bool
     {
-        return preg_match('/^' . self::PATH . '$/', $path) === 1;
+        return preg_match('/^' . self::PATH . '\z/', $path) === 1;
     }
 
     /**

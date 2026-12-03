@@ -177,6 +177,8 @@ final class PlaceholdersTest extends TestCase
         yield 'a space' => ['user name', false, false];
         yield 'braces' => ['{{user}}', false, false];
         yield 'empty' => ['', false, false];
+        yield 'a name and a newline' => ["user\n", false, false];
+        yield 'a path and a newline' => ["user.name\n", false, false];
     }
 
     #[DataProvider('variables')]
