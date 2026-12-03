@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Page\Parser\Element;
 
-use MiniPaviService\Minitel\Color;
 use MiniPaviService\Page\Building\AttributeValues;
 use MiniPaviService\Page\Building\ElementBuilder;
 use MiniPaviService\Page\Building\Placement;
@@ -28,7 +27,7 @@ final readonly class KeyBuilder implements ElementBuilder
         return new Key(
             $text,
             $attributes->position(),
-            color: $attributes->color('color', default: Color::Green),
+            color: $attributes->color('color', default: Key::DEFAULT_COLOR),
             bg: $attributes->optionalColor('bg'),
         );
     }

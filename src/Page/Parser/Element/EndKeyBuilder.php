@@ -6,13 +6,13 @@ namespace MiniPaviService\Page\Parser\Element;
 
 use MiniPaviService\Message\FrameworkMessage;
 use MiniPaviService\Message\Messages;
-use MiniPaviService\Minitel\Color;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Page\Building\AttributeValues;
 use MiniPaviService\Page\Building\ElementBuilder;
 use MiniPaviService\Page\Building\Placement;
 use MiniPaviService\Page\Display\Element;
 use MiniPaviService\Page\Display\EndKey;
+use MiniPaviService\Page\Display\Key;
 use MiniPaviService\Page\Parser\StandardElement;
 
 /**
@@ -40,7 +40,7 @@ final readonly class EndKeyBuilder implements ElementBuilder
             $this->messages->get(FrameworkMessage::EndKey),
             $this->messages->get(FrameworkMessage::EndKeyShift),
             self::position($attributes->optionalInt('row')),
-            color: $attributes->color('color', default: Color::Green),
+            color: $attributes->color('color', default: Key::DEFAULT_COLOR),
         );
     }
 

@@ -16,6 +16,9 @@ use MiniPaviService\Vdt\Videotex;
  */
 final readonly class Key implements Element
 {
+    /** Colour of a key badge, unless another is given: that of <key> and <endkey> */
+    public const DEFAULT_COLOR = Color::Green;
+
     /**
      * @param ?Color $bg background around the badge, e.g. to draw it on a colored bar; it applies
      * from the badge's first character, a space
