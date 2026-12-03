@@ -6,6 +6,7 @@ namespace MiniPaviService\Vdt\Screen;
 
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\ScreenSize;
+use MiniPaviService\Vdt\Playing\ClearedSpaces;
 use MiniPaviService\Vdt\Playing\Player;
 use MiniPaviService\Vdt\Playing\ScreenListener;
 use MiniPaviService\Vdt\Playing\StandInSpace;
@@ -49,7 +50,15 @@ final class ScreenCells implements ScreenListener
      */
     public function glyph(Position $position, string $bytes, Attributes $attributes): void
     {
-        $this->fill($position->row, $position->col, $bytes, $attributes);
+        $row = $position->row;
+        $col = $position->col;
+        foreach (CoveredCells::of($row, $col, $attributes) as [$cellRow, $cellCol]) {
+            if ($cellCol > ScreenSize::COLS) {
+                continue;
+            }
+            $part = new Part(right: $cellCol > $col, bottom: $cellRow === $row && $attributes->height() > 1);
+            $this->cells[$cellRow][$cellCol] = new Cell($bytes, $attributes, $part);
+        }
         $this->zones->draw($position, $attributes);
     }
 
@@ -69,14 +78,11 @@ final class ScreenCells implements ScreenListener
     }
 
     /**
-     * CAN at position: a space in each column to the last (Zones::clearLine())
+     * CAN at position: as the spaces it draws (ClearedSpaces)
      */
     public function clearLine(Position $position, Attributes $attributes, ?Zone $delimiter): void
     {
-        for ($space = $position->col; $space <= ScreenSize::COLS; $space++) {
-            $this->fill($position->row, $space, bytes: ' ', attributes: $attributes);
-        }
-        $this->zones->clearLine($position, $attributes, $delimiter);
+        (new ClearedSpaces($position, $attributes, $delimiter))->tellTo($this);
     }
 
     public function clear(): void
@@ -110,21 +116,6 @@ final class ScreenCells implements ScreenListener
         }
 
         return $cells;
-    }
-
-    /**
-     * Puts a character drawn at row, col in each cell it covers (CoveredCells), the part of
-     * it the cell shows (Part): see glyph()
-     */
-    private function fill(int $row, int $col, string $bytes, Attributes $attributes): void
-    {
-        foreach (CoveredCells::of($row, $col, $attributes) as [$cellRow, $cellCol]) {
-            if ($cellCol > ScreenSize::COLS) {
-                continue;
-            }
-            $part = new Part(right: $cellCol > $col, bottom: $cellRow === $row && $attributes->height() > 1);
-            $this->cells[$cellRow][$cellCol] = new Cell($bytes, $attributes, $part);
-        }
     }
 
     /**

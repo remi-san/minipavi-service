@@ -84,7 +84,14 @@ final class ShownScreen
     public function glyph(Position $position, string $bytes, Attributes $attributes): void
     {
         $this->zones->draw($position, $attributes);
-        $this->cover($position, $bytes, $attributes);
+        // In each cell it covers, whether it shows a text character, drawn where, and whether
+        // it is a space
+        $text = $attributes->isMosaic()
+            ? null
+            : new ShownText($position, $bytes === ' ', $attributes->width(), $attributes->height());
+        foreach (CoveredCells::of($position->row, $position->col, $attributes) as [$cellRow, $cellCol]) {
+            $this->text[$cellRow][$cellCol] = $text;
+        }
     }
 
     /**
@@ -94,32 +101,6 @@ final class ShownScreen
     {
         $this->glyph($position, ' ', $attributes);
         $this->zones->delimiter($position, $attributes, $zone);
-    }
-
-    /**
-     * CAN at position (Zones::clearLine()): spaces with these attributes up to the last
-     * column, on the row above too in double height
-     */
-    public function clearLine(Position $position, Attributes $attributes, ?Zone $delimiter): void
-    {
-        $this->zones->clearLine($position, $attributes, $delimiter);
-        for ($cleared = $position->col; $cleared <= ScreenSize::COLS; $cleared++) {
-            $this->cover(new Position($position->row, $cleared), ' ', $attributes);
-        }
-    }
-
-    /**
-     * Remembers, in each cell a character drawn at position covers (CoveredCells), whether
-     * it shows a text character, drawn where, and whether it is a space
-     */
-    private function cover(Position $position, string $bytes, Attributes $attributes): void
-    {
-        $text = $attributes->isMosaic()
-            ? null
-            : new ShownText($position, $bytes === ' ', $attributes->width(), $attributes->height());
-        foreach (CoveredCells::of($position->row, $position->col, $attributes) as [$cellRow, $cellCol]) {
-            $this->text[$cellRow][$cellCol] = $text;
-        }
     }
 
     /**

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MiniPaviService\Vdt\Screen;
 
 use MiniPaviService\Minitel\Position;
+use MiniPaviService\Vdt\Playing\ClearedSpaces;
 use MiniPaviService\Vdt\Playing\Player;
 use MiniPaviService\Vdt\Playing\ScreenListener;
 use MiniPaviService\Vdt\Playing\StandInSpace;
@@ -59,7 +60,8 @@ final class ShownScreens implements ScreenListener
 
     public function clearLine(Position $position, Attributes $attributes, ?Zone $delimiter): void
     {
-        $this->screen->clearLine($position, $attributes, $delimiter);
+        // As the spaces it draws
+        (new ClearedSpaces($position, $attributes, $delimiter))->tellTo($this);
     }
 
     public function clear(): void
