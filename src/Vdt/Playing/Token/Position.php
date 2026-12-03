@@ -8,7 +8,7 @@ use MiniPaviService\Vdt\Playing\Pen;
 use MiniPaviService\Vdt\Screen\Cursor;
 
 /**
- * US: positions the cursor at row, col, ignored outside the screen (Cursor::position())
+ * US: positions the cursor at row, col, ignored outside the screen (Cursor::moveTo())
  *
  * @internal
  */
@@ -27,6 +27,6 @@ final readonly class Position extends ErasingNothing
 
     public function playOn(Cursor $cursor, Pen $pen): void
     {
-        $cursor->position($this->row, $this->col);
+        $cursor->moveTo($this->row, $this->col);
     }
 }

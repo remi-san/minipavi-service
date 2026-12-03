@@ -35,7 +35,7 @@ final readonly class ClearedSpaces
     public function tellTo(ScreenListener $listener): void
     {
         $width = $this->attributes->width();
-        $spaces = Cursor::at($this->position->row, $this->position->col, $this->attributes);
+        $spaces = Cursor::at($this->position, $this->attributes);
         $first = $this->position->col;
         if ($this->delimiter !== null) {
             $listener->delimiter($this->position, $this->attributes, $this->delimiter);
@@ -43,7 +43,7 @@ final readonly class ClearedSpaces
             $first++;
         }
         for ($space = $first; $space <= ScreenSize::COLS; $space++) {
-            $listener->glyph(new Position($spaces->row(), $spaces->col()), ' ', $this->attributes);
+            $listener->glyph($spaces->position(), ' ', $this->attributes);
             $spaces->advance($width);
         }
     }

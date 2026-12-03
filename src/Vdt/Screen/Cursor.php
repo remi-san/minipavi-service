@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Vdt\Screen;
 
+use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\ScreenSize;
 use MiniPaviService\Vdt\Screen\Attribute\Attribute;
 use MiniPaviService\Vdt\Screen\Attribute\Charset;
@@ -36,33 +37,26 @@ final class Cursor
     }
 
     /**
-     * A cursor at row, col, drawing with these attributes: to follow where what is drawn from
+     * A cursor at position, drawing with these attributes: to follow where what is drawn from
      * there goes (advance())
      */
-    public static function at(int $row, int $col, Attributes $attributes): self
+    public static function at(Position $position, Attributes $attributes): self
     {
         $cursor = new self();
-        $cursor->row = $row;
-        $cursor->col = $col;
+        $cursor->row = $position->row;
+        $cursor->col = $position->col;
         $cursor->attributes = $attributes;
 
         return $cursor;
     }
 
     /**
-     * Row of the cursor: 0 (the status row) to ScreenSize::ROWS
+     * Where the cursor is: always on the screen, as each move keeps it there (moveTo()
+     * ignores a position off it)
      */
-    public function row(): int
+    public function position(): Position
     {
-        return $this->row;
-    }
-
-    /**
-     * Column of the cursor, from 1
-     */
-    public function col(): int
-    {
-        return $this->col;
+        return new Position($this->row, $this->col);
     }
 
     /**
@@ -133,7 +127,7 @@ final class Cursor
      * off the screen (MiniPavi's emulator, locate()). Onto row 0, it keeps where the cursor
      * was for leaving the row (down())
      */
-    public function position(int $row, int $col): void
+    public function moveTo(int $row, int $col): void
     {
         if (!ScreenSize::hasRow($row) || !ScreenSize::hasColumn($col)) {
             return;
@@ -208,7 +202,7 @@ final class Cursor
 
     /**
      * Moves 1 row down (LF), to row 1 from the last row; from row 0, back to where the cursor
-     * was, with its attributes, when a positioning brought it there (position())
+     * was, with its attributes, when a positioning brought it there (moveTo())
      */
     public function down(): void
     {
