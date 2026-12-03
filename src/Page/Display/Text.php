@@ -24,29 +24,29 @@ use MiniPaviService\Vdt\Videotex;
 final readonly class Text implements Element
 {
     /**
-     * @param bool $fill paints the rest of the row (and, when centered, the start of the row) with bg
+     * @param TextStyle $style its colour, background colour and size
+     * @param bool $fill paints the rest of the row (and, when centered, the start of the row)
+     *                   with the style's background colour
      */
     public function __construct(
         private string $text,
         private Position $position,
         private bool $centered,
-        private Color $color,
-        private ?Color $bg,
-        private ?Size $size,
+        private TextStyle $style,
         private bool $fill,
     ) {}
 
     public function toVdt(Terminal $terminal): Vdt
     {
         // Characters of double width take two columns each
-        $charWidth = $this->size?->width() ?? 1;
+        $charWidth = $this->style->size?->width() ?? 1;
         [$start, $spaces] = $this->lead($charWidth);
 
         return Vdt::join(
             Vdt::position(new Position($this->position->row, $start)),
-            $this->size?->toVdt() ?? new Vdt(),
-            $this->bg === null ? new Vdt() : new Vdt(Videotex::backgroundColor($this->bg)),
-            new Vdt(Videotex::textColor($this->color)),
+            $this->style->size?->toVdt() ?? new Vdt(),
+            $this->style->bg === null ? new Vdt() : new Vdt(Videotex::backgroundColor($this->style->bg)),
+            new Vdt(Videotex::textColor($this->style->color)),
             new Vdt(str_repeat(' ', $spaces)),
             Vdt::text($this->text),
             $this->after($start + (($spaces + mb_strlen($this->text)) * $charWidth), $charWidth),
@@ -65,7 +65,7 @@ final readonly class Text implements Element
     private function lead(int $charWidth): array
     {
         $column = $this->column($charWidth);
-        $delimiters = $this->bg === null ? 0 : 1;
+        $delimiters = $this->style->bg === null ? 0 : 1;
         if (!$this->centered || !$this->fill) {
             return [max(1, $column - ($delimiters * $charWidth)), $delimiters];
         }
@@ -91,9 +91,9 @@ final readonly class Text implements Element
         if ($this->fill) {
             return $next > ScreenSize::COLS
                 ? new Vdt()
-                : Vdt::join($this->size?->narrowedToVdt() ?? new Vdt(), new Vdt(Videotex::CLEAR_LINE));
+                : Vdt::join($this->style->size?->narrowedToVdt() ?? new Vdt(), new Vdt(Videotex::CLEAR_LINE));
         }
-        if ($this->bg === null || ($next + $charWidth - 1) > ScreenSize::COLS) {
+        if ($this->style->bg === null || ($next + $charWidth - 1) > ScreenSize::COLS) {
             return new Vdt();
         }
 

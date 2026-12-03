@@ -11,6 +11,7 @@ use MiniPaviService\Page\Building\Placement;
 use MiniPaviService\Page\Display\Element;
 use MiniPaviService\Page\Display\Size;
 use MiniPaviService\Page\Display\Text;
+use MiniPaviService\Page\Display\TextStyle;
 use MiniPaviService\Page\Parser\StandardElement;
 
 /**
@@ -32,9 +33,11 @@ final readonly class TextBuilder implements ElementBuilder
             $text,
             $attributes->position(),
             centered: $attributes->choice('align', values: ['left' => false, 'center' => true], default: false),
-            color: $attributes->enum('color', ...Color::cases()) ?? Color::White,
-            bg: $attributes->enum('bg', ...Color::cases()),
-            size: $attributes->enum('size', ...Size::cases()),
+            style: new TextStyle(
+                color: $attributes->enum('color', ...Color::cases()) ?? Color::White,
+                bg: $attributes->enum('bg', ...Color::cases()),
+                size: $attributes->enum('size', ...Size::cases()),
+            ),
             fill: $attributes->choice('fill', values: ['yes' => true, 'no' => false], default: false),
         );
     }
