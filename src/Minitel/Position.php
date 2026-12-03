@@ -19,10 +19,10 @@ final readonly class Position
         public int $row,
         public int $col = 1,
     ) {
-        if ($row < 0 || $row > ScreenSize::ROWS) {
+        if (!ScreenSize::hasRow($row)) {
             throw new InvalidValueException("Row {$row} is off the screen (0 to " . ScreenSize::ROWS . ')');
         }
-        if ($col < 1 || $col > ScreenSize::COLS) {
+        if (!ScreenSize::hasColumn($col)) {
             throw new InvalidValueException("Column {$col} is off the screen (1 to " . ScreenSize::COLS . ')');
         }
     }
