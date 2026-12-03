@@ -5,24 +5,18 @@ declare(strict_types=1);
 namespace MiniPaviService\Http;
 
 use MiniPaviService\Client\Html\HtmlRenderer;
-use MiniPaviService\Core\Context\ContextSerializer;
 use MiniPaviService\Core\Context\Signing\ContextSigner;
 use MiniPaviService\Core\Routing\Router;
-use MiniPaviService\Core\Service;
 use MiniPaviService\Core\Sessions;
 use MiniPaviService\Http\Dispatch\ConditionalRequestHandler;
-use MiniPaviService\Http\Dispatch\Dispatcher;
 use MiniPaviService\Http\Emulator\EmulatorConfig;
-use MiniPaviService\Http\Emulator\EmulatorRedirect;
 use MiniPaviService\Http\Url\RequestUrl;
-use MiniPaviService\Http\Url\WithUrls;
 use MiniPaviService\InvalidValueException;
 use MiniPaviService\Message\Messages;
 use MiniPaviService\Message\MessagesException;
 use MiniPaviService\Message\MessagesXmlParser;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7Server\ServerRequestCreator;
-use Psr\Http\Server\RequestHandlerInterface;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 
@@ -36,26 +30,22 @@ use Psr\Log\NullLogger;
  *
  * Each with...() gives a builder changing one thing; the defaults: no logger, the request's URL
  * as it comes, the minipavi.fr emulator and gateway, no other handler, the framework's clients
- * (with the Minitel font in the HTML client), and Service's maximum of page changes. The context has no default: build() needs a
- * key signing it (withContextKey()), or to be told it isn't signed (withUnsignedContext()).
+ * (with the Minitel font in the HTML client), and Service's maximum of page changes. The
+ * context has no default: build() needs a key signing it (withContextKey()), or to be told it
+ * isn't signed (withUnsignedContext()). The Service is wired from a ServiceWiring, the handler
+ * of the requests around it from a HandlerWiring.
  */
 final readonly class KernelBuilder
 {
     /**
-     * @param ?ContextSigning $signing how the context is signed; null: not chosen yet
-     * @param list<ConditionalRequestHandler> $handlers the service's, tried first
-     * @param array<string, ServiceClient> $clients tried next, in this order, by name
+     * @param ServiceWiring $service what the Service is wired from
+     * @param HandlerWiring $handler what the handler of the requests is wired from
+     * @param LoggerInterface $logger where every part logs
      */
     private function __construct(
-        private Router $router,
-        private Messages $messages,
+        private ServiceWiring $service,
+        private HandlerWiring $handler,
         private LoggerInterface $logger,
-        private ?ContextSigning $signing,
-        private RequestUrl $requestUrl,
-        private EmulatorConfig $emulator,
-        private array $handlers,
-        private array $clients,
-        private int $maxPageChanges,
     ) {}
 
     /**
@@ -63,19 +53,11 @@ final readonly class KernelBuilder
      */
     public static function for(Router $router, Messages $messages): self
     {
-        return (new self(
-            $router,
-            $messages,
-            new NullLogger(),
-            signing: null,
-            requestUrl: new RequestUrl(),
-            emulator: new EmulatorConfig(),
-            handlers: [],
-            clients: [],
-            maxPageChanges: Sessions::MAX_PAGE_CHANGES,
-        ))
+        $service = new ServiceWiring($router, $messages);
+
+        return (new self($service, new HandlerWiring(), new NullLogger()))
             ->withClient(ServiceClient::gateway())
-            ->withClient(ServiceClient::web($messages, HtmlRenderer::MINITEL_FONT));
+            ->withClient($service->webClient(HtmlRenderer::MINITEL_FONT));
     }
 
     /**
@@ -83,7 +65,7 @@ final readonly class KernelBuilder
      */
     public function withLogger(LoggerInterface $logger): self
     {
-        return $this->with(logger: $logger);
+        return new self($this->service, $this->handler, $logger);
     }
 
     /**
@@ -92,7 +74,7 @@ final readonly class KernelBuilder
      */
     public function withContextKey(#[\SensitiveParameter] string $key): self
     {
-        return $this->withSigning($key === '' ? null : new KeyContextSigning($key));
+        return $this->withService($this->service->withSigning($key === '' ? null : new KeyContextSigning($key)));
     }
 
     /**
@@ -102,7 +84,7 @@ final readonly class KernelBuilder
      */
     public function withUnsignedContext(): self
     {
-        return $this->withSigning(new NoContextSigning());
+        return $this->withService($this->service->withSigning(new NoContextSigning()));
     }
 
     /**
@@ -110,7 +92,7 @@ final readonly class KernelBuilder
      */
     public function withRequestUrl(RequestUrl $requestUrl): self
     {
-        return $this->with(requestUrl: $requestUrl);
+        return $this->withHandlerWiring($this->handler->withRequestUrl($requestUrl));
     }
 
     /**
@@ -118,7 +100,7 @@ final readonly class KernelBuilder
      */
     public function withEmulator(EmulatorConfig $emulator): self
     {
-        return $this->with(emulator: $emulator);
+        return $this->withHandlerWiring($this->handler->withEmulator($emulator));
     }
 
     /**
@@ -127,7 +109,7 @@ final readonly class KernelBuilder
      */
     public function withHandler(ConditionalRequestHandler $handler): self
     {
-        return $this->with(handlers: [...$this->handlers, $handler]);
+        return $this->withHandlerWiring($this->handler->withHandler($handler));
     }
 
     /**
@@ -138,11 +120,7 @@ final readonly class KernelBuilder
      */
     public function withClient(ServiceClient $client): self
     {
-        // Assigned, not spread: a spread renumbers the names PHP takes as integers ('1')
-        $clients = $this->clients;
-        $clients[$client->name()] = $client;
-
-        return $this->with(clients: $clients);
+        return $this->withHandlerWiring($this->handler->withClient($client));
     }
 
     /**
@@ -152,7 +130,7 @@ final readonly class KernelBuilder
      */
     public function withMaxPageChanges(int $maxPageChanges): self
     {
-        return $this->with(maxPageChanges: $maxPageChanges);
+        return $this->withService($this->service->withMaxPageChanges($maxPageChanges));
     }
 
     /**
@@ -168,55 +146,7 @@ final readonly class KernelBuilder
             throw new InvalidValueException("Font file not found: {$fontFile}");
         }
 
-        return $this->withClient(ServiceClient::web($this->messages, $fontFile));
-    }
-
-    /**
-     * A copy with the values given, the others as they are: what each with...() changes. Null
-     * means "not given", so this can't set an option back to null: a nullable option would
-     * need its own copy
-     *
-     * @param ?list<ConditionalRequestHandler> $handlers
-     * @param ?array<string, ServiceClient> $clients
-     */
-    private function with(
-        ?LoggerInterface $logger = null,
-        ?RequestUrl $requestUrl = null,
-        ?EmulatorConfig $emulator = null,
-        ?array $handlers = null,
-        ?array $clients = null,
-        ?int $maxPageChanges = null,
-    ): self {
-        return new self(
-            $this->router,
-            $this->messages,
-            $logger ?? $this->logger,
-            $this->signing,
-            $requestUrl ?? $this->requestUrl,
-            $emulator ?? $this->emulator,
-            $handlers ?? $this->handlers,
-            $clients ?? $this->clients,
-            $maxPageChanges ?? $this->maxPageChanges,
-        );
-    }
-
-    /**
-     * A copy signing the context as chosen; null: not chosen. Not with(), where null means
-     * "not given"
-     */
-    private function withSigning(?ContextSigning $signing): self
-    {
-        return new self(
-            $this->router,
-            $this->messages,
-            $this->logger,
-            $signing,
-            $this->requestUrl,
-            $this->emulator,
-            $this->handlers,
-            $this->clients,
-            $this->maxPageChanges,
-        );
+        return $this->withClient($this->service->webClient($fontFile));
     }
 
     /**
@@ -226,10 +156,13 @@ final readonly class KernelBuilder
      */
     public function build(): Kernel
     {
+        $signer = $this->service->chosenSigner($this->logger) ?? throw new \LogicException(
+            'No key signing the context: give one (withContextKey()), or say it is not signed (withUnsignedContext())',
+        );
         $psr17 = new Psr17Factory();
 
         return new Kernel(
-            $this->handler(),
+            $this->handler->handler($this->service->wired($signer, $this->logger)->service, $this->logger),
             new ServerRequestCreator($psr17, $psr17, $psr17, $psr17),
             new ResponseEmitter(),
         );
@@ -248,69 +181,22 @@ final readonly class KernelBuilder
      */
     public function wiredService(ContextSigner $signer): WiredService
     {
-        return $this->wire($this->chosenSigner() ?? $signer);
+        return $this->service->wired($this->service->chosenSigner($this->logger) ?? $signer, $this->logger);
     }
 
     /**
-     * What the Kernel has handle the request: WithUrls, then the Dispatcher, trying the
-     * service's handlers, then its clients
-     *
-     * @throws \LogicException without a key signing the context, nor withUnsignedContext()
-     * @throws MessagesException if the messages miss some of the framework's
-     * @throws InvalidValueException if the max page changes are negative (Sessions)
+     * This builder, the Service wired from service
      */
-    private function handler(): RequestHandlerInterface
+    private function withService(ServiceWiring $service): self
     {
-        $service = $this->wire($this->signer())->service;
-        $handlers = $this->handlers;
-        foreach ($this->clients as $client) {
-            $handlers[] = $client->handlerFor($service, $this->logger);
-        }
-
-        return new WithUrls(
-            new Dispatcher($handlers, new EmulatorRedirect($this->emulator, $this->logger), $this->logger),
-            $this->requestUrl,
-        );
+        return new self($service, $this->handler, $this->logger);
     }
 
     /**
-     * The Service, with the serializer of its contexts signing them with this signer
-     *
-     * @throws MessagesException if the messages miss some of the framework's
-     * @throws InvalidValueException if the max page changes are negative (Sessions)
+     * This builder, the handler of the requests wired from handler
      */
-    private function wire(ContextSigner $signer): WiredService
+    private function withHandlerWiring(HandlerWiring $handler): self
     {
-        $serializer = new ContextSerializer($this->router, $signer);
-
-        return new WiredService(
-            new Service(
-                new Sessions($serializer, $this->router, $this->maxPageChanges),
-                $this->messages,
-                $this->logger,
-            ),
-            $serializer,
-        );
-    }
-
-    /**
-     * The signer the service chose
-     *
-     * @throws \LogicException without a key signing the context, nor withUnsignedContext()
-     */
-    private function signer(): ContextSigner
-    {
-        return $this->chosenSigner() ?? throw new \LogicException(
-            'No key signing the context: give one (withContextKey()), or say it is not signed (withUnsignedContext())',
-        );
-    }
-
-    /**
-     * The signer the service chose: with its key, or none (UnsignedContext, logging a
-     * warning); null if it chose neither
-     */
-    private function chosenSigner(): ?ContextSigner
-    {
-        return $this->signing?->signer($this->logger);
+        return new self($this->service, $handler, $this->logger);
     }
 }
