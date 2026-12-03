@@ -176,7 +176,7 @@ final class BrowserPages
     {
         $shown = [];
         foreach (self::keys($html) as $button) {
-            $order = self::declarations($button->getAttribute('style'))['order'] ?? Assert::fail('A key without order');
+            $order = Css::declarations($button->getAttribute('style'))['order'] ?? Assert::fail('A key without order');
             $shown[(int) $order] = $button->getAttribute('value');
         }
         ksort($shown);
@@ -193,41 +193,14 @@ final class BrowserPages
     }
 
     /**
-     * The declarations of the stylesheet's rules, by selector (each of a list), then property
+     * The declarations of the page's stylesheet rules, by selector (each of a list), then
+     * property
      *
      * @return array<string, array<string, string>>
      */
     public static function cssRules(string $html): array
     {
-        $rules = [];
-        preg_match_all('/([^{}]+)\{([^}]*)\}/', self::stylesheet($html), $rules, PREG_SET_ORDER);
-        $declarations = [];
-        foreach ($rules as [, $selectors, $body]) {
-            foreach (explode(',', $selectors) as $selector) {
-                $declarations[trim($selector)] = self::declarations($body) + ($declarations[trim($selector)] ?? []);
-            }
-        }
-
-        return $declarations;
-    }
-
-    /**
-     * CSS declarations (a style attribute, a rule's body), by property
-     *
-     * @return array<string, string>
-     */
-    public static function declarations(string $css): array
-    {
-        $declarations = [];
-        foreach (explode(';', $css) as $declaration) {
-            if (!str_contains($declaration, ':')) {
-                continue;
-            }
-            [$property, $value] = explode(':', $declaration, limit: 2);
-            $declarations[trim($property)] = trim($value);
-        }
-
-        return $declarations;
+        return Css::rules(self::stylesheet($html));
     }
 
     /**
