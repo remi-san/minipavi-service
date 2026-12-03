@@ -92,7 +92,7 @@ use PHPUnit\Framework\TestCase;
 final class DoubleSizeTest extends TestCase
 {
     /**
-     * What the Minitel shows (checked in MiniPavi's emulator, #172): on row 1, ESC M (double
+     * What the Minitel shows (checked in MiniPavi's emulator): on row 1, ESC M (double
      * height) and ESC O (double size) are discarded, the characters drawn at normal size, one
      * column each; ESC N (double width) is kept
      *
@@ -146,7 +146,7 @@ final class DoubleSizeTest extends TestCase
 
     /**
      * Every size but the normal one, which the Minitel discards on row 0 (MiniPavi's
-     * emulator, decoder.js, setSize(); double width checked by the tester on PR #156)
+     * emulator, decoder.js, setSize())
      *
      * @return iterable<string, array{string}>
      */
@@ -173,7 +173,7 @@ final class DoubleSizeTest extends TestCase
     /**
      * Double height already set when a cursor move brings the cursor onto row 1: kept, the
      * character drawn tall there, over row 0, with the attributes set since (checked in
-     * MiniPavi's emulator, #172)
+     * MiniPavi's emulator)
      *
      * @return iterable<string, array{string, int, bool, Color}>
      */
@@ -259,7 +259,7 @@ final class DoubleSizeTest extends TestCase
     {
         // Row 10, column 39: ESC M, A, SO, a mosaic character (column 40), which wraps to row
         // 11, SI, then text: SO and SI set the size back to normal, as the Minitel does, so F
-        // wraps to row 12 (checked in MiniPavi's emulator, #26)
+        // wraps to row 12 (checked in MiniPavi's emulator)
         $screen = Screen::of(Vdt::join(
             Vdt::position(new Position(row: 10, col: 39)),
             new Vdt(
@@ -294,7 +294,7 @@ final class DoubleSizeTest extends TestCase
     public function testTallCharacterShowsItsTopHalfOnTheRowAbove(): void
     {
         // Rows 2 and 3 full of x and y, then ESC M and AB from row 3, column 1: their top
-        // halves are drawn over row 2's x, as in MiniPavi's emulator (#141)
+        // halves are drawn over row 2's x, as in MiniPavi's emulator
         $screen = Screen::of(
             new Vdt("\x1F\x42\x41x\x12\x67\x1F\x43\x41y\x12\x67\x1F\x43\x41" . Videotex::SIZE_DOUBLE_HEIGHT . 'AB'),
         );
@@ -344,7 +344,7 @@ final class DoubleSizeTest extends TestCase
     public function testDoubleSizeCharacterInTheLastColumnShowsItsLeftQuarters(): void
     {
         // Row 6, column 40: ESC O and W, its top left quarter on row 5, its bottom left one
-        // on row 6, as in MiniPavi's emulator (#141); Z wraps two rows down
+        // on row 6, as in MiniPavi's emulator; Z wraps two rows down
         $screen = Screen::of(new Vdt("\x1F\x46\x68" . Videotex::SIZE_DOUBLE . 'WZ'));
 
         $top = $screen->cell(5, col: 40) ?? self::fail('Nothing at row 5, column 40');
@@ -356,10 +356,9 @@ final class DoubleSizeTest extends TestCase
     }
 
     /**
-     * A tall delimiter shows its top half on the row above, on its zone's background (#151,
-     * checked in MiniPavi's emulator by the tester on PR #150), even once a tall character
-     * from the row below draws over its bottom half; a double-size one in both of its columns
-     * there, as the emulator writes it in each of its cells (decoder.js, printDelimiter())
+     * A tall delimiter shows its top half on the row above, on its zone's background, even
+     * once a tall character from the row below draws over its bottom half (MiniPavi's
+     * emulator, decoder.js, printDelimiter())
      *
      * @return iterable<string, array{string, string, array{?Color, ?Color}}> the size and
      *                                                                       the space drawn on

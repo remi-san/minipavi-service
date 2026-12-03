@@ -15,12 +15,9 @@ use MiniPaviService\Vdt\Screen\Attribute\TextColor;
 use MiniPaviService\Vdt\Screen\Attribute\Underlining;
 
 /**
- * Videotex codes, by name: control codes, attributes (ESC and the byte of a
- * Screen\Attribute\Attribute) and sequences. Most are MiniPaviCli's VDT_* constants (CodesTest
- * checks them); HOME, ESC, SEP, SS3 and the mask codes have none. Some are sent as they are;
- * ESC, POSITION, REPEAT, G2, G2_SYN, SEP and SS3 start a sequence, with more bytes after them:
- * position() and repeat() write POSITION's and REPEAT's. MAX_REPEAT is not a code: the most
- * repetitions one REP gives.
+ * Videotex codes, by name: control codes, attributes and sequences, most of them MiniPaviCli's
+ * VDT_* constants (CodesTest checks them). position() and repeat() write the sequences
+ * POSITION and REPEAT start.
  */
 final class Videotex
 {
@@ -47,7 +44,7 @@ final class Videotex
     public const ESC = "\x1B";
     // SS2: starts a G2 character (e.g. £, or an accent and its letter)
     public const G2 = "\x19";
-    // SYN: starts a G2 character too, as SS2 does (MiniPavi's emulator, #139); never written
+    // SYN: starts a G2 character too, as SS2 does (MiniPavi's emulator); never written
     public const G2_SYN = "\x16";
     // SUB: shown as an error character
     public const SUB = "\x1A";
@@ -75,10 +72,7 @@ final class Videotex
     public const RESET_CHARSETS = "\x1B\x28\x40\x1B\x29\x63";
 
     /**
-     * ESC and the byte after it: the code of an attribute (Screen\Attribute\Attribute::code()),
-     * which each attribute makes here from its byte. The constants above join ESC and the byte
-     * themselves, as a constant expression can't call a method (CodesTest checks them against
-     * MiniPaviCli's)
+     * ESC and the byte after it: the code of an attribute (Screen\Attribute\Attribute::code())
      */
     public static function escape(string $byte): string
     {

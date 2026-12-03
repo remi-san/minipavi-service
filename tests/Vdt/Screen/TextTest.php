@@ -157,7 +157,7 @@ final class TextTest extends TestCase
     }
 
     /**
-     * What the Minitel shows (checked in MiniPavi's emulator, #90): an accent (SS2, then
+     * What the Minitel shows (checked in MiniPavi's emulator): an accent (SS2, then
      * grave 0x41, acute 0x42, circumflex 0x43, diaeresis 0x48 or cedilla 0x4B) takes the
      * byte after it, whatever it is, in one cell: the accented letter when the Minitel has
      * it, _ otherwise; any other G2 code it doesn't have is _ too
@@ -206,7 +206,7 @@ final class TextTest extends TestCase
     }
 
     /**
-     * Every G2 character the Minitel has (MiniPavi's emulator, #90)
+     * Every G2 character the Minitel has (MiniPavi's emulator)
      *
      * @return iterable<string, array{string, string}> its bytes after SS2, and its text
      */
@@ -261,7 +261,7 @@ final class TextTest extends TestCase
     }
 
     /**
-     * SYN (0x16) starts a G2 character as SS2 (0x19) does (MiniPavi's emulator, #139)
+     * SYN (0x16) starts a G2 character as SS2 (0x19) does (MiniPavi's emulator)
      *
      * @return iterable<string, array{string, string}> content (after positioning at row 1,
      *                                                 column 1), and row 1 shown
@@ -289,7 +289,7 @@ final class TextTest extends TestCase
 
     /**
      * The G0 characters the Minitel draws otherwise than in ASCII (MiniPavi's emulator, its
-     * sprite sheet font/ef9345-g0.png, #143), and the closest character to what it draws
+     * sprite sheet font/ef9345-g0.png), and the closest character to what it draws
      *
      * @return iterable<string, array{string, string}> the G0 character, and its text
      */

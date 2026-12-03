@@ -30,15 +30,9 @@ use PHPUnit\Framework\Assert;
 use Psr\Log\LogLevel;
 
 /**
- * A service of test routes, as the gateway sees it (Service::handle()): each response's context
- * is given back with the next request, as the gateway does. It records the requests each
- * controller runs on, and what the service logs, for the tests of Tests\Core\Service to check
- * what the user sees and what the controllers run on.
- *
- * Its routes: menu (Envoi goes to the directory, at page 1, Suite to the route typed),
- * directory (shows its page, reads a code, Sommaire goes back to the menu), broken (fails),
- * ping and pong (changing to each other), mistyped (keeps parameters of another class than it
- * declares)
+ * A service of test routes, as the gateway sees it (Service::handle()), each response's
+ * context given back with the next request. It records the requests each controller runs on,
+ * and what the service logs.
  */
 final class RecordingService
 {

@@ -10,16 +10,9 @@ use MiniPaviService\Vdt\Screen\Zone;
 
 /**
  * Draws at the cursor what the tokens of Videotex content draw, and tells it to a
- * ScreenListener: characters or delimiters (Cursor::delimits()), CAN, FF and the bytes sent as
- * they are. It remembers the last character drawn, which REP repeats: a space after a CAN,
- * whose spaces are drawn last (MiniPavi's emulator, decoder.js: print() remembers each
- * character it prints, those of clear("eol") too). Before the first one, REP repeats the last
- * character the Minitel printed before the content (the gateway's PIN on a service's first
- * page, or the previous page's last character), which can't be known here: each repetition is
- * told as that character (ScreenListener::priorCharacter()).
- *
- * It remembers it as it draws (so it isn't readonly), for one content only: it is only built
- * by Player::play().
+ * ScreenListener. It remembers the last character drawn, which REP repeats, a CAN's spaces
+ * too (MiniPavi's emulator, decoder.js, print()). It draws one content only: Player::play()
+ * builds it.
  *
  * @internal
  */
@@ -68,8 +61,7 @@ final class Pen
 
     /**
      * Draws at the cursor the character printed before the content, which can't be known
-     * (ScreenListener::priorCharacter()), and moves past it: as a space would be, a delimiter
-     * while a zone attribute waits (Cursor::delimits())
+     * (ScreenListener::priorCharacter()), and moves past it
      */
     private function drawPrior(Cursor $cursor): void
     {
@@ -80,13 +72,8 @@ final class Pen
     }
 
     /**
-     * CAN at the cursor: clears to the end of its row with spaces, the first one a delimiter
-     * while a zone attribute waits (Cursor::delimits()), as when the content draws them. The
-     * cursor stays where it is. In double width (or double size), its spaces are two columns
-     * wide, so they run on over the next row (two rows down in double size), as text wraps
-     * (MiniPavi's emulator, decoder.js, clear("eol"): a space printed for each column from the
-     * cursor's to the last): it clears no row to its end, and each space is told as drawn
-     * (ClearedSpaces). A space is then the last character drawn, which REP repeats
+     * CAN at the cursor: clears to the end of its row with spaces; the cursor stays. In
+     * double width, its spaces run on over the next row, each told as drawn (ClearedSpaces)
      */
     public function clearLine(Cursor $cursor): void
     {

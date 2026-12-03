@@ -111,9 +111,8 @@ final class ClearingTest extends TestCase
 
     /**
      * CAN prints a space at the cursor, in its attributes, for each column from the cursor's
-     * to the last, as MiniPavi's emulator does (decoder.js, clear("eol"), checked there in
-     * #141): in double height, they clear the row above too; in double width, they run on
-     * over the next row, two rows down in double size, as text wraps
+     * to the last, as MiniPavi's emulator does (decoder.js, clear("eol")): in double height,
+     * they clear the row above too; in double width, they run on over the next row
      *
      * @return iterable<string, array{string, array<int, string>}> what is sent after rows 1 to
      *                                                              24 are filled (with a to x,
@@ -213,7 +212,7 @@ final class ClearingTest extends TestCase
     {
         // Row 0, column 30: ESC N, discarded there, underline waiting, CAN: a delimiter in
         // column 30, then spaces a column wide in the underlined zone, as in MiniPavi's
-        // emulator (checked by the tester on PR #156)
+        // emulator
         $screen = Screen::of(
             new Vdt("\x1F\x40\x5E" . Videotex::SIZE_DOUBLE_WIDTH . Videotex::UNDERLINE_ON . Videotex::CLEAR_LINE),
         );
@@ -228,7 +227,7 @@ final class ClearingTest extends TestCase
     {
         // Row 8: x, then a zone on blue to the end of the row; from row 9, column 5: ESC M, a
         // red background waiting, ABC and CAN, its first space a delimiter: on row 8 too, the
-        // rest of the row is red (checked in MiniPavi's emulator, #141)
+        // rest of the row is red (checked in MiniPavi's emulator)
         $screen = Screen::of(new Vdt(
             "\x1F\x48\x41x"
             . Videotex::backgroundColor(Color::Blue)

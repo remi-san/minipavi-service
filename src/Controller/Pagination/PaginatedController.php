@@ -13,17 +13,9 @@ use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Page;
 
 /**
- * Controller of a screen showing the items of a PaginatedList one page at a time, its page
- * index kept in the context (PageParameters): Suite and Retour change page, with a message on
- * line 0 at the ends (FrameworkMessage::LastPage, FirstPage, which the page can redefine), and
- * Répétition redraws the page. Its OtherKeys handle the other keys, on the ShownPage
- * (StayOnPage for none).
- *
- * A ChangePage to it with PageParameters opens it at that page, or at the first one with
- * OpeningPage::First; without parameters, at the first page.
- *
- * The page's template gets the list's pageData() and the paginator's variables
- * (Paginator::toArray(): {{page}}, {{pageCount}}, {{itemCount}}...).
+ * Controller showing a PaginatedList one page at a time, its page index kept in the context
+ * (PageParameters): Suite and Retour change page, Répétition redraws it, and OtherKeys handle
+ * the other keys. The template gets the list's pageData() and Paginator::toArray().
  *
  * @extends AbstractController<PageParameters>
  */

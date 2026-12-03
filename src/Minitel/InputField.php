@@ -8,10 +8,8 @@ use MiniPaviService\InvalidValueException;
 
 /**
  * Field of the Minitel screen where the user types, validated with one of the validWith keys
- * (<input> in the page XML format). One line is a text field, where every validWith key
- * validates; several lines are a message, where Suite and Retour move between the lines and
- * the other validWith keys validate. A text field can be masked (a password's): it shows its
- * mask for each character typed.
+ * (<input>): a text field on one line, which can be masked, or a message on several, where
+ * Suite and Retour move between the lines.
  */
 final readonly class InputField
 {

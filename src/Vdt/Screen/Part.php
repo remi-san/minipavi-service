@@ -5,11 +5,8 @@ declare(strict_types=1);
 namespace MiniPaviService\Vdt\Screen;
 
 /**
- * The part of its character a cell shows, as MiniPavi's emulator keeps it in each cell
- * (decoder.js, printG0Char()): a character twice as wide (Attributes::width()) shows its
- * left half in its first column and its right half in the next one; a character twice as
- * tall (Attributes::height()) shows its top half on the row above and its bottom half on
- * the cursor's row. A character a cell high and wide is whole in its cell.
+ * The part of its character a cell shows, as MiniPavi's emulator keeps it (decoder.js,
+ * printG0Char()): a half, or a quarter, of a character bigger than a cell, or the whole.
  */
 final readonly class Part
 {

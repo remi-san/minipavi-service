@@ -9,22 +9,10 @@ use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\ScreenSize;
 
 /**
- * The zones of a screen, by where its cells are, as the Minitel draws them (MiniPavi's
- * emulator, vdu.js, drawRow()): along each row from column 1, a delimiter starts its zone; a
- * mosaic or empty cell ends its background and underline, the cells after it on its
- * background, but not its masking, which runs up to the next delimiter. A tall character (a
- * delimiter or text, in double height or double size) is drawn on the row above too, where
- * its top half is, as the emulator draws it (printDelimiter(), printG0Char()): a tall
- * delimiter starts its zone on both rows, and tall text is text on both. It knows which
- * cells are text, which are delimiters, and the background of the mosaic ones, not what
- * they show.
- *
- * A character is drawn at a position, with attributes giving how many columns and rows it
- * takes; the cells it covers (CoveredCells), and those read along a row, are rows and
- * columns, as they may be off the screen (the right half of a double-width character in the
- * last column).
- *
- * It changes as cells are drawn (so it isn't readonly).
+ * The zones of a screen, as the Minitel draws them (MiniPavi's emulator, vdu.js, drawRow()):
+ * along each row, a delimiter starts its zone; a mosaic or empty cell ends its background and
+ * underline, but not its masking. A tall character covers the row above too. Cells are rows
+ * and columns, as they may be off the screen.
  *
  * @internal
  */
@@ -64,10 +52,8 @@ final class Zones
     }
 
     /**
-     * CAN at position: spaces with these attributes up to the last column (draw()), the first
-     * one a delimiter starting zone delimiter, if not null (delimiter()): in double height, on
-     * the row above too, as the emulator prints them (decoder.js, clear("eol"); a CAN in
-     * double width is told as its spaces, Pen::clearLine())
+     * CAN at position: spaces up to the last column, the first one a delimiter starting
+     * delimiter, if not null (MiniPavi's emulator, decoder.js, clear("eol"))
      */
     public function clearLine(Position $position, Attributes $attributes, ?Zone $delimiter): void
     {

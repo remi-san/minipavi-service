@@ -17,16 +17,8 @@ use Psr\Log\NullLogger;
 
 /**
  * Responds to a request of the gateway: restores the context, and runs the controller of its
- * route until a response responds to the gateway (RequestFlow). It owns the context: it keeps
- * the state and parameters of each response, then the response says what comes next, through a
- * Flow. Without I/O: reading the request and sending the response are the gateway client's
- * (MiniPaviClient), run by ServiceRunner.
- *
- * It builds the objects of one request itself: the RequestServer of each request (respond()),
- * and the Terminal of the error response (error()). They are values of that request, built
- * from it (or from nothing known of it, for an error), with no behaviour to change: given by a
- * factory, they would add a collaborator for each caller to pass, and nothing for the tests,
- * which check what the gateway sees through handle().
+ * route until a response responds to the gateway (RequestFlow). It owns the context. Without
+ * I/O: the gateway client (MiniPaviClient) reads the request and sends the response.
  */
 final class Service
 {
@@ -77,12 +69,9 @@ final class Service
     }
 
     /**
-     * Response to a request that failed: the error is logged, and the error message shown on
-     * line 0, with a new context at the default route, whose controller the user's next
-     * function key runs. It is not run now: if it is the one failing, the user would get the
-     * same error again at once.
-     *
-     * Null if even that response fails: logged as critical.
+     * Response to a request that failed: the error logged and shown on line 0, the next key
+     * running the default route (not now, in case it is the one failing). Null if even that
+     * fails
      */
     private function error(\Throwable $error): ?GatewayResponse
     {

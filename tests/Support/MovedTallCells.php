@@ -19,11 +19,7 @@ final readonly class MovedTallCells
 
     /**
      * The screen, the top halves of the tall cells on row, whose bottom row is moved off the
-     * screen, below the last row, each as a space at normal height with its attributes: its
-     * background (or its colour, inverted) and its zone's underline, without its glyph. The
-     * Minitel can't show a top half alone on the last row, as it draws a tall character from
-     * its bottom row: Offset writes such a space instead, in which a zone can start again
-     * (#173)
+     * screen, each as a space at normal height with its attributes, as Offset writes them
      */
     public static function withTopHalvesAsSpaces(Screen $screen, int $row): Screen
     {
@@ -39,14 +35,9 @@ final readonly class MovedTallCells
     }
 
     /**
-     * The cell as it shows. The top half of a tall (text) cell shows no underline: the
-     * Minitel draws it at the bottom of the character, in its bottom half only (MiniPavi's
-     * emulator, font-sprite.js, writeChar()), so a tall delimiter's top half shows as an
-     * underlined top half does (#168). Each half of a tall text space shows as a space at
-     * normal height does, its background, and the bottom half its underline at the bottom of
-     * the cell. Offset writes such a space where a zone starts again over a tall space's
-     * bottom half, leaving its top half on the row above, or over its top half, leaving its
-     * bottom half (#153)
+     * The cell as it shows: a tall cell's top half without underline, which the Minitel draws
+     * in the bottom half only (MiniPavi's emulator, font-sprite.js, writeChar()), and each
+     * half of a tall space as a space at normal height
      */
     public static function asShown(?Cell $cell): ?Cell
     {

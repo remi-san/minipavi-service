@@ -12,17 +12,11 @@ use MiniPaviService\Vdt\Screen\Attribute\Masking;
 use MiniPaviService\Vdt\Screen\Attribute\Underlining;
 
 /**
- * The zone attributes, as the Minitel keeps them (MiniPavi's emulator, decoder.js, #28, #30):
- * underline, background colour and masking. In text, they don't apply to the next character:
- * they wait (Attribute::waitsIn()) for a delimiter, a space drawn while one waits. The
- * delimiter starts a zone, which the cells after it on its row show (Zones): its background
- * up to the next delimiter, mosaic or empty cell, its underline too, and its masking up to
- * the next delimiter. Masking waits in mosaic too; there, the background colour applies at
- * once, and ESC Z separates. A positioning, a home or a clear screen drops what waits, and
- * the zone a delimiter started (none()).
- *
- * The cursor's zone is the one the last delimiter started, with what waits for the next. A
- * cell's (Zones::of()) is what it shows: its background, underline and masking. Immutable.
+ * The zone attributes, as the Minitel keeps them (MiniPavi's emulator, decoder.js):
+ * underline, background colour and masking. In text, they wait for a delimiter, a space drawn
+ * while one waits, which starts a zone the cells after it on its row show (Zones). The
+ * cursor's zone is the one the last delimiter started, with what waits for the next; a
+ * cell's is what it shows. Immutable.
  */
 final readonly class Zone
 {
@@ -119,9 +113,7 @@ final readonly class Zone
 
     /**
      * After a delimiter drawn with these character attributes: the zone it starts, with what
-     * waited, and for what didn't, the zone's underline and masking before it, and the
-     * background colour of the attributes (the last one applied: printDelimiter()). Nothing
-     * waits any more
+     * waited, the rest kept, on the last background colour applied (printDelimiter())
      */
     public function delimited(Attributes $attributes): self
     {
@@ -155,8 +147,7 @@ final readonly class Zone
 
     /**
      * Whether a cell in this zone shows the same background and masking as in that one,
-     * underlined or not: what a text character's glyph is given up for, where a zone can
-     * start again only in its place (ShownScreen::restart(), #198)
+     * underlined or not
      */
     public function showsBackgroundAndMaskAs(self $zone): bool
     {

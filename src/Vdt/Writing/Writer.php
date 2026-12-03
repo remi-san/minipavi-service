@@ -14,28 +14,21 @@ use MiniPaviService\Vdt\Screen\Zones;
 use MiniPaviService\Vdt\Videotex;
 
 /**
- * Writes Videotex content cell by cell: positions the cursor only where the next character
- * isn't already, sends only the attributes that changed, and repeats characters with REP.
- * It writes the character printed before the content (ScreenListener::priorCharacter()) with
- * REP too, which repeats it as long as nothing was printed before.
+ * Writes Videotex content cell by cell: positions the cursor only where needed, sends only
+ * the attributes that changed, and repeats characters with REP.
  *
- * It keeps the zones of the text it writes (Zone): their background, masking and underline
- * are sent only before a delimiter, as on the Minitel they wait for one (a text character's
- * background isn't sent with it). A space it is given is written as a delimiter of its zone
- * when the zone the cells before it are in isn't its own (its delimiter wasn't written). Such
- * a space isn't underlined itself, as a delimiter isn't, but the text after it is in its zone
- * again.
+ * On the Minitel, a text zone's background, masking and underline wait for a delimiter, a
+ * space: they are sent only before one. A space is written as a delimiter of its zone when
+ * the cells before it are in another.
  */
 final class Writer
 {
     // What it wrote, characters repeated with REP
     private readonly RepeatingOutput $bytes;
-    // Where the next character would go, the attributes and the zone attributes, as what was
-    // sent leaves them (the Minitel's cursor), and the zones of what was written
+    // The Minitel's cursor, as what was sent leaves it
     private Cursor $cursor;
-    // Whether the next character would go where the cursor is: not before the first
-    // positioning, nor past the last column, where the screen wraps but the next character
-    // may be elsewhere (it is positioned again)
+    // Whether the cursor's position is known: not before the first positioning, nor past the
+    // last column
     private bool $cursorKnown = false;
     private Zones $zones;
 
@@ -47,9 +40,7 @@ final class Writer
     }
 
     /**
-     * A character at position, with these attributes, which give its width: a text one in
-     * zone, the zone of the cells before it (a space may be written as its delimiter, see
-     * above)
+     * A character at position: a text one in zone, a space as its delimiter if needed
      */
     public function glyph(Position $position, string $bytes, Attributes $attributes, Zone $zone): void
     {
@@ -63,8 +54,7 @@ final class Writer
     }
 
     /**
-     * A delimiter: a space starting zone, made one by the zone attributes sent just before it
-     * (DelimiterAttributes)
+     * A delimiter: a space starting zone, after its zone attributes (DelimiterAttributes)
      */
     public function delimiter(Position $position, Attributes $attributes, Zone $zone): void
     {
@@ -74,10 +64,8 @@ final class Writer
     }
 
     /**
-     * The character printed before the content at position, which can't be known
-     * (ScreenListener::priorCharacter()): written with REP, which repeats it if nothing was
-     * printed before it, a delimiter starting delimiter, if not null, made one by the zone
-     * attributes sent just before it (DelimiterAttributes), as a space would be
+     * The character printed before the content, which can't be known: written with REP, a
+     * delimiter starting delimiter if not null
      */
     public function priorCharacter(Position $position, Attributes $attributes, ?Zone $delimiter): void
     {
@@ -91,10 +79,8 @@ final class Writer
     }
 
     /**
-     * CAN at position: clears to the end of the row, the cells in zone, the zone before them,
-     * or the first a delimiter starting zone delimiter, if not null, made one by the zone
-     * attributes sent just before it (DelimiterAttributes). As with a space, the
-     * first is a delimiter of zone when the cells would lose it otherwise (glyph())
+     * CAN at position, clearing to the end of the row in zone: its first space a delimiter
+     * starting delimiter if not null, or zone where the cells would lose it otherwise
      */
     public function clearLine(Position $position, Attributes $attributes, Zone $zone, ?Zone $delimiter): void
     {
@@ -137,8 +123,7 @@ final class Writer
         return $this->bytes->toString();
     }
 
-    // Whether a text space at position (at the cursor, its attributes sent) loses zone: the
-    // cells before it are in another zone
+    // Whether a text space at position loses zone: the cells before it are in another
     private function losesZone(Position $position, Attributes $attributes, Zone $zone): bool
     {
         return !$attributes->isMosaic() && !$this->zones->before($position->row, $position->col)->showsAs($zone);
@@ -152,8 +137,7 @@ final class Writer
         $this->movePast();
     }
 
-    // Writes character, a space, at position (at the cursor, its attributes sent) as a
-    // delimiter starting zone, then moves past it
+    // Writes character, a space, at position as a delimiter starting zone
     private function delimit(Position $position, OutputCharacter $character, Zone $zone): void
     {
         $this->sendZone($zone);
@@ -171,8 +155,7 @@ final class Writer
         );
     }
 
-    // Sends attributes (AttributeChanges, DelimiterAttributes), the
-    // cursor following them as the Minitel does
+    // Sends attributes, the cursor following them as the Minitel does
     /** @param list<Attribute> $attributes */
     private function sendAttributes(array $attributes): void
     {
@@ -182,8 +165,7 @@ final class Writer
         }
     }
 
-    // Moves the cursor past the character just written at it, as wide as the attributes sent
-    // make it
+    // Moves the cursor past the character just written at it
     private function movePast(): void
     {
         $width = $this->cursor->attributes()->width();
@@ -202,8 +184,7 @@ final class Writer
         $this->cursorKnown = true;
     }
 
-    // Sends the character attributes that differ from the current ones: in text, the
-    // background isn't the character's, but its zone's, sent with its delimiter (delimit())
+    // Sends the character attributes that changed; a text background is its zone's (delimit())
     private function sendChangesTo(Attributes $attributes): void
     {
         $current = $this->cursor->attributes();

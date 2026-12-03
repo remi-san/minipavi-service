@@ -16,16 +16,10 @@ use MiniPaviService\Vdt\Screen\Attribute\TextColor;
 use MiniPaviService\Vdt\Screen\Attribute\Underlining;
 
 /**
- * Attributes of a cell, as Videotex content sets them: the charset (text or mosaic), the
- * character attributes (CharacterAttributes: the text colour, the size, blinking and inverse
- * video) and the zone attributes (ZoneAttributes: the background colour, masking and
- * underlining). A positioning (US), a home (RS) or a clear screen (FF) sets them back to
- * defaults(). Each Attribute sets one (with()). Immutable.
- *
- * Underlining is the separation of mosaic characters. In text, it is a zone's (Zone), as the
- * background colour and masking are: the cursor doesn't set them there, and the Screen's cells
- * have those their zone shows. The cursor's background colour is the last one applied: what a
- * mosaic character is drawn on, and a delimiter with no background colour waiting.
+ * Attributes of a cell, as Videotex content sets them: the charset, the character attributes
+ * (CharacterAttributes) and the zone attributes (ZoneAttributes). In text, underlining,
+ * background colour and masking are a zone's (Zone); in mosaic, underlining is separation.
+ * Immutable.
  */
 final readonly class Attributes
 {
@@ -113,10 +107,8 @@ final readonly class Attributes
     }
 
     /**
-     * These attributes, in this charset, SO (mosaic) or SI (text), as the Minitel sets
-     * them on every SO and SI, even one that doesn't change the charset (MiniPavi's emulator,
-     * setCharType(), #26): normal size, no inverse video, and no separated mosaic. Underline in
-     * text is a zone's (Zone), never a character attribute, so neither SO nor SI keeps one
+     * These attributes, in this charset, as the Minitel sets them on every SO and SI
+     * (MiniPavi's emulator, setCharType()): normal size, no inverse video nor underline
      */
     public function withCharset(Charset $charset): self
     {
@@ -209,7 +201,7 @@ final readonly class Attributes
 
     /**
      * Whether ESC M (double height) and ESC O (double size) are accepted on row: not on rows
-     * 0 and 1, where the Minitel discards them (checked in MiniPavi's emulator, #172)
+     * 0 and 1, where the Minitel discards them (MiniPavi's emulator)
      */
     public static function allowsDoubleHeight(int $row): bool
     {
@@ -217,10 +209,8 @@ final readonly class Attributes
     }
 
     /**
-     * These attributes, with a size that can be set on row: where ESC M and ESC O would be
-     * discarded, double height becomes normal size and double size double width (ESC N is
-     * accepted on row 1, CharacterSize::flattened()), so that a character written there takes
-     * the columns it is given
+     * These attributes, with a size the Minitel accepts on row: at normal height where it
+     * would discard double height (flattened())
      */
     public function writableOn(int $row): self
     {
@@ -232,9 +222,7 @@ final readonly class Attributes
     }
 
     /**
-     * These attributes, at normal height: double height becomes normal size and double size
-     * double width (CharacterSize::flattened()), a character written with them taking the
-     * columns, but not the row above, it would
+     * These attributes, at normal height (CharacterSize::flattened())
      */
     public function flattened(): self
     {
@@ -242,9 +230,7 @@ final readonly class Attributes
     }
 
     /**
-     * These attributes, at normal width: double width becomes normal size and double size
-     * double height (CharacterSize::narrowed()), a character written with them taking one
-     * column of the two it would
+     * These attributes, at normal width (CharacterSize::narrowed())
      */
     public function narrowed(): self
     {
@@ -277,9 +263,7 @@ final readonly class Attributes
     }
 
     /**
-     * The attributes setting these, but the charset (charset(), which SI and SO set:
-     * withCharset()), one for each: the text colour, the background colour, the size,
-     * blinking, masking, underlining and inverse video, in this order
+     * The attributes setting these, but the charset, one for each, always in the same order
      *
      * @return list<Attribute>
      */

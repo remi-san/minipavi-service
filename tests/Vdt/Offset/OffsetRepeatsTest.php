@@ -149,7 +149,7 @@ final class OffsetRepeatsTest extends TestCase
     public function testOffsetWritesTheSpacesARepeatAfterAClearLineDraws(): void
     {
         // Row 2: AB, CAN, back to column 1, REP twice: two spaces over AB, as MiniPavi's
-        // emulator repeats the last space CAN printed (#163), written as spaces
+        // emulator repeats the last space CAN printed, written as spaces
         self::assertSame(
             "\x1F\x42\x42AB\x18\x1F\x42\x42  ",
             (new Offset(x: 1, y: 0))
@@ -159,7 +159,7 @@ final class OffsetRepeatsTest extends TestCase
     }
 
     /**
-     * REP right after a CAN, which repeats a space (#163)
+     * REP right after a CAN, which repeats a space
      *
      * @return iterable<string, array{string, int, int}> what is drawn, x and y
      */
@@ -184,7 +184,7 @@ final class OffsetRepeatsTest extends TestCase
     }
 
     /**
-     * REP before any character, which repeats a space (#163)
+     * REP before any character, which repeats a space
      *
      * @return iterable<string, array{string, int, int}> what is drawn, x and y
      */
@@ -209,7 +209,7 @@ final class OffsetRepeatsTest extends TestCase
     /**
      * REP before any character repeats the character printed before the content, which can't
      * be known (the gateway's PIN, the previous page's last character): written with REP too,
-     * so that it shows the same, whatever it is (#163)
+     * so that it shows the same, whatever it is
      *
      * @return iterable<string, array{string, int, string}> what is drawn from row 10, column 1,
      *                                                     x, and how it is written

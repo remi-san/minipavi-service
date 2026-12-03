@@ -17,23 +17,10 @@ use PHPUnit\Framework\Assert;
 final class MovedScreens
 {
     /**
-     * The screen drawn by the original content, moved by offset(x, y), is the original one, moved:
-     * every cell is found x columns right and y rows down, with the same character and attributes,
-     * except on row 0 (the status row), which stays as it is; nothing else is drawn. A double-width
-     * character moved partly off the screen on the right shows its left half in the last column, as
-     * the Minitel shows one written there (MiniPavi's emulator, decoder.js, printG0Char()); moved
-     * partly off on the left, its right half shows as a space one column wide (narrowed()) does: a
-     * space's right half as it is, another character's without its glyph (its background, or its
-     * colour when inverted), as the Minitel can't show a right half alone (MovedWideCells). The
-     * right half the Minitel doesn't show of a character other than a space in the last column,
-     * moved left, isn't compared: it is written whole (isCutRightHalf()). On a row moved left, a
-     * zone whose delimiter goes off the screen can only start again at a space (Writer): on a row
-     * whose text space went off the screen, the cells before the first one left show what they do
-     * without it, and that space as its delimiter does (MovedZoneRestarts); the right half of a
-     * wide character in the column moved to column 1, written as a space, is that space (#170).
-     * Each cell is compared as it shows (MovedTallCells::asShown()): a tall character's top half
-     * without its underline, which the Minitel draws in the bottom half only, and each half of a
-     * tall space as the space at normal height it shows as
+     * The screen the content draws, moved by offset(x, y), is the original one moved x columns
+     * right and y rows down, row 0 not moved, as the Minitel shows it: the halves at the edges
+     * (MovedWideCells), the zones starting again (MovedZoneRestarts, GlyphsGivingTheirPlaceUp)
+     * and the tall cells (MovedTallCells) as they show
      */
     public static function assertScreenMoved(Vdt $original, int $x, int $y): void
     {

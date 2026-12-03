@@ -20,11 +20,9 @@ use MiniPaviService\Xml\XmlDocument;
 use MiniPaviService\Xml\XmlException;
 
 /**
- * Reads a page XML file (root element <page>, format documented in the framework's README.md)
- * into a MinitelPage, whose content the type attribute of <page> gives (PageType):
- * StaticContent for type="static", TemplateContent, with {{placeholders}} and instructions
- * (<foreach>, <if>), for type="template". Anything unknown or invalid throws a
- * PageXmlException giving the file and line.
+ * Reads a page XML file (format in the README) into a MinitelPage, static or a template as
+ * its type says (PageType). Anything unknown or invalid throws a PageXmlException giving the
+ * file and line.
  */
 final readonly class PageXmlParser
 {

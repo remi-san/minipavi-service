@@ -9,12 +9,7 @@ use MiniPaviService\Minitel\ScreenSize;
 
 /**
  * What a screen content draws shows once drawn, up to the clear screen that erases it or the
- * end of the content (ShownScreens): its zones (Zones), and which of its cells show a text
- * character, a space (a delimiter is one) or not, and drawn where: a tall one is on the row
- * above too (CoveredCells), which a tall character drawn from the row below may cover, or
- * not.
- *
- * It is drawn as ShownScreens listens (so it isn't readonly), then only read.
+ * end of the content (ShownScreens): its zones, and the text character each cell shows.
  *
  * @internal
  */
@@ -53,17 +48,10 @@ final class ShownScreen
     }
 
     /**
-     * Where the zone the columns before first leave starts again on row, once moved left so
-     * that first is its column 1, and that zone: at its first text space (that isn't a
-     * delimiter), the right half in first of a double-width text character, which is
-     * written as a space there (#170), the top half of a tall text character drawn from
-     * below last, the last row on the screen once moved, which is written as a space too
-     * (#173), or the text character in first, which gives its place up to the delimiter
-     * when that zone shows another background or masking there than it would alone (#198),
-     * whose zone isn't the one the columns from first leave alone, drawn on row, or on
-     * the row below when it is the top half of a tall one; the row and column it is drawn at
-     * (the column before first for a double-width one whose right half only is from first),
-     * whether it is a space, and its size. Null if none is, nor is any needed
+     * Where the zone the columns before first leave starts again on row, moved left so that
+     * first is its column 1, with last its last row: the first text cell written as a space
+     * (ShownText::isWrittenAsSpace()), or the character in first where the zone shows another
+     * background or masking. Null if the zone needn't start again
      */
     public function restart(int $row, int $first, int $last): ?ZoneRestart
     {

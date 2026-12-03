@@ -21,19 +21,12 @@ use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 
 /**
- * Builds the Kernel a service's public/index.php runs, from its router and messages, with the
- * framework's wiring: the service's handlers first, then its clients (ServiceClient), each
- * running the service for its requests: the framework's, the gateway's requests with
- * MiniPaviClient and browsers asking ?web=true with HtmlClient, and those the service adds;
- * the others are sent to the emulator (EmulatorRedirect). The URLs are computed by WithUrls,
- * the request created with nyholm/psr7-server.
+ * Builds the Kernel a service's public/index.php runs, from its router and messages: the
+ * service's handlers, then its clients (ServiceClient: the gateway's, the browser's and its
+ * own), the other requests sent to the emulator (EmulatorRedirect).
  *
- * Each with...() gives a builder changing one thing; the defaults: no logger, the request's URL
- * as it comes, the minipavi.fr emulator and gateway, no other handler, the framework's clients
- * (with the Minitel font in the HTML client), and Service's maximum of page changes. The
- * context has no default: build() needs a key signing it (withContextKey()), or to be told it
- * isn't signed (withUnsignedContext()). The Service is wired from a ServiceWiring, the handler
- * of the requests around it from a HandlerWiring.
+ * Each with...() changes one thing. The context has no default: build() needs its key
+ * (withContextKey()), or to be told it isn't signed (withUnsignedContext()).
  */
 final readonly class KernelBuilder
 {

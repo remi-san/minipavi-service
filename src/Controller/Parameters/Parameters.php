@@ -9,18 +9,13 @@ use MiniPaviService\Controller\Response;
 
 /**
  * Parameters of a controller, as an immutable object (a readonly class with a property per
- * parameter): the controller declares their type (Controller::parametersType(), a
- * ParametersType of this class), gets them typed (Request::$parameters) and keeps them by
- * giving them to a Response. NoParameters (ParametersType::none()) for a controller without
- * any. The context keeps the object in Request::$parameters: changing it would change
- * what the route keeps, without a Response keeping it.
+ * parameter), read typed in Request::$parameters, and kept by giving them to a Response.
  */
 interface Parameters
 {
     /**
-     * The parameters from the values the context keeps: read them with Values::int(),
-     * string(), bool() and array(), so a missing or invalid value (e.g. from another version
-     * of the service) gets its default. Empty values give the defaults.
+     * The parameters from the values the context keeps, read with Values so that a missing or
+     * invalid one gets its default
      */
     public static function fromValues(Values $values): static;
 

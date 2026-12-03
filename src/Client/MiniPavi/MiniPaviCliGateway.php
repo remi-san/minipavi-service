@@ -16,11 +16,8 @@ use MiniPaviService\Minitel\Terminal;
 use MiniPaviService\Vdt\Vdt;
 
 /**
- * The MiniPavi gateway through the static MiniPaviCli, used unchanged: it reads the gateway's
- * request itself (MiniPaviCli::start(), from the body of the HTTP request), and writes the
- * response itself (MiniPaviCli::send()): what it writes is captured as the body of the HTTP
- * response, which the Kernel sends. It sends input fields and forms as MiniPavi's commands
- * (InputTxt, InputMsg, InputForm). It is the only class calling MiniPaviCli.
+ * The MiniPavi gateway through the static MiniPaviCli, used unchanged, and the only class
+ * calling it: what MiniPaviCli writes is captured as the body of the HTTP response.
  */
 final readonly class MiniPaviCliGateway implements MiniPaviGateway
 {

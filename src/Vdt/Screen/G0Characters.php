@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace MiniPaviService\Vdt\Screen;
 
 /**
- * The G0 characters the Minitel draws otherwise than in ASCII, as MiniPavi's emulator draws
- * them (its sprite sheet, font/ef9345-g0.png, #143), as the closest character to what it
- * draws. The others are as in ASCII (e.g. 0x5F, a line across the bottom of the cell, and
- * 0x7C, a line down its middle)
+ * The G0 characters the Minitel draws otherwise than in ASCII, as the closest character to
+ * what MiniPavi's emulator draws (its sprite sheet, font/ef9345-g0.png)
  *
  * @internal
  */

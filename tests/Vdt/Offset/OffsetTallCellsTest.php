@@ -119,9 +119,9 @@ final class OffsetTallCellsTest extends TestCase
 
     /**
      * Rows 10 with tall cells, moved left or kept in place: the row above, 9, shows what their
-     * top halves show, as in MiniPavi's emulator (#126, #151). Those whose zone starts again
+     * top halves show, as in MiniPavi's emulator. Those whose zone starts again
      * in a tall space after a text character are moved so that it goes off the screen, as one
-     * moved to column 1 gives its place up to the delimiter (#198)
+     * moved to column 1 gives its place up to the delimiter
      *
      * @return iterable<string, array{string, int}> what is drawn, and x
      */
@@ -134,7 +134,7 @@ final class OffsetTallCellsTest extends TestCase
             0,
         ];
         // The same with ESC R before it, moved to column 1: on row 10, the green zone starts
-        // again in column 2, where the top half of X gives its place up (#198)
+        // again in column 2, where the top half of X gives its place up
         yield 'after a tall delimiter drawn over on its row only' => [
             "\x1F\x4A\x41\x1B\x52 \x1B\x4D\x1B\x54 \x1B\x4C   \x1F\x4B\x42\x1B\x4DX",
             -1,
@@ -159,7 +159,7 @@ final class OffsetTallCellsTest extends TestCase
         // The same in double size
         yield 'over the bottom half of a double-size cell' => ["\x1F\x4A\x41\x1B\x51 \x1B\x4FB \x1B\x52AA", -3];
         // Row 9 green (ESC R, CAN), then row 10 as above: row 9's zone goes off the screen, and
-        // starts again in the top half of the tall space from row 10 (#153)
+        // starts again in the top half of the tall space from row 10
         yield 'in the top half of a tall space from the row below' => [
             "\x1F\x49\x41\x1B\x52\x18\x1F\x4A\x41\x1B\x51 \x1B\x4DB \x1B\x52AA",
             -2,
@@ -195,12 +195,12 @@ final class OffsetTallCellsTest extends TestCase
         // ESC M ESC Z, an underlining double-height delimiter, then tall spaces, an L at
         // normal height drawn over column 2 on row 10: the zone starts again in column 3, as
         // a tall delimiter, whose top half isn't underlined. Nor does the source's show it:
-        // the Minitel underlines a tall cell's bottom half only (#168)
+        // the Minitel underlines a tall cell's bottom half only
         yield 'in a tall space whose top half is underlined' => [
             "\x1F\x4A\x41\x1B\x4D\x1B\x5A   \x1F\x4A\x42L",
             -1,
         ];
-        // The same, as the fuzzer found it, with a double-width L
+        // The same, with a double-width L
         yield 'in a tall space whose top half is underlined, after a double-width character' => [
             "\x1F\x4A\x41N\x1B\x4D \x1B\x5AS      \x1F\x4A\x45\x1B\x4EL",
             -5,
@@ -216,7 +216,7 @@ final class OffsetTallCellsTest extends TestCase
     /**
      * A tall character's top half shows no underline (MiniPavi's emulator, font-sprite.js,
      * writeChar(): it is drawn at the bottom of the character): two screens differing only
-     * by it show the same, for the screen tests (MovedScreens::asShown(), #168)
+     * by it show the same, for the screen tests (MovedScreens::asShown())
      */
     public function testScreensDifferingByATallCharactersTopHalfUnderlineShowTheSame(): void
     {
@@ -252,12 +252,9 @@ final class OffsetTallCellsTest extends TestCase
     }
 
     /**
-     * Tall cells drawn from row 24, moved down by one row: their top halves, on row 23, move
-     * to row 24, their bottom halves off the screen. The Minitel draws a tall character from
-     * its bottom row, so it can't show a top half alone on row 24 (MiniPavi's emulator,
-     * decoder.js, printG0Char()): Offset writes it as a space at normal height, with its
-     * attributes, which shows its background (or its colour, inverted) without its glyph,
-     * rather than nothing, which would leave what was drawn there before it (#173)
+     * Tall cells drawn from row 24, moved down by one row, their top halves alone on row 24,
+     * which the Minitel can't show (MiniPavi's emulator, decoder.js, printG0Char()): written as
+     * spaces at normal height, which show their background without their glyph
      *
      * @return iterable<string, array{string, int, int}> what is drawn, x and y
      */
@@ -309,7 +306,7 @@ final class OffsetTallCellsTest extends TestCase
 
     /**
      * A double-height or double-size character moved onto row 1, where the Minitel can't draw
-     * double height (#172): written at normal height, its double width kept
+     * double height: written at normal height, its double width kept
      *
      * @return iterable<string, array{string, string}>
      */

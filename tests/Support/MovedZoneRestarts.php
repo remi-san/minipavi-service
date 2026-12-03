@@ -12,11 +12,8 @@ use MiniPaviService\Vdt\Screen\Zone;
 
 /**
  * What the cells of a row moved left show, compared with those they come from (MovedScreens),
- * where a zone whose delimiter goes off the screen can only start again at a space (Writer):
- * on a row whose text space went off the screen, the cells before the first one left show what
- * they do without it (withoutZoneFromOffTheScreen()), and that space as its delimiter does: its
- * background, neither underlined nor masked (asADelimiter()); the right half of a wide
- * character in the column moved to column 1, written as a space, is that space (#170)
+ * where a zone whose delimiter goes off the screen can only start again at a space: the cells
+ * before it show what they do without that zone, and that space as a delimiter does
  */
 final readonly class MovedZoneRestarts
 {
@@ -85,7 +82,7 @@ final readonly class MovedZoneRestarts
     /**
      * Whether a zone can start again in the cell at row, col, once moved left so that
      * firstCol is its column 1: a text space, or the right half of a double-width character
-     * in firstCol, which Offset writes as a space (#170), but for a cell in kept
+     * in firstCol, which Offset writes as a space, but for a cell in kept
      *
      * @param array<int, array<int, true>> $kept the cells written as a space no zone starts
      *                                           again in (GlyphsGivingTheirPlaceUp)
@@ -109,7 +106,7 @@ final readonly class MovedZoneRestarts
     /**
      * The cell as the delimiter starting its zone again shows: its background, but neither
      * underlined, as a delimiter isn't (Writer), nor masked, which shows nothing more on a
-     * space (#170)
+     * space
      */
     private static function asADelimiter(?Cell $cell): ?Cell
     {

@@ -10,11 +10,9 @@ use MiniPaviService\Vdt\Screen\ShownScreen;
 use MiniPaviService\Vdt\Screen\Zone;
 
 /**
- * The screen the content is drawing, as it shows once drawn (ShownScreen, not moved), up to
- * the clear screen that erases it or the end of the content, as Move moves it: where the zone
- * the columns going off the screen leave starts again (restartAt()).
- *
- * It goes on to the next screen at each clear screen (so it isn't readonly).
+ * The screen the content is drawing, as it shows once drawn (ShownScreen), seen through Move:
+ * where a zone lost to the columns going off the screen starts again (restartAt()). It goes
+ * on to the next screen at each clear screen.
  *
  * @internal
  */
@@ -26,14 +24,9 @@ final class MovedShownScreen
     ) {}
 
     /**
-     * The zone of row restarted (not moved) a delimiter written for bytes drawn at position
-     * (not moved) starts again, if the zone the columns going off the screen leave starts
-     * again there (ShownScreen::restart(), ZoneRestart::isAt()): a text cell written as a
-     * space (Move::character() of the character drawn at position: a space, a character
-     * whose right half only stays in column 1, #170, or the top half of a tall one alone on
-     * the last row, #173), or the text character moved to column 1, which gives its place up
-     * (#198), on a moved row (restarted is its row, or the row above for the top half of a
-     * tall one). What is drawn there shows once drawn, so it is written
+     * The zone of row restarted that a delimiter written for the character drawn at position
+     * starts again (ShownScreen::restart()), if the zone lost to the columns going off the
+     * screen starts again there; restarted is its row, or the row above for a tall one
      */
     public function restartAt(int $restarted, Position $position, string $bytes, Attributes $attributes): ?Zone
     {
@@ -53,8 +46,7 @@ final class MovedShownScreen
     }
 
     /**
-     * Whether a text space drawn at position with these attributes shows once drawn
-     * (ShownScreen::shows()): otherwise, it is drawn over
+     * Whether a text space drawn at position shows once drawn, not drawn over
      */
     public function shows(Position $position, Attributes $attributes): bool
     {

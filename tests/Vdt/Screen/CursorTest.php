@@ -226,7 +226,7 @@ final class CursorTest extends TestCase
      */
     public static function movesOnTheStatusRow(): iterable
     {
-        // The cases of #98, after a clear screen (the cursor at row 1, column 1)
+        // After a clear screen (the cursor at row 1, column 1)
         yield 'VT, ignored' => ["\x0C\x1F\x40\x4AS\x0BV", 0, 11, 'V'];
         yield 'BS from column 1, to column 40' => ["\x0C\x1F\x40\x41\x08B", 0, 40, 'B'];
         yield 'LF, to the position before row 0' => ["\x0C\x1F\x40\x45L\x0AM", 1, 1, 'M'];

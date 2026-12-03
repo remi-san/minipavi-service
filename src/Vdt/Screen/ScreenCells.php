@@ -12,12 +12,8 @@ use MiniPaviService\Vdt\Playing\StandInSpace;
 use MiniPaviService\Vdt\Vdt;
 
 /**
- * The cells of the screen as content draws them: what Screen::of() collects while playing it.
- * As the Minitel shows them, each cell has the background, masking and (in text) underline of
- * its zone (Zone, Zones::of()).
- *
- * It fills its cells as it listens (so it isn't readonly), for one content only: it is only
- * built, and played to, by of().
+ * The cells of the screen as content draws them, each shown in its zone (Zones::of()). It
+ * listens to one content only, so only of() builds it.
  *
  * @internal
  */
@@ -48,10 +44,8 @@ final class ScreenCells implements ScreenListener
     }
 
     /**
-     * A character drawn at position: in each cell it covers (CoveredCells), the part of it
-     * the cell shows (Part), as MiniPavi's emulator draws it (decoder.js, printG0Char()): a
-     * tall one's top half on the row above, over what is there; a wide one in the last
-     * column its left half only
+     * A character drawn at position: in each cell it covers, the part of it the cell shows
+     * (Part)
      */
     public function glyph(Position $position, string $bytes, Attributes $attributes): void
     {
@@ -75,10 +69,7 @@ final class ScreenCells implements ScreenListener
     }
 
     /**
-     * CAN at position, as MiniPavi's emulator prints it (decoder.js, clear("eol")): a space
-     * with these attributes in each column from col to the last, the first one a delimiter
-     * starting zone delimiter, if not null (Zones::clearLine()). So in double height they
-     * clear the row above too (a CAN in double width is told as its spaces, Pen::clearLine())
+     * CAN at position: a space in each column to the last (Zones::clearLine())
      */
     public function clearLine(Position $position, Attributes $attributes, ?Zone $delimiter): void
     {

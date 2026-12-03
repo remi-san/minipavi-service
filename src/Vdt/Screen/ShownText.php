@@ -37,10 +37,8 @@ final readonly class ShownText
     }
 
     /**
-     * Whether a row moved left so that first is its column 1, with last its last row on the
-     * screen, writes it as a space where it shows: a space, the right half in first of a
-     * double-width character drawn in the column before (#170), or the top half of a tall one
-     * drawn from below last (#173)
+     * Whether a row moved left so that first is its column 1, with last its last row, writes
+     * it as a space: a space, a right half left alone in first, or a top half alone on last
      */
     public function isWrittenAsSpace(int $first, int $last): bool
     {
@@ -58,10 +56,7 @@ final readonly class ShownText
 
     /**
      * Whether it may be the character drawn at position with these attributes, written with
-     * bytes (Move::character()): a space where it is one, so that another character drawn
-     * there before it isn't taken for it; another character of its size where it isn't one,
-     * so that one of another size drawn there before it, which still shows where this one
-     * doesn't cover it, isn't either. One of its size drawn there before it is covered by it
+     * bytes: drawn there, a space or not as it is, and of its size
      */
     public function isDrawnAs(Position $position, string $bytes, Attributes $attributes): bool
     {

@@ -31,7 +31,7 @@ final class VdtTest extends TestCase
     }
 
     /**
-     * Uppercase letters keep their case (#58): Ç is the Minitel's Ç, not ç. The Minitel has
+     * Uppercase letters keep their case: Ç is the Minitel's Ç, not ç. The Minitel has
      * no Î, which it would show as _ (as MiniPavi's emulator does): Î is shown as I
      */
     public function testTextShowsUppercaseLettersAsTheMinitelHasThem(): void
@@ -41,7 +41,7 @@ final class VdtTest extends TestCase
     }
 
     /**
-     * The Minitel has no §, which MiniPaviCli::send() sends as ? (#137): the screen shows the ?
+     * The Minitel has no §, which MiniPaviCli::send() sends as ?: the screen shows the ?
      * the Minitel shows, not §
      */
     public function testTextShowsACharacterTheMinitelDoesntHaveAsTheMinitelDoes(): void

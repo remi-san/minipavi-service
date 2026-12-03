@@ -93,7 +93,7 @@ final class RepeatTest extends TestCase
     /**
      * REP right after a CAN repeats a space, the last character CAN printed, in the cursor's
      * attributes, from where CAN left the cursor (MiniPavi's emulator, decoder.js: print()
-     * remembers the spaces of clear("eol") as the last character drawn, #163)
+     * remembers the spaces of clear("eol") as the last character drawn)
      *
      * @return iterable<string, array{string, array<int, string>}> what is sent after a clear
      *                                                              screen, and the text of rows
@@ -158,7 +158,7 @@ final class RepeatTest extends TestCase
     /**
      * REP before any character repeats the character printed before the content (the
      * gateway's PIN, the previous page's last character), which can't be known: a space
-     * stands in for it, in the cursor's attributes (#163)
+     * stands in for it, in the cursor's attributes
      *
      * @return iterable<string, array{string, array<int, string>}> what is sent after a clear
      *                                                              screen, and the text of rows

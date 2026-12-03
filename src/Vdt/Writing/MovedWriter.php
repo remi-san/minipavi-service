@@ -11,13 +11,9 @@ use MiniPaviService\Vdt\Screen\Zone;
 use MiniPaviService\Vdt\Screen\Zones;
 
 /**
- * Writes (Writer) what OffsetWriter tells it the content draws, where Move moves it: what ends
- * up off the screen isn't written. It keeps the zones of what it writes where the content
- * draws it, so that each text cell is written with the zone the cells written before it on its
- * moved row leave (zoneBefore()), and the Writer starts no other.
- *
- * Its Writer keeps where it is and what it wrote (so it isn't readonly), so it writes one
- * content only.
+ * Writes (Writer) what the content draws where Move moves it, dropping what ends up off the
+ * screen. Each text cell is written in the zone the cells written before it on its moved row
+ * leave (zoneBefore()), so that the Writer starts no other. It writes one content only.
  *
  * @internal
  */
@@ -49,8 +45,7 @@ final class MovedWriter
     }
 
     /**
-     * Writes a delimiter starting zone at position (not moved), moved: a space, one column
-     * wide in column 1 for a character whose right half only stays (Move::character())
+     * Writes a delimiter starting zone at position, moved
      */
     public function delimiter(Position $position, Attributes $attributes, Zone $zone): void
     {
@@ -62,9 +57,8 @@ final class MovedWriter
     }
 
     /**
-     * Writes the character printed before the content with REP (Writer::priorCharacter()),
-     * moved as the space that stands in for it (StandInSpace, Move::character()): a
-     * delimiter starting delimiter, if not null
+     * Writes the character printed before the content with REP, moved as the space that
+     * stands in for it (StandInSpace): a delimiter starting delimiter, if not null
      */
     public function priorCharacter(Position $position, Attributes $attributes, ?Zone $delimiter): void
     {
@@ -76,10 +70,7 @@ final class MovedWriter
     }
 
     /**
-     * Writes a CAN at position, moved, on row 0 or on a row not moved left (whose cleared
-     * cells would go on to the columns from beyond the screen): its cells stop at the
-     * screen's last column, the top halves alone on the last row at normal height
-     * (Move::asShown())
+     * Writes a CAN at position, moved, on row 0 or on a row not moved left
      */
     public function clearLine(Position $position, Attributes $attributes, ?Zone $delimiter): void
     {
@@ -122,10 +113,8 @@ final class MovedWriter
     }
 
     /**
-     * The zone a text cell drawn at row, col (not moved) is in, as written: what the cells
-     * written before it on its moved row leave, from the column moved to column 1 (moved
-     * right, before column 1: the columns from it to column 1, empty, change no zone). The
-     * columns it reads from may be off the screen, so it takes ints
+     * The zone a text cell drawn at row, col is in as written: what the cells before it leave
+     * from the column moved to column 1. Its columns may be off the screen, so it takes ints
      */
     private function zoneBefore(int $row, int $col): Zone
     {

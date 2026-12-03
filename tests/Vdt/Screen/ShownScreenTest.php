@@ -87,8 +87,7 @@ final class ShownScreenTest extends TestCase
     }
 
     /**
-     * Two mosaic cells, one above the other, show no tall text character: unlike the arrays
-     * ShownScreen kept before #185, which compared them as both null
+     * Two mosaic cells, one above the other, show no tall text character
      */
     public function testTwoMosaicCellsArentATopHalf(): void
     {

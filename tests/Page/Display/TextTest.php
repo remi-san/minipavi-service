@@ -18,12 +18,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A text with a background colour, as a Minitel shows it. The background colour of text is a
- * zone attribute: it starts at a delimiter (a space) and runs along the row up to the next
- * one. So the text is written after a space, in its size, one character before it, or at the
- * start of its row, moving the text one character right; and, when it doesn't fill its row,
- * ends with a space on black, so that the colour doesn't run over what the row already shows
- * (MiniPavi's emulator, #92: each case checked on its screen)
+ * A text with a background colour, as a Minitel shows it: after a delimiter (a space), and
+ * ended by a space on black so that the colour doesn't run over the row (MiniPavi's emulator:
+ * each case checked on its screen)
  */
 #[CoversClass(Text::class)]
 #[CoversClass(TextStyle::class)]
@@ -275,7 +272,7 @@ final class TextTest extends TestCase
      * leaves the rows after it as they are. A Minitel clears the rest of a row with a space per
      * column in the cursor's size, which, two columns wide, wraps onto the next row (two in
      * double size): the row is cleared at normal width, keeping the height (MiniPavi's
-     * emulator, #155)
+     * emulator)
      *
      * @return iterable<string, array{?Size, list<int>, string, string}> the size, the rows it
      *                                                                      paints, then each

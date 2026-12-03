@@ -12,11 +12,9 @@ use MiniPaviService\Gateway\Command\WaitForKeyCommand;
 use MiniPaviService\Gateway\GatewayResponse;
 
 /**
- * Renders a response as HtmlClient's next page (HtmlExchange), sending its command as what
- * the page shows. The response's screen is drawn over the one the page showed, with the
- * fields of an input field or a form (HtmlInput); a call to another service is blocked, the
- * page shown as it was, with FrameworkMessage::WebLeave on line 0. A call to this service
- * isn't made at once, as the gateway makes it: the page waits for a key.
+ * Renders a response as HtmlClient's next page (HtmlExchange): its screen drawn over the one
+ * the page showed, with its input's fields. A call to another service is blocked; one to this
+ * service waits for a key.
  *
  * @implements CommandSender<string>
  *
