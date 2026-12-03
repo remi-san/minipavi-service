@@ -35,13 +35,7 @@ final readonly class GlyphsGivingTheirPlaceUp
         $kept = [];
         for ($row = 1; $row <= ScreenSize::ROWS; $row++) {
             $cell = $screen->cell($row, $firstCol);
-            if (
-                $cell === null
-                || $cell->attributes->isMosaic()
-                || $cell->bytes === ' '
-                || $cell->part->isRight()
-                || $cell->attributes->background() === Color::Black && !$cell->attributes->isMasked()
-            ) {
+            if ($cell === null || !self::givesItsPlaceUp($cell)) {
                 continue;
             }
             $bottom = $cell->attributes->height() === 1 || $cell->part->isBottom() ? $row : $row + 1;
@@ -52,7 +46,7 @@ final readonly class GlyphsGivingTheirPlaceUp
                         continue;
                     }
                     $cells[$glyphRow][$col] = new Cell(' ', $glyph->attributes, $glyph->part);
-                    if ($glyph->attributes->background() === Color::Black && !$glyph->attributes->isMasked()) {
+                    if (self::isPlain($glyph)) {
                         $kept[$glyphRow][$col] = true;
                     }
                 }
@@ -60,5 +54,27 @@ final readonly class GlyphsGivingTheirPlaceUp
         }
 
         return [new Screen($cells), $kept];
+    }
+
+    /**
+     * Whether a cell in the first column is (the left half of) a text character other than a
+     * space, shown on a background or masked
+     */
+    private static function givesItsPlaceUp(Cell $cell): bool
+    {
+        return (
+            !$cell->attributes->isMosaic()
+            && $cell->bytes !== ' '
+            && !$cell->part->isRight()
+            && !self::isPlain($cell)
+        );
+    }
+
+    /**
+     * Whether a cell is shown neither on a background nor masked
+     */
+    private static function isPlain(Cell $cell): bool
+    {
+        return $cell->attributes->background() === Color::Black && !$cell->attributes->isMasked();
     }
 }

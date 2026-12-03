@@ -38,4 +38,12 @@ final readonly class Position
     {
         return new self($row, max(1, intdiv(ScreenSize::COLS - $width, num2: 2) + 1));
     }
+
+    /**
+     * Whether other is the same cell
+     */
+    public function equals(self $other): bool
+    {
+        return $this->row === $other->row && $this->col === $other->col;
+    }
 }

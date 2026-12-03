@@ -53,12 +53,7 @@ final readonly class ShownText
      */
     public function isSameAs(?self $other): bool
     {
-        return (
-            $other !== null
-            && $other->position->row === $this->position->row
-            && $other->position->col === $this->position->col
-            && $other->space === $this->space
-        );
+        return $other !== null && $other->position->equals($this->position) && $other->space === $this->space;
     }
 
     /**
@@ -70,7 +65,7 @@ final readonly class ShownText
      */
     public function isDrawnAs(Position $position, string $bytes, Attributes $attributes): bool
     {
-        if ($position->row !== $this->position->row || $position->col !== $this->position->col) {
+        if (!$position->equals($this->position)) {
             return false;
         }
         if ($this->space) {

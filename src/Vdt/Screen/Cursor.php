@@ -92,10 +92,7 @@ final class Cursor
      */
     public function receive(Attribute $attribute): void
     {
-        if (!$attribute->appliesOn($this->row)) {
-            return;
-        }
-        if ($this->attributes->isMosaic() && !$attribute->appliesInMosaic()) {
+        if ($this->discards($attribute)) {
             return;
         }
         if ($attribute->waitsIn($this->attributes)) {
@@ -248,6 +245,15 @@ final class Cursor
     public function carriageReturn(): void
     {
         $this->col = 1;
+    }
+
+    /**
+     * Whether the Minitel discards an attribute sent at the cursor: on its row
+     * (Attribute::appliesOn()), or in mosaic (Attribute::appliesInMosaic())
+     */
+    private function discards(Attribute $attribute): bool
+    {
+        return !$attribute->appliesOn($this->row) || $this->attributes->isMosaic() && !$attribute->appliesInMosaic();
     }
 
     /**

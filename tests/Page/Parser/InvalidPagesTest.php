@@ -90,9 +90,34 @@ final class InvalidPagesTest extends TestCase
     }
 
     /**
+     * Invalid pages, each with the error it is refused with (also checked against the XML
+     * Schema, PageXsdTest)
+     *
      * @return iterable<string, array{string, string}>
      */
     public static function invalidPages(): iterable
+    {
+        yield from self::pageErrors();
+        yield from self::messageErrors();
+        yield from self::elementErrors();
+        yield from self::templateErrors();
+        yield from self::inputErrors();
+        yield from self::formErrors();
+        yield from self::fileErrors();
+    }
+
+    #[DataProvider('invalidPages')]
+    public function testInvalidPageThrowsWithItsLocation(string $xml, string $message): void
+    {
+        self::assertSame($message, $this->pages->error($xml)->getMessage());
+    }
+
+    /**
+     * The page itself: its XML, its root, and the attributes of <page>
+     *
+     * @return iterable<string, array{string, string}>
+     */
+    private static function pageErrors(): iterable
     {
         yield 'invalid XML' => ['<page type="static"><text>', 'f.xml line 1: Premature end of data in tag text line 1'];
         yield 'other root' => ['<pages/>', 'f.xml: root element must be <page>, not <pages>'];
@@ -105,6 +130,27 @@ final class InvalidPagesTest extends TestCase
             '<page type="dynamic"/>',
             'f.xml line 1: <page>: type="dynamic" is unknown (type="static" or type="template")',
         ];
+        yield 'unknown keyboard' => [
+            "\n<page type=\"static\" keyboard=\"caps\"/>",
+            'f.xml line 2: <page>: keyboard="caps" is unknown (keyboard="uppercase" or keyboard="lowercase")',
+        ];
+        yield 'unknown echo' => [
+            '<page type="static" echo="yes"/>',
+            'f.xml line 1: <page>: echo="yes" is unknown (echo="on" or echo="off")',
+        ];
+        yield 'unknown scroll' => [
+            '<page type="static" scroll=""/>',
+            'f.xml line 1: <page>: scroll="" is unknown (scroll="on" or scroll="off")',
+        ];
+    }
+
+    /**
+     * Its messages (<message>)
+     *
+     * @return iterable<string, array{string, string}>
+     */
+    private static function messageErrors(): iterable
+    {
         yield 'message of no service' => [
             "<page type=\"static\">\n<message name=\"welcom\">x</message></page>",
             'f.xml line 2: <message>: name="welcom" is not a message of the service',
@@ -134,18 +180,15 @@ final class InvalidPagesTest extends TestCase
             '<page type="template"><if test="a"><message name="page.last">x</message></if></page>',
             'f.xml line 1: <message>: only at the top level of the page',
         ];
-        yield 'unknown keyboard' => [
-            "\n<page type=\"static\" keyboard=\"caps\"/>",
-            'f.xml line 2: <page>: keyboard="caps" is unknown (keyboard="uppercase" or keyboard="lowercase")',
-        ];
-        yield 'unknown echo' => [
-            '<page type="static" echo="yes"/>',
-            'f.xml line 1: <page>: echo="yes" is unknown (echo="on" or echo="off")',
-        ];
-        yield 'unknown scroll' => [
-            '<page type="static" scroll=""/>',
-            'f.xml line 1: <page>: scroll="" is unknown (scroll="on" or scroll="off")',
-        ];
+    }
+
+    /**
+     * Its display elements and their attributes
+     *
+     * @return iterable<string, array{string, string}>
+     */
+    private static function elementErrors(): iterable
+    {
         yield 'unknown element' => [
             "<page type=\"static\">\n\n<bogus/></page>",
             'f.xml line 3: <bogus>: unknown element',
@@ -190,6 +233,19 @@ final class InvalidPagesTest extends TestCase
             '<page type="static"><image> </image></page>',
             'f.xml line 1: <image>: the file is missing',
         ];
+        yield 'endkey in a loop' => [
+            '<page type="template"><foreach items="a" as="b"><endkey/></foreach></page>',
+            'f.xml line 1: <endkey>: not inside <foreach>',
+        ];
+    }
+
+    /**
+     * Its placeholders, loops and conditions, only in a template
+     *
+     * @return iterable<string, array{string, string}>
+     */
+    private static function templateErrors(): iterable
+    {
         yield 'placeholder in a static page' => [
             '<page type="static"><text>{{x}}</text></page>',
             'f.xml line 1: <text>: {{placeholders}} only in a page of type="template"',
@@ -231,6 +287,15 @@ final class InvalidPagesTest extends TestCase
             '<page type="template"><if test="x y"/></page>',
             'f.xml line 1: <if>: test="x y" must be a variable, or !variable',
         ];
+    }
+
+    /**
+     * Its input (<input>)
+     *
+     * @return iterable<string, array{string, string}>
+     */
+    private static function inputErrors(): iterable
+    {
         yield 'two inputs' => [
             '<page type="static"><input/><input/></page>',
             'f.xml line 1: <input>: only one <input> or <form> per page',
@@ -243,6 +308,46 @@ final class InvalidPagesTest extends TestCase
             '<page type="template"><if test="a"><input/></if></page>',
             'f.xml line 1: <input>: only at the top level of the page',
         ];
+        yield 'placeholder in an input' => [
+            '<page type="template"><input row="{{r}}"/></page>',
+            'f.xml line 1: <input>: no {{placeholders}} in <input>',
+        ];
+        yield 'input past the last row' => [
+            '<page type="static"><input row="23" lines="3"/></page>',
+            'f.xml line 1: <input>: Input of 3 lines from row 23 goes past row 24',
+        ];
+        yield 'masked input of several lines' => [
+            // An <input> has 2 lines by default: a masked one says lines="1"
+            '<page type="static"><input mask="*"/></page>',
+            'f.xml line 1: <input>: A masked input field is one line (lines="1"), not 2',
+        ];
+        yield 'mask of two characters' => [
+            '<page type="static"><input lines="1" mask="**"/></page>',
+            'f.xml line 1: <input>: mask: A mask is one character from space to ~ (U+0020 to U+007E), not "**"',
+        ];
+        yield 'empty mask' => [
+            '<page type="static"><input lines="1" mask=""/></page>',
+            'f.xml line 1: <input>: mask: A mask is one character from space to ~ (U+0020 to U+007E), not ""',
+        ];
+        yield 'unknown validwith key' => [
+            '<page type="static"><input validwith="enter"/></page>',
+            'f.xml line 1: <input>: unknown validwith key "enter" '
+                . '(sommaire, annulation, retour, repetition, guide, correction, suite, envoi)',
+        ];
+        yield 'validwith keys separated by a comma' => [
+            '<page type="static"><input validwith="envoi,suite"/></page>',
+            'f.xml line 1: <input>: unknown validwith key "envoi,suite" '
+                . '(sommaire, annulation, retour, repetition, guide, correction, suite, envoi)',
+        ];
+    }
+
+    /**
+     * Its form (<form>) and the fields in it
+     *
+     * @return iterable<string, array{string, string}>
+     */
+    private static function formErrors(): iterable
+    {
         yield 'form and input' => [
             '<page type="static"><input/><form><input name="a"/></form></page>',
             'f.xml line 1: <form>: only one <input> or <form> per page',
@@ -307,45 +412,19 @@ final class InvalidPagesTest extends TestCase
             '<page type="static"><form><input name="a" col="38" length="4"/></form></page>',
             'f.xml line 1: <input>: Length 4 from column 38 goes past column 40',
         ];
-        yield 'placeholder in an input' => [
-            '<page type="template"><input row="{{r}}"/></page>',
-            'f.xml line 1: <input>: no {{placeholders}} in <input>',
-        ];
-        yield 'input past the last row' => [
-            '<page type="static"><input row="23" lines="3"/></page>',
-            'f.xml line 1: <input>: Input of 3 lines from row 23 goes past row 24',
-        ];
-        yield 'masked input of several lines' => [
-            // An <input> has 2 lines by default: a masked one says lines="1"
-            '<page type="static"><input mask="*"/></page>',
-            'f.xml line 1: <input>: A masked input field is one line (lines="1"), not 2',
-        ];
-        yield 'mask of two characters' => [
-            '<page type="static"><input lines="1" mask="**"/></page>',
-            'f.xml line 1: <input>: mask: A mask is one character from space to ~ (U+0020 to U+007E), not "**"',
-        ];
-        yield 'empty mask' => [
-            '<page type="static"><input lines="1" mask=""/></page>',
-            'f.xml line 1: <input>: mask: A mask is one character from space to ~ (U+0020 to U+007E), not ""',
-        ];
         yield 'form: a mask that is not ASCII' => [
             '<page type="static"><form><input name="a" mask="é"/></form></page>',
             'f.xml line 1: <input>: mask: A mask is one character from space to ~ (U+0020 to U+007E), not "é"',
         ];
-        yield 'unknown validwith key' => [
-            '<page type="static"><input validwith="enter"/></page>',
-            'f.xml line 1: <input>: unknown validwith key "enter" '
-                . '(sommaire, annulation, retour, repetition, guide, correction, suite, envoi)',
-        ];
-        yield 'validwith keys separated by a comma' => [
-            '<page type="static"><input validwith="envoi,suite"/></page>',
-            'f.xml line 1: <input>: unknown validwith key "envoi,suite" '
-                . '(sommaire, annulation, retour, repetition, guide, correction, suite, envoi)',
-        ];
-        yield 'endkey in a loop' => [
-            '<page type="template"><foreach items="a" as="b"><endkey/></foreach></page>',
-            'f.xml line 1: <endkey>: not inside <foreach>',
-        ];
+    }
+
+    /**
+     * Files (<image>, <background>) outside the page's folder
+     *
+     * @return iterable<string, array{string, string}>
+     */
+    private static function fileErrors(): iterable
+    {
         yield 'file outside the folder' => [
             '<page type="static"><image>../secret.vdt</image></page>',
             "f.xml line 1: <image>: ../secret.vdt: only files from the page's folder or its subfolders",
@@ -374,11 +453,5 @@ final class InvalidPagesTest extends TestCase
             '<page type="static"><image>C:secret.vdt</image></page>',
             "f.xml line 1: <image>: C:secret.vdt: only files from the page's folder or its subfolders",
         ];
-    }
-
-    #[DataProvider('invalidPages')]
-    public function testInvalidPageThrowsWithItsLocation(string $xml, string $message): void
-    {
-        self::assertSame($message, $this->pages->error($xml)->getMessage());
     }
 }

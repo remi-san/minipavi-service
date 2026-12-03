@@ -61,4 +61,13 @@ final class PositionTest extends TestCase
 
         self::assertSame([5, $col], [$centered->row, $centered->col]);
     }
+
+    public function testEqualsTheSameCellOnly(): void
+    {
+        $position = new Position(5, 10);
+
+        self::assertTrue($position->equals(new Position(5, 10)));
+        self::assertFalse($position->equals(new Position(6, 10)));
+        self::assertFalse($position->equals(new Position(5, 11)));
+    }
 }
