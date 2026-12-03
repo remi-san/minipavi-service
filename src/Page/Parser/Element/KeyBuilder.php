@@ -22,8 +22,6 @@ final readonly class KeyBuilder implements ElementBuilder
         return StandardElement::Key->value;
     }
 
-    public function checkPlacement(Placement $placement): void {}
-
     public function build(AttributeValues $attributes, string $text, Placement $placement): Element
     {
         $attributes = $placement->placeByRow($attributes);

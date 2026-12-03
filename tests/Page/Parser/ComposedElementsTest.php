@@ -8,7 +8,10 @@ use MiniPaviService\Message\MessagesXmlParser;
 use MiniPaviService\Minitel\Terminal;
 use MiniPaviService\Page;
 use MiniPaviService\Page\Building\AttributeValues;
+use MiniPaviService\Page\Building\OncePerPage;
 use MiniPaviService\Page\Building\PageXmlException;
+use MiniPaviService\Page\Building\Placement;
+use MiniPaviService\Page\Building\PlacementRule;
 use MiniPaviService\Page\Display\Background;
 use MiniPaviService\Page\Display\Display;
 use MiniPaviService\Page\Display\EndKey;
@@ -41,6 +44,7 @@ use MiniPaviService\Page\Template\ElementNode;
 use MiniPaviService\Page\Template\Nodes;
 use MiniPaviService\Page\TemplateContent;
 use MiniPaviService\Tests\Support\ParsedPages;
+use MiniPaviService\Tests\Support\RulesOnly;
 use MiniPaviService\Tests\Support\ScreenRows;
 use MiniPaviService\Tests\Support\StarsElements;
 use MiniPaviService\Xml\XmlElements;
@@ -53,6 +57,8 @@ use PHPUnit\Framework\TestCase;
  * of each
  */
 #[CoversClass(AttributeValues::class)]
+#[CoversClass(OncePerPage::class)]
+#[CoversClass(Placement::class)]
 #[CoversClass(Background::class)]
 #[CoversClass(Display::class)]
 #[CoversClass(EndKey::class)]
@@ -242,6 +248,89 @@ final class ComposedElementsTest extends TestCase
         self::assertSame(
             [' 1|image                                   |', ' 3|Hello                                   |'],
             ScreenRows::drawn($page->display(new Terminal())),
+        );
+    }
+
+    public function testServiceElementTakingTheTagOfOneLeftOutMayBeAnywhere(): void
+    {
+        // <endkey>, once per page, is left out with its rule
+        $page = self::parse(
+            new ElementSets((new StandardElements())->without(StandardElement::EndKey), new StarsElements('endkey')),
+            '<page type="template"><foreach items="items" as="item"><endkey/></foreach></page>',
+        );
+
+        self::assertSame(
+            [' 1|endkey                                  |'],
+            ScreenRows::drawn($page->display(new Terminal(), ['items' => [1]])),
+        );
+    }
+
+    public function testServiceRuleAppliesToAnotherSetsElement(): void
+    {
+        $elements = new ElementSets(new StandardElements(), new RulesOnly(new OncePerPage('text')));
+        $page = self::parse($elements, '<page type="static"><text row="3">Hello</text></page>');
+
+        self::assertSame(
+            [' 3|Hello                                   |'],
+            ScreenRows::drawn($page->display(new Terminal())),
+        );
+        $this->expectException(PageXmlException::class);
+        $this->expectExceptionMessage('f.xml line 2: <text>: not inside <foreach>');
+
+        self::parse(
+            $elements,
+            "<page type=\"template\"><foreach items=\"a\" as=\"b\">\n<text>Hello</text></foreach></page>",
+        );
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function placesRefusedByEitherRule(): iterable
+    {
+        yield 'by the service, on the page' => ['<endkey/>', 'f.xml line 2: <endkey>: nowhere'];
+        yield 'by the framework, in a <foreach>' => [
+            '<foreach items="a" as="b"><endkey/></foreach>',
+            'f.xml line 2: <endkey>: not inside <foreach>',
+        ];
+    }
+
+    #[DataProvider('placesRefusedByEitherRule')]
+    public function testEveryRuleOfAnElementApplies(string $content, string $error): void
+    {
+        $nowhere = new class implements PlacementRule {
+            public function tag(): string
+            {
+                return 'endkey';
+            }
+
+            public function check(Placement $placement): void
+            {
+                throw new PageXmlException('nowhere');
+            }
+        };
+
+        $this->expectException(PageXmlException::class);
+        $this->expectExceptionMessage($error);
+
+        self::parse(
+            new ElementSets(new StandardElements(), new RulesOnly($nowhere)),
+            "<page type=\"template\">\n{$content}</page>",
+        );
+    }
+
+    public function testRuleAboutNoElementIsRefused(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage(OncePerPage::class . ' is about <endkey>, which is no element');
+
+        // When the parser is built (at boot), not when a page is first parsed
+        new PageXmlParser(
+            (new MessagesXmlParser())->defaults(),
+            new ElementSets(
+                (new StandardElements())->without(StandardElement::EndKey),
+                new RulesOnly(new OncePerPage('endkey')),
+            ),
         );
     }
 

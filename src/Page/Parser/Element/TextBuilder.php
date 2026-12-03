@@ -23,8 +23,6 @@ final readonly class TextBuilder implements ElementBuilder
         return StandardElement::Text->value;
     }
 
-    public function checkPlacement(Placement $placement): void {}
-
     public function build(AttributeValues $attributes, string $text, Placement $placement): Element
     {
         $attributes = $placement->placeByRow($attributes);

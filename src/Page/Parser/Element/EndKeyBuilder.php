@@ -33,15 +33,9 @@ final readonly class EndKeyBuilder implements ElementBuilder
         return StandardElement::EndKey->value;
     }
 
-    // Once per page
-    public function checkPlacement(Placement $placement): void
-    {
-        $placement->refuseInLoop();
-    }
-
     public function build(AttributeValues $attributes, string $text, Placement $placement): Element
     {
-        // Never in a <foreach> (checkPlacement()): its row is the page's
+        // Never in a <foreach> (OncePerPage, StandardElement::placementRules()): its row is the page's
         return new EndKey(
             $this->messages->get(FrameworkMessage::EndKey),
             $this->messages->get(FrameworkMessage::EndKeyShift),
