@@ -20,8 +20,9 @@ use MiniPaviService\Minitel\ScreenSize;
  * they show.
  *
  * A character is drawn at a position, with attributes giving how many columns and rows it
- * takes; the cells it covers, and those read along a row, are rows and columns, as they may
- * be off the screen (cells(): the right half of a double-width character in the last column).
+ * takes; the cells it covers (CoveredCells), and those read along a row, are rows and
+ * columns, as they may be off the screen (the right half of a double-width character in the
+ * last column).
  *
  * It changes as cells are drawn (so it isn't readonly).
  *
@@ -44,19 +45,18 @@ final class Zones
 
     /**
      * Draws a delimiter starting zone at position, as wide and as high as these attributes
-     * make it (cells()): on the row above too, when it is tall
+     * make it (CoveredCells): on the row above too, when it is tall
      */
     public function delimiter(Position $position, Attributes $attributes, Zone $zone): void
     {
-        $cells = self::cells($position->row, $position->col, $attributes->width(), $attributes->height());
-        foreach ($cells as [$cellRow, $cellCol]) {
+        foreach (CoveredCells::of($position->row, $position->col, $attributes) as [$cellRow, $cellCol]) {
             $this->text[$cellRow][$cellCol] = $zone;
         }
     }
 
     /**
      * Draws a character at position, with these attributes: a text one, or a mosaic one, on
-     * its background; a tall one (Attributes::height()) on the row above too (cells())
+     * its background; a tall one (Attributes::height()) on the row above too (CoveredCells)
      */
     public function draw(Position $position, Attributes $attributes): void
     {
@@ -125,31 +125,12 @@ final class Zones
     }
 
     /**
-     * The cells of a character drawn at row, col, width cells wide and height cells high:
-     * its bottom row is the cursor's, the row above its top half's (row 0, the status row,
-     * above row 1). A cell past the last column (a double-width character in it) is kept,
-     * but never read
-     *
-     * @return list<array{int, int}> each cell's row and column
-     */
-    public static function cells(int $row, int $col, int $width, int $height): array
-    {
-        $cells = [];
-        for ($above = 0; $above < $height; $above++) {
-            for ($i = 0; $i < $width; $i++) {
-                $cells[] = [$row - $above, $col + $i];
-            }
-        }
-
-        return $cells;
-    }
-
-    /**
-     * Draws a character at row, col, with these attributes, in each cell it covers (cells())
+     * Draws a character at row, col, with these attributes, in each cell it covers
+     * (CoveredCells)
      */
     private function drawAt(int $row, int $col, Attributes $attributes): void
     {
-        foreach (self::cells($row, $col, $attributes->width(), $attributes->height()) as [$cellRow, $cellCol]) {
+        foreach (CoveredCells::of($row, $col, $attributes) as [$cellRow, $cellCol]) {
             $this->drawCell($cellRow, $cellCol, $attributes);
         }
     }

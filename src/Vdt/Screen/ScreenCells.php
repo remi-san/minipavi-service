@@ -48,7 +48,7 @@ final class ScreenCells implements ScreenListener
     }
 
     /**
-     * A character drawn at position: in each cell it covers (Zones::cells()), the part of it
+     * A character drawn at position: in each cell it covers (CoveredCells), the part of it
      * the cell shows (Part), as MiniPavi's emulator draws it (decoder.js, printG0Char()): a
      * tall one's top half on the row above, over what is there; a wide one in the last
      * column its left half only
@@ -122,12 +122,12 @@ final class ScreenCells implements ScreenListener
     }
 
     /**
-     * Puts a character drawn at row, col in each cell it covers (Zones::cells()), the part of
+     * Puts a character drawn at row, col in each cell it covers (CoveredCells), the part of
      * it the cell shows (Part): see glyph()
      */
     private function fill(int $row, int $col, string $bytes, Attributes $attributes): void
     {
-        foreach (Zones::cells($row, $col, $attributes->width(), $attributes->height()) as [$cellRow, $cellCol]) {
+        foreach (CoveredCells::of($row, $col, $attributes) as [$cellRow, $cellCol]) {
             if ($cellCol > ScreenSize::COLS) {
                 continue;
             }
