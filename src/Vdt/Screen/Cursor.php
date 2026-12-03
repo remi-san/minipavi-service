@@ -18,22 +18,20 @@ use MiniPaviService\Vdt\Screen\Attribute\Charset;
  */
 final class Cursor
 {
-    private int $row = 1;
-    private int $col = 1;
+    private int $row;
+    private int $col;
     private Attributes $attributes;
     private Zone $zone;
-    // Where the cursor was, and its attributes, when a positioning brought it onto row 0
-    private int $rowBeforeStatusRow = 1;
-    private int $colBeforeStatusRow = 1;
-    private Attributes $attributesBeforeStatusRow;
-    private Zone $zoneBeforeStatusRow;
+    // The cursor when a positioning brought it onto row 0; before one did, a new cursor's
+    private CursorState $beforeStatusRow;
 
+    /**
+     * A cursor at row 1, column 1, as a positioning there leaves it (CursorState::positioned())
+     */
     public function __construct()
     {
-        $this->attributes = Attributes::defaults();
-        $this->zone = Zone::none();
-        $this->attributesBeforeStatusRow = $this->attributes;
-        $this->zoneBeforeStatusRow = $this->zone;
+        $this->beforeStatusRow = CursorState::positioned(1, col: 1);
+        $this->restore($this->beforeStatusRow);
     }
 
     /**
@@ -133,10 +131,7 @@ final class Cursor
             return;
         }
         if ($row === 0) {
-            $this->rowBeforeStatusRow = $this->row;
-            $this->colBeforeStatusRow = $this->col;
-            $this->attributesBeforeStatusRow = $this->attributes;
-            $this->zoneBeforeStatusRow = $this->zone;
+            $this->beforeStatusRow = new CursorState($this->row, $this->col, $this->attributes, $this->zone);
         }
         $this->reset($row, $col);
     }
@@ -147,10 +142,7 @@ final class Cursor
      */
     public function reset(int $row, int $col): void
     {
-        $this->row = $row;
-        $this->col = $col;
-        $this->attributes = Attributes::defaults();
-        $this->zone = Zone::none();
+        $this->restore(CursorState::positioned($row, $col));
     }
 
     /**
@@ -207,10 +199,7 @@ final class Cursor
     public function down(): void
     {
         if ($this->row === 0) {
-            $this->row = $this->rowBeforeStatusRow;
-            $this->col = $this->colBeforeStatusRow;
-            $this->attributes = $this->attributesBeforeStatusRow;
-            $this->zone = $this->zoneBeforeStatusRow;
+            $this->restore($this->beforeStatusRow);
             return;
         }
         $this->row = self::wrapped($this->row + 1);
@@ -233,6 +222,17 @@ final class Cursor
     public function carriageReturn(): void
     {
         $this->col = 1;
+    }
+
+    /**
+     * Puts the cursor back as it was in state
+     */
+    private function restore(CursorState $state): void
+    {
+        $this->row = $state->row;
+        $this->col = $state->col;
+        $this->attributes = $state->attributes;
+        $this->zone = $state->zone;
     }
 
     /**
