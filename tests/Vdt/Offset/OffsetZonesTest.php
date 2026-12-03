@@ -179,7 +179,9 @@ final class OffsetZonesTest extends TestCase
     #[DataProviderExternal(ZonesTest::class, 'backgroundZones')]
     #[DataProviderExternal(ZonesTest::class, 'maskZones')]
     #[DataProviderExternal(ZonesTest::class, 'underlineZones')]
+    #[DataProviderExternal(ZonesTest::class, 'clearedUnderlineZones')]
     #[DataProviderExternal(ZonesTest::class, 'zonesOnTheRowAbove')]
+    #[DataProviderExternal(ZonesTest::class, 'tallTextOnTheRowAbove')]
     public function testOffsetKeepsTheZones(string $sent): void
     {
         $original = Vdt::join(Vdt::position(new Position(row: 10)), new Vdt($sent));

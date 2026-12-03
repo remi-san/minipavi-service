@@ -170,8 +170,26 @@ final class ZonesTest extends TestCase
         yield 'a mosaic space not delimiting' => ["{$on}{$so}{$mask} \x7F{$si} A", '...U'];
         yield 'over what is already drawn' => ["ABCD{$col3}{$on} ", '...U'];
         yield 'a delimiter drawn over' => ["{$on} AB{$col1}X", '...'];
+        yield 'with a background' => ["{$blue}{$on} A", '.U'];
+    }
+
+    /**
+     * Underline zones (as underlineZones()) a clearing changes: CAN draws spaces, its first a
+     * delimiter while something waits, and a clear screen (FF) ends the zones
+     *
+     * @return iterable<string, array{string, string}> what is sent, and each cell from
+     *                                                 column 1: U underlined, . not, ' ' empty
+     */
+    public static function clearedUnderlineZones(): iterable
+    {
+        $on = Videotex::UNDERLINE_ON;
+        $so = Videotex::MOSAIC_SET;
+        $si = Videotex::TEXT_SET;
         $can = Videotex::CLEAR_LINE;
         $ht = Videotex::CURSOR_RIGHT;
+        // Row 10, column 1
+        $col1 = "\x1F\x4A\x41";
+
         yield 'CAN drawing a delimiter' => ["A{$on}{$can}{$ht}BC", '..UUU'];
         yield 'CAN using up what waits' => ["{$on}{$can}{$ht}A B", '.UUU'];
         // The delimiter isn't underlined, the cleared spaces after it are
@@ -180,13 +198,13 @@ final class ZonesTest extends TestCase
         yield 'CAN over mosaic cells' => ["{$so}\x7F\x7F{$si}{$col1}{$on}{$can}{$ht}{$ht} A", '.UUU'];
         // Back on row 10, column 4: the cells before are empty, so the space is in no zone
         yield 'a clear screen ending the zone' => ["{$on} AB\x0C\x1F\x4A\x44 B", '   ..'];
-        yield 'with a background' => ["{$blue}{$on} A", '.U'];
     }
 
     /**
      * @param string $sent after positioning the cursor at row 10, column 1
      */
     #[DataProvider('underlineZones')]
+    #[DataProvider('clearedUnderlineZones')]
     public function testUnderlineIsAZoneStartedByADelimiter(string $sent, string $expected): void
     {
         $screen = Screen::of(Vdt::join(Vdt::position(new Position(row: 10)), new Vdt($sent)));
@@ -426,10 +444,8 @@ final class ZonesTest extends TestCase
 
     /**
      * A tall delimiter (ESC M, ESC O) is a delimiter on the row above too, where its top half
-     * is: it starts its zone there, for the cells after it on that row. Tall text is text
-     * there, with or without a tall delimiter, carrying the zone of that row on or ending the
-     * one of a delimiter it is drawn over (MiniPavi's emulator, printDelimiter(),
-     * printG0Char(), drawRow(), #94: each case checked on its screen). Screen keeps a tall
+     * is: it starts its zone there, for the cells after it on that row (MiniPavi's emulator,
+     * printDelimiter(), drawRow(), #94: each case checked on its screen). Screen keeps a tall
      * character in its bottom cell only: the cells of the row above it are what was drawn
      * there before
      *
@@ -447,8 +463,8 @@ final class ZonesTest extends TestCase
         $green = Videotex::backgroundColor(Color::Green);
         $mask = Videotex::MASK_ON;
         // Row 9, then row 10, at column n
-        $row9 = static fn(int $col): string => "\x1F\x49" . \chr(0x40 + $col);
-        $row10 = static fn(int $col): string => "\x1F\x4A" . \chr(0x40 + $col);
+        $row9 = static fn(int $col): string => Videotex::position(9, $col);
+        $row10 = static fn(int $col): string => Videotex::position(10, $col);
 
         // The issue's two cases (seen by the tester on PR #91)
         yield 'a background' => ["{$row9(5)}XYZ{$row10(4)}{$tall}{$blue} ", 9, '   BBBB'];
@@ -467,39 +483,11 @@ final class ZonesTest extends TestCase
             9,
             '   BBBBBBB',
         ];
-        // Q, R and S are text on row 9 too: the zone carries on over them to c, d and e
-        yield 'tall text after the delimiter' => ["{$row9(7)}cde{$row10(3)}{$tall}{$blue} QRS", 9, '  BBBBBBB'];
         // A space written on the row above afterwards is in the zone, as V after it
         yield 'a space written after it' => [
             "{$row9(5)}U{$row10(4)}{$tall}" . Videotex::UNDERLINE_ON . " {$row9(6)} V",
             9,
             '   .UUU',
-        ];
-        // Tall text, with no tall delimiter, is text on the row above too: x's top half
-        // (column 5) carries the zone of row 9 on, over an empty cell, a mosaic cell (on green)
-        // and an underlined zone's gap, and ends the zone of the delimiter it draws over
-        yield 'tall text over an empty cell' => ["{$row9(2)}{$blue} AB{$row9(6)}CD{$row10(5)}{$tall}x", 9, ' BBBBBB'];
-        yield 'tall text over a mosaic cell' => [
-            "{$row9(2)}{$red} AB"
-                . Videotex::MOSAIC_SET
-                . "{$green}\x7F"
-                . Videotex::TEXT_SET
-                . "CD{$row10(5)}{$tall}x",
-            9,
-            ' RRRRRR',
-        ];
-        yield 'tall text over an underlined gap' => [
-            "{$row9(2)}" . Videotex::UNDERLINE_ON . " AB{$row9(6)}CD{$row10(5)}{$tall}x",
-            9,
-            ' .UUUUU',
-        ];
-        // The delimiter's space, in column 4, is shown out of a zone too
-        yield 'tall text over a delimiter' => ["{$row9(2)}ab{$blue} cd{$row10(4)}{$tall}x", 9, ' .....'];
-        // In a zone, the one before the delimiter carries on (checked by the tester on PR #144)
-        yield 'tall text over a delimiter in a zone' => [
-            "{$row9(1)}{$red} ab{$green} cdef{$row10(4)}{$tall}x",
-            9,
-            'RRRRRRRR',
         ];
         // c, drawn over by its top half, is in the zone
         yield 'a zone already on the row above' => [
@@ -537,7 +525,58 @@ final class ZonesTest extends TestCase
         ];
     }
 
+    /**
+     * Tall text is text on the row above too, with or without a tall delimiter (as
+     * zonesOnTheRowAbove()), carrying the zone of that row on or ending the one of a delimiter
+     * it is drawn over (MiniPavi's emulator, printG0Char(), drawRow(), #94: each case checked
+     * on its screen)
+     *
+     * @return iterable<string, array{string, int, string}> what is sent, the row looked at,
+     *                                                      and each of its cells from column 1
+     *                                                      (as zonesOnTheRowAbove())
+     */
+    public static function tallTextOnTheRowAbove(): iterable
+    {
+        $tall = Videotex::SIZE_DOUBLE_HEIGHT;
+        $blue = Videotex::backgroundColor(Color::Blue);
+        $red = Videotex::backgroundColor(Color::Red);
+        $green = Videotex::backgroundColor(Color::Green);
+        // Row 9, then row 10, at column n
+        $row9 = static fn(int $col): string => Videotex::position(9, $col);
+        $row10 = static fn(int $col): string => Videotex::position(10, $col);
+
+        // Q, R and S are text on row 9 too: the zone carries on over them to c, d and e
+        yield 'tall text after the delimiter' => ["{$row9(7)}cde{$row10(3)}{$tall}{$blue} QRS", 9, '  BBBBBBB'];
+        // Tall text, with no tall delimiter, is text on the row above too: x's top half
+        // (column 5) carries the zone of row 9 on, over an empty cell, a mosaic cell (on green)
+        // and an underlined zone's gap, and ends the zone of the delimiter it draws over
+        yield 'tall text over an empty cell' => ["{$row9(2)}{$blue} AB{$row9(6)}CD{$row10(5)}{$tall}x", 9, ' BBBBBB'];
+        yield 'tall text over a mosaic cell' => [
+            "{$row9(2)}{$red} AB"
+                . Videotex::MOSAIC_SET
+                . "{$green}\x7F"
+                . Videotex::TEXT_SET
+                . "CD{$row10(5)}{$tall}x",
+            9,
+            ' RRRRRR',
+        ];
+        yield 'tall text over an underlined gap' => [
+            "{$row9(2)}" . Videotex::UNDERLINE_ON . " AB{$row9(6)}CD{$row10(5)}{$tall}x",
+            9,
+            ' .UUUUU',
+        ];
+        // The delimiter's space, in column 4, is shown out of a zone too
+        yield 'tall text over a delimiter' => ["{$row9(2)}ab{$blue} cd{$row10(4)}{$tall}x", 9, ' .....'];
+        // In a zone, the one before the delimiter carries on (checked by the tester on PR #144)
+        yield 'tall text over a delimiter in a zone' => [
+            "{$row9(1)}{$red} ab{$green} cdef{$row10(4)}{$tall}x",
+            9,
+            'RRRRRRRR',
+        ];
+    }
+
     #[DataProvider('zonesOnTheRowAbove')]
+    #[DataProvider('tallTextOnTheRowAbove')]
     public function testTallCharacterIsOnTheRowAboveToo(string $sent, int $row, string $expected): void
     {
         self::assertSame($expected, ScreenRows::zones(Screen::of(new Vdt($sent)), $row, \strlen($expected)));
