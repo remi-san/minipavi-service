@@ -12,9 +12,6 @@ use MiniPaviService\Vdt\Videotex;
  * The size of the characters: ESC L (normal), M (double height), N (double width) or O
  * (double size). The Minitel discards it in mosaic, any size on row 0, and double height on
  * row 1.
- *
- * isTall() and isWide() each match over the cases: what each size is, said by the size
- * itself.
  */
 enum CharacterSize: string implements Attribute
 {

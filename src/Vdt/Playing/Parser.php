@@ -118,10 +118,8 @@ final class Parser
     }
 
     /**
-     * Position (US) and the 2 bytes after it. As the Minitel reads them (MiniPavi's emulator,
-     * locate()): the row and the column as 0x40 + n, or, when the first is 0, 1 or 2, the row
-     * in digits (10 times the first, plus the second), the cursor in column 1. Off the screen,
-     * the Player ignores it (Cursor::position())
+     * Position (US) and the 2 bytes after it, as the Minitel reads them (MiniPavi's emulator,
+     * locate()): row and column as 0x40 + n, or a row in two digits and column 1
      */
     private static function position(string $sequence): Position
     {

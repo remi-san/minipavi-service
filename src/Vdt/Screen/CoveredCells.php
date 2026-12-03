@@ -5,12 +5,9 @@ declare(strict_types=1);
 namespace MiniPaviService\Vdt\Screen;
 
 /**
- * The cells a character drawn at a row and a column covers, as wide and as high as its
- * attributes make it (Attributes::width(), Attributes::height()): its bottom row is the
- * cursor's, the row above its top half's (row 0, the status row, above row 1), as MiniPavi's
- * emulator draws it (decoder.js, printG0Char(), printDelimiter()). They are rows and columns,
- * as a cell may be off the screen: one past the last column (the right half of a
- * double-width character in it) is kept, but never read.
+ * The cells a character drawn at a row and a column covers: from the cursor's row up for a
+ * tall one, as MiniPavi's emulator draws it (decoder.js, printG0Char()). They are rows and
+ * columns, as a cell may be off the screen.
  *
  * @internal
  */

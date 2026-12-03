@@ -5,13 +5,10 @@ declare(strict_types=1);
 namespace MiniPaviService\Vdt;
 
 /**
- * Text (UTF-8) as Videotex: accented and special characters encoded in G2 (SS2, then their
- * code), others as the letter closest to them, as MiniPaviCli's toG2() does (CodesTest checks
- * they encode the same), except where MiniPavi's emulator shows toG2() is wrong (CodesTest
- * names each deviation): Ç, which toG2() sends as ç (#58); ←, ō and ā, which it never
- * encodes; ÷ and Ë, which it doesn't encode; and the letters the Minitel shows as _ or ?
- * (ü, ß, Ù, ñ, ...), sent as their plain letter (#137). Every Latin-1 letter from À to ÿ
- * is sent as something a Minitel shows
+ * Text (UTF-8) as Videotex: accented and special characters in G2 (SS2, then their code),
+ * others as the closest letter, as MiniPaviCli's toG2() does, except where MiniPavi's
+ * emulator shows it wrong (CodesTest names each case). Every Latin-1 letter is sent as
+ * something a Minitel shows
  *
  * @internal
  */
@@ -73,8 +70,7 @@ final class G2
         'š' => 's',
         'ą' => 'a',
         'ā' => 'a',
-        // The other Latin-1 letters, which the Minitel doesn't have (#137): the letter without
-        // its accent, in the same case
+        // The other Latin-1 letters, which the Minitel doesn't have: without their accent
         'Á' => 'A',
         'Ã' => 'A',
         'Ä' => 'A',
@@ -111,10 +107,9 @@ final class G2
     ];
 
     /**
-     * The text as Videotex: control characters become spaces, and so do the bytes MiniPaviCli
-     * takes as undefined (0x81, 0x8D, 0x8F, 0x90, 0x9D) left in a character it doesn't encode.
-     * MiniPaviCli replaces those before encoding the characters, so it never encodes the ones
-     * holding them (←, ō, ā): G2 encodes them first (#137)
+     * The text as Videotex: control characters, and the bytes MiniPaviCli takes as undefined
+     * left in a character not encoded, become spaces. Characters holding those bytes (←, ō,
+     * ā) are encoded first, as MiniPaviCli would replace them
      */
     public static function encode(string $text): string
     {

@@ -12,11 +12,7 @@ use MiniPaviService\Vdt\Vdt;
 
 /**
  * The screens content draws, as each shows once drawn (ShownScreen): one up to each clear
- * screen (FF), which starts the next one (ShownScreen::cleared()), then the last one, up to
- * the end of the content. What of() collects while playing it.
- *
- * It draws its screens as it listens (so it isn't readonly), for one content only: it is only
- * built, and played to, by of().
+ * screen (FF), then the last one. It listens to one content only, so only of() builds it.
  *
  * @internal
  */

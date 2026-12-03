@@ -29,12 +29,8 @@ final readonly class Cell
     }
 
     /**
-     * The character as text (UTF-8), as the Minitel shows it: G0 characters as in ASCII, but
-     * those it draws otherwise (G0Characters: e.g. ▔ for 0x7E, a line across the top), G2
-     * ones (after SS2 or SYN) as their character (G2Characters: _ for one it doesn't have),
-     * the error character (SUB) as 0x7F, █, as MiniPavi's emulator prints it, and mosaic
-     * cells as # when they have pixels or a background color (SUB among them), a space
-     * otherwise
+     * The character as text (UTF-8), as the Minitel shows it (G0Characters, G2Characters); a
+     * mosaic cell as # when it has pixels or a background colour, a space otherwise
      */
     public function text(): string
     {
@@ -47,9 +43,8 @@ final readonly class Cell
     }
 
     /**
-     * The bytes of the character the Minitel shows: the cell's, but for the error character
-     * (SUB), shown as 0x7F, as MiniPavi's emulator prints it (a full block in text, all six
-     * pixels in mosaic). text() reads them, and Client\Html\HtmlRenderer draws them
+     * The bytes of the character the Minitel shows: the error character (SUB) as 0x7F, a full
+     * block, as MiniPavi's emulator prints it
      */
     public function shownBytes(): string
     {

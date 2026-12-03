@@ -11,12 +11,9 @@ use MiniPaviService\Vdt\Screen\Cursor;
 use MiniPaviService\Vdt\Screen\Zone;
 
 /**
- * The spaces of a CAN at a position, as MiniPavi's emulator prints them (decoder.js,
- * clear("eol")): one with its attributes for each column from its own to the last, each where
- * the one before leaves the cursor (Cursor::advance()), the first one a delimiter while a zone
- * attribute waits. At normal width, they clear the rest of the row; in double width (or double
- * size), they are two columns wide, so they run on over the next row (two rows down in double
- * size), as text wraps. Immutable.
+ * The spaces of a CAN, as MiniPavi's emulator prints them (decoder.js, clear("eol")): one for
+ * each column from its own to the last, each where the one before leaves the cursor, so that
+ * in double width they run on over the next row. Immutable.
  *
  * @internal
  */

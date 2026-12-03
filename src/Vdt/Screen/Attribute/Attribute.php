@@ -8,12 +8,9 @@ use MiniPaviService\Vdt\Screen\Attributes;
 use MiniPaviService\Vdt\Screen\Zone;
 
 /**
- * An attribute Videotex content sets with ESC and a byte (code()), which Videotex's codes are
- * made of: a colour of the text or of the background, a size, blinking, masking, underlining
- * or inverse video (AttributeReader reads it from its byte). It knows what it does on the
- * screen: where the Minitel discards it (appliesOn(), appliesInMosaic()), whether it waits
- * for a delimiter (waitsIn(), waitingIn()), and how it changes the character attributes
- * (appliedTo()). Cursor::receive() asks it each.
+ * An attribute Videotex content sets with ESC and a byte (code()): a colour, a size,
+ * blinking, masking, underlining or inverse video. It knows what it does on the screen, for
+ * Cursor::receive().
  */
 interface Attribute
 {

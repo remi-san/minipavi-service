@@ -8,9 +8,8 @@ use MiniPaviService\Minitel\Position;
 
 /**
  * Where the zone the columns going off the screen leave starts again on a row moved left
- * (ShownScreen::restart()): the text character a delimiter is written in, as the cell shows
- * it once drawn, and the zone it starts. A character other than a space gives its place up
- * to the delimiter (#170, #173, #198). Immutable.
+ * (ShownScreen::restart()): the text character a delimiter is written in, and its zone.
+ * Immutable.
  *
  * @internal
  */

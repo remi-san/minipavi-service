@@ -7,7 +7,7 @@ namespace MiniPaviService\Vdt\Screen;
 use MiniPaviService\Vdt\Videotex;
 
 /**
- * The G2 characters (after SS2, or SYN, #139) the Minitel has, as MiniPavi's emulator shows them (#90): a
+ * The G2 characters (after SS2, or SYN) the Minitel has, as MiniPavi's emulator shows them: a
  * character of its own, or an accent (grave, acute, circumflex, diaeresis, cedilla) with the
  * byte after it, whatever it is. Any other is shown as _ (the Minitel's character 0x5F)
  *
@@ -47,7 +47,7 @@ final class G2Characters
     ];
 
     /**
-     * Whether byte starts a G2 character: SS2, or SYN, which the Minitel reads as SS2 (#139)
+     * Whether byte starts a G2 character: SS2, or SYN, which the Minitel reads as SS2
      */
     public static function starts(string $byte): bool
     {

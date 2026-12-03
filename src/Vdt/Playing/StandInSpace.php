@@ -10,10 +10,9 @@ use MiniPaviService\Vdt\Screen\Zone;
 use MiniPaviService\Vdt\Screen\Zones;
 
 /**
- * The space that stands in, at a position, for the character printed before the
- * content, which a REP before any character repeats and which can't be known
- * (ScreenListener::priorCharacter()): a space with its attributes, a delimiter while a zone
- * attribute waits, as a space drawn there would be. Immutable.
+ * The space that stands in for the character printed before the content, which can't be
+ * known (ScreenListener::priorCharacter()): a delimiter while a zone attribute waits.
+ * Immutable.
  *
  * @internal
  */

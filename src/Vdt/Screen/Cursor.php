@@ -82,13 +82,9 @@ final class Cursor
     }
 
     /**
-     * Receives an attribute sent (ESC and its byte), and does with it what the Minitel does:
-     * discards one it discards on the cursor's row (Attribute::appliesOn(): a size on row 0,
-     * ESC M and ESC O on row 1) or in mosaic (Attribute::appliesInMosaic(): a size and
-     * inverse video), what it would set staying as it was (MiniPavi's emulator, setSize() and
-     * setInvert()); keeps a zone attribute (masking, and underline and background colour in
-     * text) waiting for a delimiter (Attribute::waitsIn()); and applies any other to what the
-     * cursor draws next (Attributes::with())
+     * Receives an attribute sent (ESC and its byte) as the Minitel does: discarded where it
+     * doesn't apply (discards()), waiting for a delimiter if a zone attribute, otherwise
+     * applied to what the cursor draws next
      */
     public function receive(Attribute $attribute): void
     {
@@ -133,11 +129,9 @@ final class Cursor
     }
 
     /**
-     * Positions the cursor (US) at row, col, as reset() does; a position outside the screen
-     * (a row outside 0 to ScreenSize::ROWS, a column outside 1 to ScreenSize::COLS) is
-     * ignored, as the Minitel does (MiniPavi's emulator, locate()): the cursor and its
-     * attributes stay as they were. Onto row 0, it keeps where the cursor was, and its
-     * attributes, for leaving the row (down()), even from row 0
+     * Positions the cursor (US) at row, col, as reset() does; the Minitel ignores a position
+     * off the screen (MiniPavi's emulator, locate()). Onto row 0, it keeps where the cursor
+     * was for leaving the row (down())
      */
     public function position(int $row, int $col): void
     {
