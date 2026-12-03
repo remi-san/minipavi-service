@@ -185,5 +185,14 @@ Say in the PR which of these checks were run, and which weren't.
   (`vendor/bin/mago lint --generate-baseline`, set in `mago.toml`, with
   `mago lint --fail-on-out-of-sync-baseline` back in `composer analyse` so that stale entries
   fail).
+- The size and complexity metrics (`too-many-methods`, `cyclomatic-complexity`...) run at
+  Mago's default thresholds, and are enforced if and only if that doesn't hurt the design. A
+  class over a threshold is fixed when the fix makes it better: a class with more than one
+  concern is split. A class whose size comes from one cohesive, deliberate API (a fluent
+  builder, a DSL, a value object with a read or a wither per value), which a split would make
+  worse, is excluded from that rule in `mago.toml` instead, with its reason next to it
+  (`too-many-methods` lists them). Don't split a class only to get under the count, nor game
+  it (merging methods behind a flag, moving them out only for the metric): warn the user,
+  with what the fix would look like and cost, and let them decide on the exclusion.
 - Document classes and methods with PHPDoc (`/** ... */`, typed `@param` / `@return`).
 - Errors in page XML must give the file and line (`PageXmlException`), as they do now.
