@@ -87,8 +87,8 @@ final readonly class MiniPaviCliGateway implements MiniPaviGateway
                 array_map(static fn(FormField $field) => $field->span->start->row, $form->fields),
                 array_map(static fn(FormField $field) => $field->span->length, $form->fields),
                 FunctionKey::masks(...$form->validWith),
-                $form->cursor,
-                $form->spaceChar,
+                $form->display->cursor,
+                $form->display->spaceChar,
                 $form->textsOf($command->prefill),
                 array_map(static fn(FormField $field) => $field->mask->character ?? '', $form->fields),
             ),
@@ -151,8 +151,8 @@ final readonly class MiniPaviCliGateway implements MiniPaviGateway
                 $field->span->length,
                 $field->lines,
                 $validWith,
-                $field->cursor,
-                $field->spaceChar,
+                $field->display->cursor,
+                $field->display->spaceChar,
                 $command->prefill->texts(),
             );
         }
@@ -162,8 +162,8 @@ final readonly class MiniPaviCliGateway implements MiniPaviGateway
             $field->span->start->row,
             $field->span->length,
             $validWith,
-            $field->cursor,
-            $field->spaceChar,
+            $field->display->cursor,
+            $field->display->spaceChar,
             char: $field->mask->character ?? '',
             preFill: $command->prefill->texts()[0] ?? '',
         );

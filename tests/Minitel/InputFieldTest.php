@@ -6,6 +6,7 @@ namespace MiniPaviService\Tests\Minitel;
 
 use MiniPaviService\InvalidValueException;
 use MiniPaviService\Minitel\FunctionKey;
+use MiniPaviService\Minitel\InputDisplay;
 use MiniPaviService\Minitel\InputField;
 use MiniPaviService\Minitel\InputValues;
 use MiniPaviService\Minitel\Mask;
@@ -15,6 +16,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(InputDisplay::class)]
 #[CoversClass(InputField::class)]
 final class InputFieldTest extends TestCase
 {
@@ -25,8 +27,8 @@ final class InputFieldTest extends TestCase
         self::assertSame([1, [FunctionKey::Send], true, '.'], [
             $field->lines,
             $field->validWith,
-            $field->cursor,
-            $field->spaceChar,
+            $field->display->cursor,
+            $field->display->spaceChar,
         ]);
     }
 
