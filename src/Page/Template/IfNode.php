@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MiniPaviService\Page\Template;
 
 use MiniPaviService\InvalidValueException;
+use MiniPaviService\Xml\XmlLocation;
 
 /**
  * <if test="loop.last"> or <if test="!loop.last">: draws its children only if the
@@ -16,12 +17,13 @@ final readonly class IfNode implements Node
     /**
      * @param string $test variable to check
      * @param bool $negate true for test="!variable"
+     * @param XmlLocation $location of the <if>, for its errors
      */
     public function __construct(
         private string $test,
         private bool $negate,
         private Nodes $children,
-        private string $location,
+        private XmlLocation $location,
     ) {}
 
     public function elements(Scope $scope): array
@@ -29,7 +31,7 @@ final readonly class IfNode implements Node
         try {
             $value = $scope->value($this->test);
         } catch (InvalidValueException $e) {
-            throw new TemplateException("{$this->location}: <if>: " . $e->getMessage(), previous: $e);
+            throw new TemplateException($this->location->errorMessage('if', $e->getMessage()), previous: $e);
         }
         // PHP's truthiness, and a collection is true when it has elements
         $true = $value instanceof \Countable

@@ -9,6 +9,7 @@ use MiniPaviService\Io\Files;
 use MiniPaviService\Xml\XmlDocument;
 use MiniPaviService\Xml\XmlElements;
 use MiniPaviService\Xml\XmlException;
+use MiniPaviService\Xml\XmlLocation;
 
 /**
  * Reads a messages file (root element <messages>, a <message name="...">text</message> per
@@ -86,8 +87,7 @@ final class MessagesXmlParser
         $texts = new MessageTexts(in: 'the file');
         foreach (XmlElements::children($root) as $tag => $element) {
             if ($tag !== 'message') {
-                $line = dom_import_simplexml($element)->getLineNo();
-                throw new XmlException("{$name} line {$line}: <{$tag}>: unknown element");
+                throw new XmlException(XmlLocation::of($element, $name)->errorMessage($tag, 'unknown element'));
             }
             $texts->add(MessageElement::of($element, $name));
         }

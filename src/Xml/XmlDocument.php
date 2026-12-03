@@ -30,9 +30,12 @@ final readonly class XmlDocument
         }
 
         if ($root === false) {
-            throw new XmlException(
-                $error !== null ? "{$name} line {$error->line}: " . trim($error->message) : "{$name}: invalid XML",
-            );
+            if ($error === null) {
+                throw new XmlException("{$name}: invalid XML");
+            }
+            $location = XmlLocation::atLine($name, $error->line);
+
+            throw new XmlException("{$location}: " . trim($error->message));
         }
 
         return $root;

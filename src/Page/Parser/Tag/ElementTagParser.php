@@ -40,6 +40,6 @@ final readonly class ElementTagParser implements TagParser
             return $builder;
         });
 
-        return ParsedNodes::node(new ElementNode($builder, $tag->attributes, $tag->text, $tag->at));
+        return ParsedNodes::node(new ElementNode($builder, $tag->attributes, $tag->text, $tag->location));
     }
 }

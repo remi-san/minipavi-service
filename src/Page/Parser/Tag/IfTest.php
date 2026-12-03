@@ -6,6 +6,7 @@ namespace MiniPaviService\Page\Parser\Tag;
 
 use MiniPaviService\Page\Template\IfNode;
 use MiniPaviService\Page\Template\Nodes;
+use MiniPaviService\Xml\XmlLocation;
 
 /**
  * The test of an <if> (IfTagParser), as XmlTag::check() reads it: the variable checked, and
@@ -27,9 +28,9 @@ final readonly class IfTest
     /**
      * The <if> drawing children when this test holds
      *
-     * @param string $location file and line of the <if>, for its errors
+     * @param XmlLocation $location of the <if>, for its errors
      */
-    public function node(Nodes $children, string $location): IfNode
+    public function node(Nodes $children, XmlLocation $location): IfNode
     {
         return new IfNode($this->variable, $this->negate, $children, $location);
     }
