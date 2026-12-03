@@ -29,6 +29,7 @@ use MiniPaviService\Vdt\Screen\Attribute\Underlining;
 use MiniPaviService\Vdt\Screen\Attributes;
 use MiniPaviService\Vdt\Screen\Cell;
 use MiniPaviService\Vdt\Screen\CharacterAttributes;
+use MiniPaviService\Vdt\Screen\CoveredCells;
 use MiniPaviService\Vdt\Screen\Cursor;
 use MiniPaviService\Vdt\Screen\G0Characters;
 use MiniPaviService\Vdt\Screen\G2Characters;
@@ -74,6 +75,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(Zone::class)]
 #[CoversClass(ZoneAttributes::class)]
 #[CoversClass(Zones::class)]
+#[CoversClass(CoveredCells::class)]
 #[CoversClass(Videotex::class)]
 final class CodesTest extends TestCase
 {
