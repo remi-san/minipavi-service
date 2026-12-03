@@ -63,7 +63,7 @@ final readonly class ShownText
 
     /**
      * Whether it may be the character drawn at position with these attributes, written with
-     * bytes (OffsetWriter::moved()): a space where it is one, so that another character drawn
+     * bytes (Move::character()): a space where it is one, so that another character drawn
      * there before it isn't taken for it; another character of its size where it isn't one,
      * so that one of another size drawn there before it, which still shows where this one
      * doesn't cover it, isn't either. One of its size drawn there before it is covered by it

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace MiniPaviService\Vdt\Writing;
 
 use MiniPaviService\Minitel\Position;
-use MiniPaviService\Minitel\ScreenSize;
 use MiniPaviService\Vdt\Playing\ClearedSpaces;
 use MiniPaviService\Vdt\Playing\Player;
 use MiniPaviService\Vdt\Playing\ScreenListener;
@@ -27,7 +26,7 @@ use MiniPaviService\Vdt\Vdt;
  * On a row moved left, the zone the columns going off the screen leave starts again at a
  * delimiter written in the first text space it shows in, in the right half of a
  * double-width character left in column 1, or in the top half of a tall one left alone on
- * the last row, each written as a space (moved(), ShownScreen::restart(), #170, #173), as
+ * the last row, each written as a space (Move::character(), ShownScreen::restart(), #170, #173), as
  * what is drawn there isn't written. Where that zone shows a background or masking in the
  * text character moved to column 1, which has no column left before it for a delimiter,
  * that character gives its place up: it is written as a space, a delimiter of that zone
@@ -40,7 +39,7 @@ use MiniPaviService\Vdt\Vdt;
  *
  * The character a REP repeats before any is drawn, printed before the content, can't be known
  * (ScreenListener::priorCharacter()): it is written with REP too, which repeats it as long as
- * nothing is printed before. It is moved as the space that stands in for it (moved()): one
+ * nothing is printed before. It is moved as the space that stands in for it (Move::character()): one
  * column wide where only its right half stays in column 1, or where only its left half shows
  * in column 40, moved left.
  *
@@ -61,8 +60,7 @@ final class OffsetWriter implements ScreenListener
      */
     private function __construct(
         private ShownScreen $shown,
-        private readonly int $x,
-        private readonly int $y,
+        private readonly Move $move,
     ) {
         $this->out = new Writer();
         $this->zones = new Zones();
@@ -73,7 +71,7 @@ final class OffsetWriter implements ScreenListener
      */
     public static function write(Vdt $vdt, int $x, int $y): Vdt
     {
-        $writer = new self(ShownScreens::of($vdt), $x, $y);
+        $writer = new self(ShownScreens::of($vdt), new Move($x, $y));
         (new Player())->play($vdt, $writer);
 
         return new Vdt($writer->out->vdt());
@@ -118,9 +116,9 @@ final class OffsetWriter implements ScreenListener
     // Writes a character drawn at position, moved, in the zone the cells written before it leave
     private function writeMoved(Position $position, string $bytes, Attributes $attributes): void
     {
-        $zone = $this->zoneBefore($this->asShown($position, $bytes, $attributes)->position->row, $position->col);
+        $zone = $this->zoneBefore($this->move->asShown($position, $bytes, $attributes)->position->row, $position->col);
         $this->zones->draw($position, $attributes);
-        $moved = $this->moved($position, $bytes, $attributes);
+        $moved = $this->move->character($position, $bytes, $attributes);
         if ($moved !== null) {
             $this->out->glyph($moved->position, $moved->bytes, $moved->attributes, $zone);
         }
@@ -138,13 +136,13 @@ final class OffsetWriter implements ScreenListener
 
     /**
      * Writes a delimiter starting zone at position (not moved), moved: a space, one column
-     * wide in column 1 for a character whose right half only stays (moved()). Where the zone
+     * wide in column 1 for a character whose right half only stays (Move::character()). Where the zone
      * starts again (restartAt()), what is drawn there shows once drawn, so it is written
      */
     private function writeDelimiter(Position $position, Attributes $attributes, Zone $zone): void
     {
         $this->zones->delimiter($position, $attributes, $zone);
-        $moved = $this->moved($position, ' ', $attributes);
+        $moved = $this->move->character($position, ' ', $attributes);
         if ($moved !== null) {
             $this->out->delimiter($moved->position, $moved->attributes, $zone);
         }
@@ -152,7 +150,7 @@ final class OffsetWriter implements ScreenListener
 
     /**
      * The character printed before the content, written with REP (Writer::priorCharacter()),
-     * moved as the space that stands in for it (StandInSpace, moved()). Where the zone of the
+     * moved as the space that stands in for it (StandInSpace, Move::character()). Where the zone of the
      * columns going off the screen starts again (restartAt()), that space is a delimiter of
      * that zone: its attributes are written just before it, which wait, as in the content, if
      * that character isn't a space
@@ -161,7 +159,7 @@ final class OffsetWriter implements ScreenListener
     {
         $delimiter ??= $this->restartAt($position->row, $position, ' ', $attributes);
         (new StandInSpace($position, $attributes, $delimiter))->drawIn($this->zones);
-        $moved = $this->moved($position, ' ', $attributes);
+        $moved = $this->move->character($position, ' ', $attributes);
         if ($moved === null) {
             return;
         }
@@ -181,72 +179,6 @@ final class OffsetWriter implements ScreenListener
     }
 
     /**
-     * Where a character drawn at position goes, and the bytes and attributes it is written
-     * with; null if off the screen. Row 0 stays where it is; the other rows stay within rows 1 to ROWS, the
-     * character written with a size the Minitel accepts on the row it is moved to (no ESC M or
-     * ESC O on row 1). A double-width one moved into the last column is written there: the
-     * Minitel shows its left half (MiniPavi's emulator, decoder.js, printG0Char()). One moved
-     * left so that only its right half stays can't be shown (a character is drawn from its
-     * left half, and the Minitel ignores a positioning in column 0): a space is written in
-     * column 1 instead, one column wide (Attributes::narrowed()), with its attributes, which
-     * shows a space's right half as it is, and another character's background (or colour,
-     * inverted) without its glyph. A space drawn in the last column, of which the Minitel
-     * shows the left half only, moved left is written one column wide too: what it shows of
-     * it. Another character there is written whole. The top half of a tall one left alone on
-     * the last row, its bottom row moved off the screen, is written there as a space at
-     * normal height (asShown()), with its attributes, which shows the same way.
-     *
-     * The row and column are moved as ints: moved, they may be off the screen, which a
-     * Position isn't
-     */
-    private function moved(Position $position, string $bytes, Attributes $attributes): ?WrittenCharacter
-    {
-        $row = $position->row;
-        $col = $position->col;
-        if ($row !== 0) {
-            $shown = $this->asShown($position, $bytes, $attributes);
-            $bytes = $shown->bytes;
-            $attributes = $shown->attributes;
-            if ($bytes === ' ' && $this->x < 0 && ($col + $attributes->width() - 1) > ScreenSize::COLS) {
-                $attributes = $attributes->narrowed();
-            }
-            $row = $shown->position->row + $this->y;
-            $col += $this->x;
-            if ($row < 1 || $row > ScreenSize::ROWS) {
-                return null;
-            }
-            $attributes = $attributes->writableOn($row);
-        }
-        if ($col < 1 && ($col + $attributes->width()) > 1) {
-            return new WrittenCharacter(new Position($row, 1), ' ', $attributes->narrowed());
-        }
-        if ($col < 1 || $col > ScreenSize::COLS) {
-            return null;
-        }
-
-        return new WrittenCharacter(new Position($row, $col), $bytes, $attributes);
-    }
-
-    /**
-     * What of a character drawn at position (not moved) with these bytes and attributes shows
-     * once moved: the position (not moved) it shows at, and the bytes and attributes it is
-     * written with there. It is the character as it is, unless it is a tall one whose bottom row is moved
-     * off the screen, below the last row, leaving its top half alone on it: the Minitel draws
-     * a tall character from its bottom row (MiniPavi's emulator, decoder.js, printG0Char()),
-     * so that top half is written on the row above as a space at normal height, with its
-     * attributes (#173)
-     */
-    private function asShown(Position $position, string $bytes, Attributes $attributes): WrittenCharacter
-    {
-        // Row 0, the status row, not moved, has no tall character (Attributes::allowsDoubleHeight())
-        if (($position->row + $this->y) !== (ScreenSize::ROWS + 1) || $attributes->height() === 1) {
-            return new WrittenCharacter($position, $bytes, $attributes);
-        }
-
-        return new WrittenCharacter(new Position($position->row - 1, $position->col), ' ', $attributes->flattened());
-    }
-
-    /**
      * CAN, moved: the cleared cells of the moved row stop at the screen's last column. Moved
      * left, they must stop before the columns that came from beyond the screen: its spaces
      * are written one by one instead, each told to this writer as drawn (ClearedSpaces): the
@@ -258,27 +190,24 @@ final class OffsetWriter implements ScreenListener
     {
         $row = $position->row;
         $col = $position->col;
-        if ($row !== 0 && $this->x < 0) {
+        if ($row !== 0 && $this->move->isLeft()) {
             (new ClearedSpaces($position, $attributes, $delimiter))->tellTo($this);
             return;
         }
         // A delimiter drawn over, on its row and in double height the row above: its zone
         // doesn't last, nor is it written
         $delimiter = $this->shown->shows($position, $attributes) ? $delimiter : null;
-        // The top halves alone on the last row at normal height (asShown())
-        $shown = $this->asShown($position, ' ', $attributes);
+        // The top halves alone on the last row at normal height (Move::asShown())
+        $shown = $this->move->asShown($position, ' ', $attributes);
         $zone = $this->zoneBefore($shown->position->row, $col);
         $this->zones->clearLine($position, $attributes, $delimiter);
         if ($row === 0) {
             $this->out->clearLine($position, $attributes, $zone, $delimiter);
             return;
         }
-        $movedRow = $shown->position->row + $this->y;
-        if ($movedRow < 1 || $movedRow > ScreenSize::ROWS) {
-            return;
-        }
-        if (($col + $this->x) <= ScreenSize::COLS) {
-            $this->out->clearLine(new Position($movedRow, $col + $this->x), $shown->attributes, $zone, $delimiter);
+        $cleared = $this->move->clearedFrom($shown->position);
+        if ($cleared !== null) {
+            $this->out->clearLine($cleared, $shown->attributes, $zone, $delimiter);
         }
     }
 
@@ -286,7 +215,7 @@ final class OffsetWriter implements ScreenListener
      * The zone of row restarted (not moved) a delimiter written for bytes drawn at position
      * (not moved) starts again, if the zone the columns going off the screen leave starts
      * again there (ShownScreen::restart(), ZoneRestart::isAt()): a text cell written as a
-     * space (moved() of the character drawn at position: a space, a character whose right
+     * space (Move::character() of the character drawn at position: a space, a character whose right
      * half only stays in column 1, #170, or the top half of a tall one alone on the last
      * row, #173), or the text character moved to column 1, which gives its place up (#198),
      * on a moved row (restarted is its row, or the row above for the top half of a tall one)
@@ -296,11 +225,11 @@ final class OffsetWriter implements ScreenListener
         if ($restarted === 0 || $attributes->isMosaic()) {
             return null;
         }
-        $moved = $this->moved($position, $bytes, $attributes);
+        $moved = $this->move->character($position, $bytes, $attributes);
         if ($moved === null) {
             return null;
         }
-        $restart = $this->shown->restart($restarted, 1 - $this->x, ScreenSize::ROWS - $this->y);
+        $restart = $this->shown->restart($restarted, $this->move->firstCol(), $this->move->lastRow());
         if ($restart === null || !$restart->isAt($position, $moved->bytes, $attributes)) {
             return null;
         }
@@ -321,6 +250,6 @@ final class OffsetWriter implements ScreenListener
             return $this->zones->before($row, $col);
         }
 
-        return $this->zones->beforeFrom(Zone::none(), $row, 1 - $this->x, $col);
+        return $this->zones->beforeFrom(Zone::none(), $row, $this->move->firstCol(), $col);
     }
 }
