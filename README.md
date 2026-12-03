@@ -254,7 +254,7 @@ KernelBuilder::for($router, $messages)
     a double-width character in column 40 shows its left half only. In text, the G0 characters
     `0x60`, `0x7B`, `0x7D` and `0x7E`, which the Minitel font doesn't have, are drawn as the
     emulator draws them: a line across the middle of the cell, down its left or right edge, or
-    across its top (#143).
+    across its top.
 - **`EmulatorRedirect`** sends other browsers to an emulator that opens the service
   (`EmulatorConfig`): with an emulator configured (`EMULATOR_URL`, the local stack), that
   emulator and the gateway `GATEWAY_URL`, which reaches the service at
@@ -1060,14 +1060,14 @@ echo Screen::of($moved)->preview();              // the screen, as text
   a delimiter when it is one. For a space that is what it shows; for another character, its
   background (or its colour, inverted) without its glyph. A wide space in column 40 (where its
   left half shows) moved left is written one column wide too, and another character there is
-  written whole (#152). A CAN in double width or double size, whose spaces run on over the
+  written whole. A CAN in double width or double size, whose spaces run on over the
   next row, is written as those spaces, each where it is moved to. A REP before any
   character, which repeats the character printed before the content (see `Screen::of()`), is
   written as a REP too, after the zone attributes waiting for it, so that it shows that
   character as the original does, whatever it is. It is moved as the space that stands in for
   it is: a wide one with only its right half left in column 1, or with its left half in
   column 40 moved left, is written one column wide, still with REP, as a space written there
-  would be what REP repeats next (#163). The cursor is positioned
+  would be what REP repeats next. The cursor is positioned
   again where needed, with the current attributes (character set, colors, size...), which a
   positioning resets. Row 0, the status line, is not moved. A double-height or double-size
   character moved onto row 1, where the Minitel discards `ESC M` and `ESC O`, is written
@@ -1078,14 +1078,14 @@ echo Screen::of($moved)->preview();              // the screen, as text
   attributes, as a delimiter when it is one (a tall CAN's spaces too). For a space that is
   what it shows, but for its zone's underline, which the Minitel draws in a tall cell's
   bottom half only; for another character, its background (or its colour, inverted) without
-  its glyph, and a zone can start again in it, as in a space (#173). Text
+  its glyph, and a zone can start again in it, as in a space. Text
   keeps its zone (see `Screen::of()`): its background colour, masking and underline are sent
   only before its delimiter (with `ESC Z` or `ESC Y` when none of them changes), never with a
   text character, and a space that would otherwise lose its zone (its delimiter went off the
   screen) is written as a delimiter of its zone. That space isn't underlined, as a delimiter
   isn't. Text moved to column 1 has no column left before it for its delimiter: where its
   zone shows a background colour or masking, the character in column 1 gives its place up to
-  a delimiter of that zone (#198), as wide and as high as it is, so that the rest of the row
+  a delimiter of that zone, as wide and as high as it is, so that the rest of the row
   shows the zone; the character is lost, and that cell isn't underlined. A tall one's halves
   each show the zone of their row: one tall delimiter when both rows show the same, otherwise
   a delimiter at normal height over each half whose row needs one, and a space in the other.
@@ -1094,19 +1094,19 @@ echo Screen::of($moved)->preview();              // the screen, as text
   columns going off the screen leave once the screen is drawn (up to the clear screen that
   erases it, or the end), and that space the first text space showing it then, the right
   half of a wide character left in column 1, or the top half of a tall one alone on row 24,
-  as each is written as a space (#170, #173), so that what is drawn there later doesn't erase it: a delimiter drawn
+  as each is written as a space, so that what is drawn there later doesn't erase it: a delimiter drawn
   over later (e.g. CAN's, with a background colour waiting, then text over it) starts no zone,
-  and is written as a space, while one drawn after the cells it colours does (#126). A
+  and is written as a space, while one drawn after the cells it colours does. A
   double-height or double-size cell is on the row above too: a tall delimiter whose top half
   still shows there is written, even when its bottom half is drawn over (a double-height
-  CAN's first space too, #162); and where the zone starts again in a tall space whose top
+  CAN's first space too); and where the zone starts again in a tall space whose top
   half shows another zone, the space is written as drawn, then a delimiter at normal height
   over its bottom half (`ESC L`, or `ESC N` for
   double size, and back to `ESC M` or `ESC O` after it), which leaves that top half as it
   shows. The zone of the row above may start again in such a top half too: once the tall
   space is written, a delimiter at normal height is written over its top half (one column
   wide for a double-size space whose right half only stays on the screen), which leaves its
-  bottom half as it shows (#153).
+  bottom half as it shows.
 - **`ClearScreens`**: `removed($vdt)` is the same content without its clear screens (FF), to
   draw it over other content, and `fromLast($vdt)` the content from its last one, what still
   shows.
@@ -1114,8 +1114,8 @@ echo Screen::of($moved)->preview();              // the screen, as text
   attributes, and the `Part` of the character the cell shows) or `null` per row and column.
   `line($row)` and `text()` give the text of a row and of the screen, G2 characters decoded
   as a Minitel shows them (`é`, `£`, `½`, `Œ`...; `Cell::text()`), and the G0 characters it
-  draws otherwise than in ASCII as the closest character (checked in MiniPavi's emulator,
-  #143): `0x5E` as `↑`, `0x60` (a middle `<line>`) as `─`, `0x7B` as `▏`, `0x7D` as `▕`,
+  draws otherwise than in ASCII as the closest character (checked in MiniPavi's emulator):
+  `0x5E` as `↑`, `0x60` (a middle `<line>`) as `─`, `0x7B` as `▏`, `0x7D` as `▕`,
   `0x7E` (a bottom `<line>`) as `▔` and `0x7F` as `█` (`0x5F`, a top `<line>`, is `_`, and
   `0x7C` `|`). The error character, `SUB` (0x1A), reads as `0x7F` does, `█`, as the
   emulator prints it and the HTML preview draws it (`#` in mosaic, as any mosaic cell with
@@ -1129,20 +1129,20 @@ echo Screen::of($moved)->preview();              // the screen, as text
   attributes staying as they were; in digits (`US`, then `0`, `1` or `2` and a digit), a
   positioning gives the row, the cursor in column 1 (`US 0 5` is row 5). `ESC M` (double
   height) and `ESC O` (double size) received on rows 0 and 1 are discarded, and `ESC N`
-  (double width) on row 0 (checked in MiniPavi's emulator, #141), the size staying as it
+  (double width) on row 0 (checked in MiniPavi's emulator), the size staying as it
   was; a double height already set when a cursor move (LF, VT) brings the cursor onto row 1
   is kept, the character drawn over row 0. A tall text character (double height or double
   size) wrapping at the end of a row goes 2 rows down, cycling through rows 1 to 24 (24 to
   2, 23 to 1), and the text carries on along that row; a move right (HT) from column 40 goes
   1 row down, as BS, LF and VT move 1 row. On the status row (row 0), as on a Minitel
-  (checked in MiniPavi's emulator, #98), `VT` is ignored and `BS` stays on it (from column 1
+  (checked in MiniPavi's emulator), `VT` is ignored and `BS` stays on it (from column 1
   to column 40), while `LF`, and `HT` from column 40, go back to where the cursor was, with
   its attributes, when a positioning (`US`) brought it onto row 0; a positioning made on row
   0 keeps that row's position instead, so `LF` then goes back onto row 0. SO and SI set the
   size back to normal and turn off inverse video and separated mosaic, SO also underline; a
   size (`ESC L` to `ESC O`) or inverse video (`ESC ]`) received in mosaic is discarded:
   mosaic characters are never tall, wide or inverse. Underline, background colour and
-  masking are zone attributes in text (checked in MiniPavi's emulator, #28, #30): `ESC Z`
+  masking are zone attributes in text (checked in MiniPavi's emulator): `ESC Z`
   and `ESC Y`, `ESC P` to `ESC W`, `ESC X` and `ESC _` wait for a delimiter, a space drawn
   while a zone attribute waits. The delimiter starts a zone along its row, over what is
   already there too: its background and underline up to the next delimiter, mosaic or empty
@@ -1150,7 +1150,7 @@ echo Screen::of($moved)->preview();              // the screen, as text
   background), its masking up to the next delimiter, mosaic and empty cells included. The
   delimiter itself is on the zone's background, not underlined. A tall character (double
   height or double size) is drawn on the row above too, where its top half is (row 0 above
-  row 1), over what was there and on that row's zone (checked in MiniPavi's emulator, #141):
+  row 1), over what was there and on that row's zone (checked in MiniPavi's emulator):
   each cell it covers has the character, its `Part` saying which half (or, in double size,
   quarter) it shows, so `line()` gives a tall character on both of its rows, as a wide one
   in both of its columns. A double-width character in column 40 shows its left half there. A
@@ -1165,13 +1165,13 @@ echo Screen::of($moved)->preview();              // the screen, as text
   clears with spaces, so while a zone attribute waits, the first one is a delimiter:
   `ESC T`, CAN colours the rest of the row, but text written then over its first column
   draws over the delimiter, and the row is black. As on a Minitel (checked in MiniPavi's
-  emulator, #141), CAN prints a space in the cursor's attributes for each column from the
+  emulator), CAN prints a space in the cursor's attributes for each column from the
   cursor's to the last, the cursor staying where it is: in double height they clear the row
   above too (a delimiter starting its zone there as well); in double width they are two
   columns wide, so they run on over the next row (two rows down in double size), as text
   wraps: `ESC N`, `AB` and CAN clear the rest of the row, then columns 1 to 36 of the next
   one. CAN's spaces are then the last character drawn, which REP repeats from where CAN left
-  the cursor (checked in MiniPavi's emulator, #163): `AB`, CAN, two BS and REP twice draw two
+  the cursor (checked in MiniPavi's emulator): `AB`, CAN, two BS and REP twice draw two
   spaces over `AB`. Before any character, REP repeats the last character the Minitel printed
   before the content: the gateway's PIN on a service's first page, or the previous page's last
   character, which can't be known from the content; a space stands in for it, in the cursor's
