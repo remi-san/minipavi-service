@@ -7,7 +7,9 @@ namespace MiniPaviService\Tests\Vdt\Offset;
 use MiniPaviService\Minitel\Color;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Tests\Support\MovedScreens;
-use MiniPaviService\Tests\Vdt\Screen\ZonesTest;
+use MiniPaviService\Tests\Vdt\Screen\BackgroundAndMaskingZonesTest;
+use MiniPaviService\Tests\Vdt\Screen\TallZonesTest;
+use MiniPaviService\Tests\Vdt\Screen\UnderlineZonesTest;
 use MiniPaviService\Vdt\Offset;
 use MiniPaviService\Vdt\Playing\ClearedSpaces;
 use MiniPaviService\Vdt\Playing\EscapeSequence;
@@ -186,12 +188,12 @@ final class OffsetZonesTest extends TestCase
      * A zone is kept moved, its delimiter written again, and its background,
      * masking and underline sent only before it, as on the Minitel they wait for one
      */
-    #[DataProviderExternal(ZonesTest::class, 'backgroundZones')]
-    #[DataProviderExternal(ZonesTest::class, 'maskZones')]
-    #[DataProviderExternal(ZonesTest::class, 'underlineZones')]
-    #[DataProviderExternal(ZonesTest::class, 'clearedUnderlineZones')]
-    #[DataProviderExternal(ZonesTest::class, 'zonesOnTheRowAbove')]
-    #[DataProviderExternal(ZonesTest::class, 'tallTextOnTheRowAbove')]
+    #[DataProviderExternal(BackgroundAndMaskingZonesTest::class, 'backgroundZones')]
+    #[DataProviderExternal(BackgroundAndMaskingZonesTest::class, 'maskZones')]
+    #[DataProviderExternal(UnderlineZonesTest::class, 'underlineZones')]
+    #[DataProviderExternal(UnderlineZonesTest::class, 'clearedUnderlineZones')]
+    #[DataProviderExternal(TallZonesTest::class, 'zonesOnTheRowAbove')]
+    #[DataProviderExternal(TallZonesTest::class, 'tallTextOnTheRowAbove')]
     public function testOffsetKeepsTheZones(string $sent): void
     {
         $original = Vdt::join(Vdt::position(new Position(row: 10)), new Vdt($sent));
