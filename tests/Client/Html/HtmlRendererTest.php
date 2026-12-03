@@ -48,6 +48,19 @@ final class HtmlRendererTest extends TestCase
         self::assertStringContainsString('.minitel { font: var(--font);', $html);
     }
 
+    public function testItsScreenHasAColumnPerColumnOfTheMinitel(): void
+    {
+        // A grid of COLS cells a row: render() writes COLS cells a row, which it wraps
+        $style = (new HtmlRenderer(HtmlRenderer::MINITEL_FONT))->style();
+
+        self::assertStringContainsString(
+            'display: grid; grid-template-columns: repeat('
+            . ScreenSize::COLS
+            . ', var(--w)); grid-auto-rows: var(--h);',
+            $style,
+        );
+    }
+
     public function testReadsTheFontThroughItsFileReader(): void
     {
         $html = (new HtmlRenderer('/fonts/font.ttf', new MemoryFiles(['/fonts/font.ttf' => 'FONT'])))->style();

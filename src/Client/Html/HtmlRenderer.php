@@ -42,35 +42,6 @@ final readonly class HtmlRenderer
     // Minitel-Canvas's Minitel font (resources/fonts, CC0)
     public const MINITEL_FONT = __DIR__ . '/../../../resources/fonts/Minitel.ttf';
 
-    private const STYLE = <<<'CSS'
-        :root { --w: 16px; --h: 20px; --pad: 12px; --font: var(--w)/var(--h) Minitel, "DejaVu Sans Mono", Menlo, Consolas, monospace; }
-        .minitel { font: var(--font); position: relative; display: grid; grid-template-columns: repeat(40, var(--w)); grid-auto-rows: var(--h);
-            padding: var(--pad); background: #000; }
-        .status { border-bottom: 1px solid #444; }
-        .c { position: relative; white-space: pre; text-align: center; overflow: hidden; }
-        .g { position: absolute; left: 0; top: 0; width: var(--w); height: var(--h); transform-origin: top left; }
-        .w2 > .g { transform: scaleX(2); }
-        .h2 > .g { transform: scaleY(2); }
-        .w2.h2 > .g { transform: scale(2); }
-        .right > .g { left: calc(-1 * var(--w)); }
-        .bottom > .g { top: calc(-1 * var(--h)); }
-        .u, .u > .g { text-decoration: underline; }
-        .blink, .blink-inverse { animation: blink 1.5s steps(1, end) infinite; }
-        .blink-inverse { animation-delay: -0.75s; }
-        @keyframes blink { 50% { color: transparent; } }
-        .m { display: grid; grid-template: repeat(3, 1fr) / repeat(2, 1fr); height: 100%; }
-        .m i { background: transparent; }
-        .m i.on { background: currentColor; }
-        .m.sep i.on { margin: 0 2px 2px 0; }
-        .l { position: absolute; background: currentColor; }
-        .l.top, .l.middle { left: 0; width: 100%; height: 10%; }
-        .l.top { top: 0; }
-        .l.middle { top: 40%; }
-        .l.left, .l.right { top: 0; width: 12.5%; height: 100%; }
-        .l.left { left: 0; }
-        .l.right { right: 0; }
-        CSS;
-
     /**
      * @param string $fontFile TrueType font of the text, embedded in style() (e.g.
      *                         MINITEL_FONT): its glyphs 1 em wide, 1.25 em high
@@ -132,8 +103,46 @@ final readonly class HtmlRenderer
             '@font-face { font-family: Minitel; src: url(data:font/ttf;base64,'
             . base64_encode($font)
             . ') format("truetype"); }'
-            . self::STYLE
+            . self::rules()
         );
+    }
+
+    /**
+     * The rules of style(), but the font's: the screen, a grid of ScreenSize::COLS cells a
+     * row, as render() writes them, and its cells
+     */
+    private static function rules(): string
+    {
+        $columns = ScreenSize::COLS;
+
+        return <<<CSS
+            :root { --w: 16px; --h: 20px; --pad: 12px; --font: var(--w)/var(--h) Minitel, "DejaVu Sans Mono", Menlo, Consolas, monospace; }
+            .minitel { font: var(--font); position: relative; display: grid; grid-template-columns: repeat({$columns}, var(--w)); grid-auto-rows: var(--h);
+                padding: var(--pad); background: #000; }
+            .status { border-bottom: 1px solid #444; }
+            .c { position: relative; white-space: pre; text-align: center; overflow: hidden; }
+            .g { position: absolute; left: 0; top: 0; width: var(--w); height: var(--h); transform-origin: top left; }
+            .w2 > .g { transform: scaleX(2); }
+            .h2 > .g { transform: scaleY(2); }
+            .w2.h2 > .g { transform: scale(2); }
+            .right > .g { left: calc(-1 * var(--w)); }
+            .bottom > .g { top: calc(-1 * var(--h)); }
+            .u, .u > .g { text-decoration: underline; }
+            .blink, .blink-inverse { animation: blink 1.5s steps(1, end) infinite; }
+            .blink-inverse { animation-delay: -0.75s; }
+            @keyframes blink { 50% { color: transparent; } }
+            .m { display: grid; grid-template: repeat(3, 1fr) / repeat(2, 1fr); height: 100%; }
+            .m i { background: transparent; }
+            .m i.on { background: currentColor; }
+            .m.sep i.on { margin: 0 2px 2px 0; }
+            .l { position: absolute; background: currentColor; }
+            .l.top, .l.middle { left: 0; width: 100%; height: 10%; }
+            .l.top { top: 0; }
+            .l.middle { top: 40%; }
+            .l.left, .l.right { top: 0; width: 12.5%; height: 100%; }
+            .l.left { left: 0; }
+            .l.right { right: 0; }
+            CSS;
     }
 
     private function cell(?Cell $cell, int $row): string
