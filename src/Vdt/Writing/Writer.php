@@ -30,11 +30,13 @@ final class Writer
 {
     // What it wrote, characters repeated with REP
     private readonly RepeatingOutput $bytes;
-    // Where the next character would go (null: unknown)
-    private ?Position $next = null;
-    // The attributes and the zone attributes as what was sent leaves them (the Minitel's
-    // cursor), and the zones of what was written
+    // Where the next character would go, the attributes and the zone attributes, as what was
+    // sent leaves them (the Minitel's cursor), and the zones of what was written
     private Cursor $cursor;
+    // Whether the next character would go where the cursor is: not before the first
+    // positioning, nor past the last column, where the screen wraps but the next character
+    // may be elsewhere (it is positioned again)
+    private bool $cursorKnown = false;
     private Zones $zones;
 
     public function __construct()
@@ -114,8 +116,8 @@ final class Writer
     public function clear(): void
     {
         $this->send(Videotex::CLEAR_SCREEN);
-        $this->next = new Position(1);
         $this->cursor = new Cursor();
+        $this->cursorKnown = true;
         $this->zones->clear();
     }
 
@@ -147,7 +149,7 @@ final class Writer
     {
         $character->putIn($this->bytes);
         $this->zones->draw($position, $this->cursor->attributes());
-        $this->movePast($position);
+        $this->movePast();
     }
 
     // Writes character, a space, at position (at the cursor, its attributes sent) as a
@@ -158,7 +160,7 @@ final class Writer
         $character->putIn($this->bytes);
         $this->cursor->delimit();
         $this->zones->delimiter($position, $this->cursor->attributes(), $this->cursor->zone());
-        $this->movePast($position);
+        $this->movePast();
     }
 
     // Sends the zone attributes making the next space a delimiter starting zone
@@ -180,24 +182,24 @@ final class Writer
         }
     }
 
-    // Where the next character goes, after one at position (the cursor's since moveTo()), as
-    // wide as the attributes sent make it
-    private function movePast(Position $position): void
+    // Moves the cursor past the character just written at it, as wide as the attributes sent
+    // make it
+    private function movePast(): void
     {
-        $col = $position->col + $this->cursor->attributes()->width();
-        // Past the last column, the screen wraps, but the next character may be elsewhere
-        $this->next = $col <= ScreenSize::COLS ? new Position($position->row, $col) : null;
+        $width = $this->cursor->attributes()->width();
+        $this->cursorKnown = ($this->cursor->col() + $width) <= ScreenSize::COLS;
+        $this->cursor->advance($width);
     }
 
     // Positions the cursor if needed, which resets the attributes
     private function moveTo(Position $position): void
     {
-        if ($this->next?->equals($position) === true) {
+        if ($this->cursorKnown && $position->equals(new Position($this->cursor->row(), $this->cursor->col()))) {
             return;
         }
         $this->send(Videotex::position($position->row, $position->col));
-        $this->next = $position;
         $this->cursor->reset($position->row, $position->col);
+        $this->cursorKnown = true;
     }
 
     // Sends the character attributes that differ from the current ones: in text, the
