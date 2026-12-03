@@ -28,11 +28,23 @@ final readonly class ShownText
     ) {}
 
     /**
-     * Whether it is a space
+     * Whether it is a space drawn on row: its bottom row (a tall one shows on the row above
+     * too)
      */
-    public function isSpace(): bool
+    public function isSpaceOn(int $row): bool
     {
-        return $this->space;
+        return $this->space && $this->position->row === $row;
+    }
+
+    /**
+     * Whether a row moved left so that first is its column 1, with last its last row on the
+     * screen, writes it as a space where it shows: a space, the right half in first of a
+     * double-width character drawn in the column before (#170), or the top half of a tall one
+     * drawn from below last (#173)
+     */
+    public function isWrittenAsSpace(int $first, int $last): bool
+    {
+        return $this->space || $this->position->col < $first || $this->position->row > $last;
     }
 
     /**

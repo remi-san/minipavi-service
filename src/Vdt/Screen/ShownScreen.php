@@ -47,8 +47,7 @@ final class ShownScreen
             $cellRow,
             $cellCol,
         ]) {
-            $text = $this->text[$cellRow][$cellCol] ?? null;
-            if ($text !== null && $text->isSpace() && $text->position->row === $row) {
+            if (($this->text[$cellRow][$cellCol] ?? null)?->isSpaceOn($row) === true) {
                 return true;
             }
         }
@@ -81,9 +80,7 @@ final class ShownScreen
                 $text !== null
                 && !$zone->showsAs($alone)
                 && (
-                    $text->isSpace()
-                    || $text->position->col < $first
-                    || $text->position->row > $last
+                    $text->isWrittenAsSpace($first, $last)
                     || $col === $first
                     && !$zone->showsBackgroundAndMaskAs($alone)
                 )
@@ -164,12 +161,18 @@ final class ShownScreen
      */
     public function cleared(): self
     {
-        if ($this->next === null) {
-            $this->next = new self();
-            $this->next->zones = clone $this->zones;
-            $this->next->zones->clear();
-        }
+        return $this->next ??= $this->withStatusRowOnly();
+    }
 
-        return $this->next;
+    /**
+     * A screen with this one's row 0 only, as a clear screen leaves it
+     */
+    private function withStatusRowOnly(): self
+    {
+        $next = new self();
+        $next->zones = clone $this->zones;
+        $next->zones->clear();
+
+        return $next;
     }
 }
