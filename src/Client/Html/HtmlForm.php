@@ -47,7 +47,7 @@ final readonly class HtmlForm
         CSS;
 
     /**
-     * @param Messages $messages the service's: the labels of the keys
+     * @param Messages $messages the service's: the labels of the keys, and the error leaving it
      * @param HtmlInputJson $inputs how the input is posted back with the page
      * @param ClearScreens $clearScreens what still shows of the screen, from its last clear
      *                                   screen
@@ -87,6 +87,22 @@ final readonly class HtmlForm
             . $hidden
             . $this->keys($input)
             . '</form></body></html>'
+        );
+    }
+
+    /**
+     * The page as it was, its screen with FrameworkMessage::WebLeave on line 0: a key leaving
+     * the service is blocked, the user staying where they were
+     *
+     * @param string $title of the page, in the browser (e.g. the URL of the service)
+     */
+    public function renderLeaving(Vdt $screen, string $context, ?HtmlInput $input, string $title): string
+    {
+        return $this->render(
+            $screen->append(Vdt::line0($this->messages->get(FrameworkMessage::WebLeave))),
+            $context,
+            $input,
+            $title,
         );
     }
 

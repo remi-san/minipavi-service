@@ -16,10 +16,11 @@ use MiniPaviService\Vdt\Screen\Attribute\TextColor;
 use MiniPaviService\Vdt\Screen\Attribute\Underlining;
 
 /**
- * Character attributes of a cell, as Videotex content sets them: the charset (text or mosaic),
- * the colours, the size, blinking, masking, underlining and inverse video. A positioning (US),
- * a home (RS) or a clear screen (FF) sets them back to defaults(). Each Attribute sets one
- * (with()). Immutable.
+ * Attributes of a cell, as Videotex content sets them: the charset (text or mosaic), the
+ * character attributes (CharacterAttributes: the text colour, the size, blinking and inverse
+ * video) and the zone attributes (ZoneAttributes: the background colour, masking and
+ * underlining). A positioning (US), a home (RS) or a clear screen (FF) sets them back to
+ * defaults(). Each Attribute sets one (with()). Immutable.
  *
  * Underlining is the separation of mosaic characters. In text, it is a zone's (Zone), as the
  * background colour and masking are: the cursor doesn't set them there, and the Screen's cells
@@ -30,13 +31,8 @@ final readonly class Attributes
 {
     private function __construct(
         private Charset $charset,
-        private Color $foreground,
-        private Color $background,
-        private CharacterSize $size,
-        private Blinking $blinking,
-        private Masking $masking,
-        private Underlining $underlining,
-        private Inversion $inversion,
+        private CharacterAttributes $character,
+        private ZoneAttributes $zone,
     ) {}
 
     /**
@@ -47,13 +43,8 @@ final readonly class Attributes
     {
         return new self(
             Charset::Text,
-            Color::White,
-            Color::Black,
-            CharacterSize::Normal,
-            Blinking::Fixed,
-            Masking::Unmask,
-            Underlining::NoUnderline,
-            Inversion::NoInverse,
+            new CharacterAttributes(Color::White, CharacterSize::Normal, Blinking::Fixed, Inversion::NoInverse),
+            ZoneAttributes::none(),
         );
     }
 
@@ -70,7 +61,7 @@ final readonly class Attributes
      */
     public function withForeground(Color $foreground): self
     {
-        return $this->copy(foreground: $foreground);
+        return new self($this->charset, $this->character->withForeground($foreground), $this->zone);
     }
 
     /**
@@ -78,7 +69,7 @@ final readonly class Attributes
      */
     public function withBackground(Color $background): self
     {
-        return $this->copy(background: $background);
+        return new self($this->charset, $this->character, $this->zone->withBackground($background));
     }
 
     /**
@@ -86,7 +77,7 @@ final readonly class Attributes
      */
     public function withSize(CharacterSize $size): self
     {
-        return $this->copy(size: $size);
+        return new self($this->charset, $this->character->withSize($size), $this->zone);
     }
 
     /**
@@ -94,7 +85,7 @@ final readonly class Attributes
      */
     public function withBlinking(Blinking $blinking): self
     {
-        return $this->copy(blinking: $blinking);
+        return new self($this->charset, $this->character->withBlinking($blinking), $this->zone);
     }
 
     /**
@@ -102,7 +93,7 @@ final readonly class Attributes
      */
     public function withMasking(Masking $masking): self
     {
-        return $this->copy(masking: $masking);
+        return new self($this->charset, $this->character, $this->zone->withMasking($masking));
     }
 
     /**
@@ -110,7 +101,7 @@ final readonly class Attributes
      */
     public function withUnderlining(Underlining $underlining): self
     {
-        return $this->copy(underlining: $underlining);
+        return new self($this->charset, $this->character, $this->zone->withUnderlining($underlining));
     }
 
     /**
@@ -118,7 +109,7 @@ final readonly class Attributes
      */
     public function withInversion(Inversion $inversion): self
     {
-        return $this->copy(inversion: $inversion);
+        return new self($this->charset, $this->character->withInversion($inversion), $this->zone);
     }
 
     /**
@@ -129,11 +120,10 @@ final readonly class Attributes
      */
     public function withCharset(Charset $charset): self
     {
-        return $this->copy(
-            charset: $charset,
-            size: CharacterSize::Normal,
-            underlining: Underlining::NoUnderline,
-            inversion: Inversion::NoInverse,
+        return new self(
+            $charset,
+            $this->character->withSize(CharacterSize::Normal)->withInversion(Inversion::NoInverse),
+            $this->zone->withUnderlining(Underlining::NoUnderline),
         );
     }
 
@@ -150,7 +140,7 @@ final readonly class Attributes
      */
     public function foreground(): Color
     {
-        return $this->foreground;
+        return $this->character->foreground;
     }
 
     /**
@@ -158,7 +148,7 @@ final readonly class Attributes
      */
     public function background(): Color
     {
-        return $this->background;
+        return $this->zone->background;
     }
 
     /**
@@ -166,7 +156,7 @@ final readonly class Attributes
      */
     public function isDoubleHeight(): bool
     {
-        return $this->size->isTall();
+        return $this->character->size->isTall();
     }
 
     /**
@@ -174,7 +164,7 @@ final readonly class Attributes
      */
     public function isDoubleWidth(): bool
     {
-        return $this->size->isWide();
+        return $this->character->size->isWide();
     }
 
     /**
@@ -182,7 +172,7 @@ final readonly class Attributes
      */
     public function isBlinking(): bool
     {
-        return $this->blinking === Blinking::Blink;
+        return $this->character->blinking === Blinking::Blink;
     }
 
     /**
@@ -190,7 +180,7 @@ final readonly class Attributes
      */
     public function isMasked(): bool
     {
-        return $this->masking === Masking::Mask;
+        return $this->zone->masking === Masking::Mask;
     }
 
     /**
@@ -198,7 +188,7 @@ final readonly class Attributes
      */
     public function isUnderlined(): bool
     {
-        return $this->underlining === Underlining::Underline;
+        return $this->zone->underlining === Underlining::Underline;
     }
 
     /**
@@ -214,7 +204,7 @@ final readonly class Attributes
      */
     public function isInverse(): bool
     {
-        return $this->inversion === Inversion::Inverse;
+        return $this->character->inversion === Inversion::Inverse;
     }
 
     /**
@@ -248,7 +238,7 @@ final readonly class Attributes
      */
     public function flattened(): self
     {
-        return $this->copy(size: $this->size->flattened());
+        return $this->withSize($this->character->size->flattened());
     }
 
     /**
@@ -258,7 +248,7 @@ final readonly class Attributes
      */
     public function narrowed(): self
     {
-        return $this->copy(size: $this->size->narrowed());
+        return $this->withSize($this->character->size->narrowed());
     }
 
     /**
@@ -296,35 +286,13 @@ final readonly class Attributes
     public function settings(): array
     {
         return [
-            new TextColor($this->foreground),
-            new BackgroundColor($this->background),
-            $this->size,
-            $this->blinking,
-            $this->masking,
-            $this->underlining,
-            $this->inversion,
+            new TextColor($this->character->foreground),
+            new BackgroundColor($this->zone->background),
+            $this->character->size,
+            $this->character->blinking,
+            $this->zone->masking,
+            $this->zone->underlining,
+            $this->character->inversion,
         ];
-    }
-
-    private function copy(
-        ?Charset $charset = null,
-        ?Color $foreground = null,
-        ?Color $background = null,
-        ?CharacterSize $size = null,
-        ?Blinking $blinking = null,
-        ?Masking $masking = null,
-        ?Underlining $underlining = null,
-        ?Inversion $inversion = null,
-    ): self {
-        return new self(
-            $charset ?? $this->charset,
-            $foreground ?? $this->foreground,
-            $background ?? $this->background,
-            $size ?? $this->size,
-            $blinking ?? $this->blinking,
-            $masking ?? $this->masking,
-            $underlining ?? $this->underlining,
-            $inversion ?? $this->inversion,
-        );
     }
 }

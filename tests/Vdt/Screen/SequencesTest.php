@@ -22,6 +22,7 @@ use MiniPaviService\Vdt\Screen\Attribute\TextColor;
 use MiniPaviService\Vdt\Screen\Attribute\Underlining;
 use MiniPaviService\Vdt\Screen\Attributes;
 use MiniPaviService\Vdt\Screen\Cell;
+use MiniPaviService\Vdt\Screen\CharacterAttributes;
 use MiniPaviService\Vdt\Screen\Cursor;
 use MiniPaviService\Vdt\Screen\G0Characters;
 use MiniPaviService\Vdt\Screen\G2Characters;
@@ -29,6 +30,7 @@ use MiniPaviService\Vdt\Screen\Part;
 use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Screen\ScreenCells;
 use MiniPaviService\Vdt\Screen\Zone;
+use MiniPaviService\Vdt\Screen\ZoneAttributes;
 use MiniPaviService\Vdt\Screen\Zones;
 use MiniPaviService\Vdt\Vdt;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -55,6 +57,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(TextColor::class)]
 #[CoversClass(Underlining::class)]
 #[CoversClass(Attributes::class)]
+#[CoversClass(CharacterAttributes::class)]
 #[CoversClass(Cell::class)]
 #[CoversClass(Cursor::class)]
 #[CoversClass(G0Characters::class)]
@@ -63,6 +66,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(Screen::class)]
 #[CoversClass(ScreenCells::class)]
 #[CoversClass(Zone::class)]
+#[CoversClass(ZoneAttributes::class)]
 #[CoversClass(Zones::class)]
 final class SequencesTest extends TestCase
 {

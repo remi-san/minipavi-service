@@ -26,6 +26,7 @@ use MiniPaviService\Http\ServiceRunner;
 use MiniPaviService\Message\MessagesXmlParser;
 use MiniPaviService\Minitel\ConnectionCode;
 use MiniPaviService\Minitel\FunctionKey;
+use MiniPaviService\Minitel\InputDisplay;
 use MiniPaviService\Minitel\InputField;
 use MiniPaviService\Minitel\InputValues;
 use MiniPaviService\Minitel\Position;
@@ -88,8 +89,7 @@ final class HtmlClientRequestsTest extends TestCase
                     new InputField(
                         new Span(new Position(2, 1), 4),
                         validWith: [FunctionKey::Send, FunctionKey::Next],
-                        cursor: false,
-                        spaceChar: ' ',
+                        display: new InputDisplay(cursor: false, spaceChar: ' '),
                     ),
                     InputValues::lines('ab'),
                 ),

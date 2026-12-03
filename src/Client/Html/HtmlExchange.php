@@ -7,7 +7,6 @@ namespace MiniPaviService\Client\Html;
 use MiniPaviService\Client\ClientExchange;
 use MiniPaviService\Gateway\GatewayRequest;
 use MiniPaviService\Gateway\GatewayResponse;
-use MiniPaviService\Message\Messages;
 use Nyholm\Psr7\Response;
 use Psr\Http\Message\ResponseInterface;
 
@@ -24,14 +23,12 @@ final readonly class HtmlExchange implements ClientExchange
      * @param HtmlPageState $page what the page showed (nothing for its first request)
      * @param string $serviceUrl URL of the service: the page's title, and where it stays
      * @param HtmlForm $form the page's, drawing the next one
-     * @param Messages $messages the service's: the error leaving it
      */
     public function __construct(
         private GatewayRequest $request,
         private HtmlPageState $page,
         private string $serviceUrl,
         private HtmlForm $form,
-        private Messages $messages,
     ) {}
 
     /**
@@ -50,12 +47,11 @@ final readonly class HtmlExchange implements ClientExchange
     public function respond(GatewayResponse $response): ResponseInterface
     {
         $html = (new HtmlCommandRenderer(
+            $this->form,
             $response,
             $this->page,
             $this->request->context,
             $this->serviceUrl,
-            $this->form,
-            $this->messages,
         ))->html();
 
         return new Response(200, ['Content-Type' => 'text/html; charset=utf-8'], $html);

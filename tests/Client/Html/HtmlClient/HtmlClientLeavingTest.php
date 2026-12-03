@@ -8,6 +8,7 @@ use MiniPaviService\Client\Html\HtmlClient;
 use MiniPaviService\Client\Html\HtmlCommandRenderer;
 use MiniPaviService\Client\Html\HtmlExchange;
 use MiniPaviService\Client\Html\HtmlField;
+use MiniPaviService\Client\Html\HtmlForm;
 use MiniPaviService\Client\Html\HtmlPageState;
 use MiniPaviService\Client\Html\PostedForm;
 use MiniPaviService\Gateway\Command\CallMode;
@@ -40,6 +41,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(HtmlCommandRenderer::class)]
 #[CoversClass(HtmlExchange::class)]
 #[CoversClass(HtmlField::class)]
+#[CoversClass(HtmlForm::class)]
 #[CoversClass(HtmlPageState::class)]
 #[CoversClass(PostedForm::class)]
 final class HtmlClientLeavingTest extends TestCase

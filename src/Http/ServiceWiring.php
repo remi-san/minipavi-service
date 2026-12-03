@@ -1,0 +1,89 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MiniPaviService\Http;
+
+use MiniPaviService\Core\Context\ContextSerializer;
+use MiniPaviService\Core\Context\Signing\ContextSigner;
+use MiniPaviService\Core\Routing\Router;
+use MiniPaviService\Core\Service;
+use MiniPaviService\Core\Sessions;
+use MiniPaviService\InvalidValueException;
+use MiniPaviService\Message\Messages;
+use MiniPaviService\Message\MessagesException;
+use Psr\Log\LoggerInterface;
+
+/**
+ * What KernelBuilder wires the Service from: the service's router and messages, how its
+ * context is signed, and the page changes allowed in a request. It also gives the clients
+ * that need the service's messages (webClient()). Immutable: each with...() gives a copy
+ * changing one thing.
+ *
+ * @internal
+ */
+final readonly class ServiceWiring
+{
+    /**
+     * @param Messages $messages the service's
+     * @param ?ContextSigning $signing how the context is signed; null: not chosen yet
+     * @param int $maxPageChanges page changes allowed in one request (Sessions)
+     */
+    public function __construct(
+        private Router $router,
+        private Messages $messages,
+        private ?ContextSigning $signing = null,
+        private int $maxPageChanges = Sessions::MAX_PAGE_CHANGES,
+    ) {}
+
+    /**
+     * This wiring, signing the context as chosen; null: not chosen
+     */
+    public function withSigning(?ContextSigning $signing): self
+    {
+        return new self($this->router, $this->messages, $signing, $this->maxPageChanges);
+    }
+
+    /**
+     * This wiring, allowing these page changes in one request
+     */
+    public function withMaxPageChanges(int $maxPageChanges): self
+    {
+        return new self($this->router, $this->messages, $this->signing, $maxPageChanges);
+    }
+
+    /**
+     * The browsers' client of the service (ServiceClient::web()), with its messages, its
+     * screen in this TrueType font
+     */
+    public function webClient(string $fontFile): ServiceClient
+    {
+        return ServiceClient::web($this->messages, $fontFile);
+    }
+
+    /**
+     * The signer the service chose (ContextSigning::signer(), logging to logger); null if it
+     * chose none
+     */
+    public function chosenSigner(LoggerInterface $logger): ?ContextSigner
+    {
+        return $this->signing?->signer($logger);
+    }
+
+    /**
+     * The Service, with the serializer of its contexts signing them with this signer, logging
+     * to logger
+     *
+     * @throws MessagesException if the messages miss some of the framework's
+     * @throws InvalidValueException if the max page changes are negative (Sessions)
+     */
+    public function wired(ContextSigner $signer, LoggerInterface $logger): WiredService
+    {
+        $serializer = new ContextSerializer($this->router, $signer);
+
+        return new WiredService(
+            new Service(new Sessions($serializer, $this->router, $this->maxPageChanges), $this->messages, $logger),
+            $serializer,
+        );
+    }
+}

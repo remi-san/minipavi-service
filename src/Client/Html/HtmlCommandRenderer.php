@@ -10,9 +10,6 @@ use MiniPaviService\Gateway\Command\InputCommand;
 use MiniPaviService\Gateway\Command\ServiceCallCommand;
 use MiniPaviService\Gateway\Command\WaitForKeyCommand;
 use MiniPaviService\Gateway\GatewayResponse;
-use MiniPaviService\Message\FrameworkMessage;
-use MiniPaviService\Message\Messages;
-use MiniPaviService\Vdt\Vdt;
 
 /**
  * Renders a response as HtmlClient's next page (HtmlExchange), sending its command as what
@@ -28,17 +25,17 @@ use MiniPaviService\Vdt\Vdt;
 final readonly class HtmlCommandRenderer implements CommandSender
 {
     /**
+     * @param HtmlForm $form the page's, drawing the next one
      * @param HtmlPageState $page what the page showed
      * @param string $context the context the page posted: kept when the response is blocked
      * @param string $serviceUrl URL of the service: the page's title, and where it stays
      */
     public function __construct(
+        private HtmlForm $form,
         private GatewayResponse $response,
         private HtmlPageState $page,
         private string $context,
         private string $serviceUrl,
-        private HtmlForm $form,
-        private Messages $messages,
     ) {}
 
     /**
@@ -84,12 +81,7 @@ final readonly class HtmlCommandRenderer implements CommandSender
             return $this->shown(input: null);
         }
 
-        return $this->form->render(
-            $this->page->screen->append(Vdt::line0($this->messages->get(FrameworkMessage::WebLeave))),
-            $this->context,
-            $this->page->input,
-            $this->serviceUrl,
-        );
+        return $this->form->renderLeaving($this->page->screen, $this->context, $this->page->input, $this->serviceUrl);
     }
 
     /**

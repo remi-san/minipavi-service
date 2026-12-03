@@ -31,6 +31,7 @@ use MiniPaviService\Vdt\Screen\Attribute\TextColor;
 use MiniPaviService\Vdt\Screen\Attribute\Underlining;
 use MiniPaviService\Vdt\Screen\Attributes;
 use MiniPaviService\Vdt\Screen\Cell;
+use MiniPaviService\Vdt\Screen\CharacterAttributes;
 use MiniPaviService\Vdt\Screen\Cursor;
 use MiniPaviService\Vdt\Screen\G2Characters;
 use MiniPaviService\Vdt\Screen\Part;
@@ -40,6 +41,7 @@ use MiniPaviService\Vdt\Screen\ShownScreen;
 use MiniPaviService\Vdt\Screen\ShownScreens;
 use MiniPaviService\Vdt\Screen\ShownText;
 use MiniPaviService\Vdt\Screen\Zone;
+use MiniPaviService\Vdt\Screen\ZoneAttributes;
 use MiniPaviService\Vdt\Screen\ZoneRestart;
 use MiniPaviService\Vdt\Screen\Zones;
 use MiniPaviService\Vdt\Vdt;
@@ -84,6 +86,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(TextColor::class)]
 #[CoversClass(Underlining::class)]
 #[CoversClass(Attributes::class)]
+#[CoversClass(CharacterAttributes::class)]
 #[CoversClass(Cell::class)]
 #[CoversClass(Cursor::class)]
 #[CoversClass(G2Characters::class)]
@@ -94,6 +97,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(ShownScreens::class)]
 #[CoversClass(ShownText::class)]
 #[CoversClass(Zone::class)]
+#[CoversClass(ZoneAttributes::class)]
 #[CoversClass(ZoneRestart::class)]
 #[CoversClass(Zones::class)]
 #[CoversClass(Videotex::class)]

@@ -13,6 +13,7 @@ use MiniPaviService\Page\Building\Placement;
 use MiniPaviService\Page\Display\Background;
 use MiniPaviService\Page\Display\Element;
 use MiniPaviService\Page\Display\Text;
+use MiniPaviService\Page\Display\TextStyle;
 use MiniPaviService\Page\Parser\PageElements;
 use MiniPaviService\Page\Parser\PageFiles;
 use MiniPaviService\Vdt\Vdt;
@@ -41,9 +42,7 @@ final readonly class StarsElements implements PageElements
                     $tag,
                     new Position(1),
                     centered: false,
-                    color: Color::White,
-                    bg: null,
-                    size: null,
+                    style: new TextStyle(Color::White, bg: null, size: null),
                     fill: false,
                 ),
             )];
@@ -57,9 +56,7 @@ final readonly class StarsElements implements PageElements
                     str_repeat('*', max(0, $attributes->int('count', default: 1))),
                     new Position($placement->placeByRow($attributes)->int('row', default: 1)),
                     centered: false,
-                    color: Color::White,
-                    bg: null,
-                    size: null,
+                    style: new TextStyle(Color::White, bg: null, size: null),
                     fill: false,
                 ),
             ),
@@ -73,9 +70,7 @@ final readonly class StarsElements implements PageElements
                     'Signed',
                     new Position(24),
                     centered: false,
-                    color: Color::White,
-                    bg: null,
-                    size: null,
+                    style: new TextStyle(Color::White, bg: null, size: null),
                     fill: false,
                 ),
                 static fn(Placement $placement) => $placement->refuseInLoop(),

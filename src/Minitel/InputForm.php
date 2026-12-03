@@ -29,7 +29,7 @@ final readonly class InputForm
      *                                in the first
      * @param list<FunctionKey> $validWith keys validating the form, among Envoi, Répétition,
      *                                     Guide and Sommaire, which is added if missing
-     * @param string $spaceChar shown in the empty cells of the fields
+     * @param InputDisplay $display the cursor, and what the empty cells of the fields show
      *
      * @throws InvalidValueException for no field or more than MAX_FIELDS, two fields with the
      *                               same name or sharing a cell, or a key that can't validate a
@@ -38,8 +38,7 @@ final readonly class InputForm
     public function __construct(
         public array $fields,
         array $validWith = [FunctionKey::Send],
-        public bool $cursor = true,
-        public string $spaceChar = '.',
+        public InputDisplay $display = new InputDisplay(),
     ) {
         $count = \count($fields);
         if ($count < 1 || $count > self::MAX_FIELDS) {

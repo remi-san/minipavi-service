@@ -18,7 +18,7 @@ final readonly class InputField
     /**
      * @param Span $span first line of the field
      * @param list<FunctionKey> $validWith keys validating the field
-     * @param string $spaceChar shown in the empty cells of the field
+     * @param InputDisplay $display the cursor, and what the empty cells show
      * @param ?Mask $mask shown for each character typed, instead of it; null: what is typed
      *
      * @throws InvalidValueException for a field off the screen, or a masked message (the
@@ -28,8 +28,7 @@ final readonly class InputField
         public Span $span,
         public int $lines = 1,
         public array $validWith = [FunctionKey::Send],
-        public bool $cursor = true,
-        public string $spaceChar = '.',
+        public InputDisplay $display = new InputDisplay(),
         public ?Mask $mask = null,
     ) {
         $row = $span->start->row;

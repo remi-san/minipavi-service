@@ -7,6 +7,7 @@ namespace MiniPaviService\Tests\Minitel;
 use MiniPaviService\InvalidValueException;
 use MiniPaviService\Minitel\FormField;
 use MiniPaviService\Minitel\FunctionKey;
+use MiniPaviService\Minitel\InputDisplay;
 use MiniPaviService\Minitel\InputForm;
 use MiniPaviService\Minitel\InputValues;
 use MiniPaviService\Minitel\Mask;
@@ -17,6 +18,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(FormField::class)]
+#[CoversClass(InputDisplay::class)]
 #[CoversClass(InputForm::class)]
 final class InputFormTest extends TestCase
 {
@@ -33,8 +35,8 @@ final class InputFormTest extends TestCase
         $form = new InputForm([new FormField('name', new Span(new Position(5, 10), 10))]);
 
         self::assertSame([FunctionKey::Send, FunctionKey::Summary], $form->validWith);
-        self::assertTrue($form->cursor);
-        self::assertSame('.', $form->spaceChar);
+        self::assertTrue($form->display->cursor);
+        self::assertSame('.', $form->display->spaceChar);
     }
 
     public function testSommaireGivenIsntAddedAgain(): void

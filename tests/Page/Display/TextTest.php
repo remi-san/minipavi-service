@@ -10,6 +10,7 @@ use MiniPaviService\Minitel\ScreenSize;
 use MiniPaviService\Minitel\Terminal;
 use MiniPaviService\Page\Display\Size;
 use MiniPaviService\Page\Display\Text;
+use MiniPaviService\Page\Display\TextStyle;
 use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Vdt;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -25,6 +26,7 @@ use PHPUnit\Framework\TestCase;
  * (MiniPavi's emulator, #92: each case checked on its screen)
  */
 #[CoversClass(Text::class)]
+#[CoversClass(TextStyle::class)]
 final class TextTest extends TestCase
 {
     private const ROW = 10;
@@ -112,7 +114,7 @@ final class TextTest extends TestCase
         ];
         // Without a background colour, the text is all there is
         yield 'no background' => [
-            new Text('Blanc', new Position(self::ROW, 10), false, Color::White, null, null, false),
+            new Text('Blanc', new Position(self::ROW, 10), false, new TextStyle(Color::White, null, null), false),
             '         Blanc',
             '         .....',
         ];
@@ -334,7 +336,13 @@ final class TextTest extends TestCase
         ?Size $size = null,
         bool $fill = false,
     ): Text {
-        return new Text($text, new Position(self::ROW, $col), $centered, Color::White, Color::Red, $size, $fill);
+        return new Text(
+            $text,
+            new Position(self::ROW, $col),
+            $centered,
+            new TextStyle(Color::White, Color::Red, $size),
+            $fill,
+        );
     }
 
     /**

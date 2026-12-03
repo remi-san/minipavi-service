@@ -13,6 +13,7 @@ use MiniPaviService\Gateway\GatewayRequest;
 use MiniPaviService\Minitel\ConnectionCode;
 use MiniPaviService\Minitel\FormField;
 use MiniPaviService\Minitel\FunctionKey;
+use MiniPaviService\Minitel\InputDisplay;
 use MiniPaviService\Minitel\InputField;
 use MiniPaviService\Minitel\InputForm;
 use MiniPaviService\Minitel\InputValues;
@@ -175,7 +176,7 @@ final class MiniPaviCliGatewayTest extends TestCase
                     new Span(new Position(13, 1), 40),
                     lines: 2,
                     validWith: [FunctionKey::Send],
-                    cursor: false,
+                    display: new InputDisplay(cursor: false),
                 ),
                 InputValues::lines('l1', 'l2'),
             ),
@@ -213,8 +214,7 @@ final class MiniPaviCliGatewayTest extends TestCase
                         new FormField('code', new Span(new Position(10, 8))),
                     ],
                     validWith: [FunctionKey::Guide],
-                    cursor: false,
-                    spaceChar: '_',
+                    display: new InputDisplay(cursor: false, spaceChar: '_'),
                 ),
                 InputValues::fields(['code' => '75', 'name' => 'Rémi']),
             ),
