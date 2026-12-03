@@ -7,6 +7,7 @@ namespace MiniPaviService\Tests\Vdt\Screen;
 use MiniPaviService\Minitel\Color;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Vdt\G2;
+use MiniPaviService\Vdt\Playing\EscapeSequence;
 use MiniPaviService\Vdt\Playing\Parser;
 use MiniPaviService\Vdt\Playing\Pen;
 use MiniPaviService\Vdt\Playing\Player;
@@ -49,6 +50,7 @@ use PHPUnit\Framework\TestCase;
  */
 #[CoversClass(G2::class)]
 #[CoversClass(Parser::class)]
+#[CoversClass(EscapeSequence::class)]
 #[CoversClass(Pen::class)]
 #[CoversClass(Player::class)]
 #[CoversClass(Attribute::class)]

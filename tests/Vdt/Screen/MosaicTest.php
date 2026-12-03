@@ -6,6 +6,7 @@ namespace MiniPaviService\Tests\Vdt\Screen;
 
 use MiniPaviService\Minitel\Color;
 use MiniPaviService\Minitel\Position;
+use MiniPaviService\Vdt\Playing\EscapeSequence;
 use MiniPaviService\Vdt\Playing\Parser;
 use MiniPaviService\Vdt\Playing\Pen;
 use MiniPaviService\Vdt\Playing\Player;
@@ -41,6 +42,7 @@ use PHPUnit\Framework\TestCase;
  * What the screen shows in mosaic: its characters, and the attributes it takes or discards
  */
 #[CoversClass(Parser::class)]
+#[CoversClass(EscapeSequence::class)]
 #[CoversClass(Pen::class)]
 #[CoversClass(Player::class)]
 #[CoversClass(Attribute::class)]

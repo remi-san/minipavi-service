@@ -10,6 +10,7 @@ use MiniPaviService\Tests\Support\MovedScreens;
 use MiniPaviService\Tests\Vdt\Screen\ZonesTest;
 use MiniPaviService\Vdt\Offset;
 use MiniPaviService\Vdt\Playing\ClearedSpaces;
+use MiniPaviService\Vdt\Playing\EscapeSequence;
 use MiniPaviService\Vdt\Playing\Parser;
 use MiniPaviService\Vdt\Playing\Pen;
 use MiniPaviService\Vdt\Playing\Player;
@@ -60,6 +61,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(Offset::class)]
 #[CoversClass(ClearedSpaces::class)]
 #[CoversClass(Parser::class)]
+#[CoversClass(EscapeSequence::class)]
 #[CoversClass(Pen::class)]
 #[CoversClass(Player::class)]
 #[CoversClass(Attribute::class)]
