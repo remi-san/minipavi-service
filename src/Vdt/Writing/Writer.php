@@ -54,12 +54,10 @@ final class Writer
         $this->moveTo($position);
         $this->sendChangesTo($attributes);
         if ($bytes === ' ' && $this->losesZone($position, $attributes, $zone)) {
-            $this->delimit($position, $zone);
+            $this->delimit($position, new CharacterBytes(' '), $zone);
             return;
         }
-        $this->bytes->put($bytes);
-        $this->zones->draw($position, $this->cursor->attributes());
-        $this->movePast($position);
+        $this->draw($position, new CharacterBytes($bytes));
     }
 
     /**
@@ -70,7 +68,7 @@ final class Writer
     {
         $this->moveTo($position);
         $this->sendChangesTo($attributes);
-        $this->delimit($position, $zone);
+        $this->delimit($position, new CharacterBytes(' '), $zone);
     }
 
     /**
@@ -84,16 +82,10 @@ final class Writer
         $this->moveTo($position);
         $this->sendChangesTo($attributes);
         if ($delimiter === null) {
-            $this->bytes->putPrior();
-            $this->zones->draw($position, $this->cursor->attributes());
-            $this->movePast($position);
+            $this->draw($position, new PriorCharacter());
             return;
         }
-        $this->sendZone($delimiter);
-        $this->bytes->putPrior();
-        $this->cursor->delimit();
-        $this->zones->delimiter($position, $this->cursor->attributes(), $this->cursor->zone());
-        $this->movePast($position);
+        $this->delimit($position, new PriorCharacter(), $delimiter);
     }
 
     /**
@@ -150,11 +142,20 @@ final class Writer
         return !$attributes->isMosaic() && !$this->zones->before($position->row, $position->col)->showsAs($zone);
     }
 
-    // Writes a delimiter starting zone at position (at the cursor, its attributes sent)
-    private function delimit(Position $position, Zone $zone): void
+    // Draws character at position (at the cursor, its attributes sent), then moves past it
+    private function draw(Position $position, OutputCharacter $character): void
+    {
+        $character->putIn($this->bytes);
+        $this->zones->draw($position, $this->cursor->attributes());
+        $this->movePast($position);
+    }
+
+    // Writes character, a space, at position (at the cursor, its attributes sent) as a
+    // delimiter starting zone, then moves past it
+    private function delimit(Position $position, OutputCharacter $character, Zone $zone): void
     {
         $this->sendZone($zone);
-        $this->bytes->put(' ');
+        $character->putIn($this->bytes);
         $this->cursor->delimit();
         $this->zones->delimiter($position, $this->cursor->attributes(), $this->cursor->zone());
         $this->movePast($position);

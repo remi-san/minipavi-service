@@ -11,11 +11,15 @@ use MiniPaviService\Vdt\Screen\Attributes;
 use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Screen\Zone;
 use MiniPaviService\Vdt\Vdt;
+use MiniPaviService\Vdt\Writing\CharacterBytes;
+use MiniPaviService\Vdt\Writing\PriorCharacter;
 use MiniPaviService\Vdt\Writing\RepeatingOutput;
 use MiniPaviService\Vdt\Writing\Writer;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(CharacterBytes::class)]
+#[CoversClass(PriorCharacter::class)]
 #[CoversClass(Writer::class)]
 #[CoversClass(RepeatingOutput::class)]
 final class WriterTest extends TestCase
