@@ -16,8 +16,9 @@ use Psr\Log\LoggerInterface;
 
 /**
  * What KernelBuilder wires the Service from: the service's router and messages, how its
- * context is signed, and the page changes allowed in a request. Immutable: each with...()
- * gives a copy changing one thing.
+ * context is signed, and the page changes allowed in a request. It also gives the clients
+ * that need the service's messages (webClient()). Immutable: each with...() gives a copy
+ * changing one thing.
  *
  * @internal
  */

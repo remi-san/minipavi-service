@@ -38,13 +38,13 @@ use Psr\Log\NullLogger;
 final readonly class KernelBuilder
 {
     /**
-     * @param ServiceWiring $service what the Service is wired from
-     * @param HandlerWiring $handler what the handler of the requests is wired from
+     * @param ServiceWiring $serviceWiring what the Service is wired from
+     * @param HandlerWiring $handlerWiring what the handler of the requests is wired from
      * @param LoggerInterface $logger where every part logs
      */
     private function __construct(
-        private ServiceWiring $service,
-        private HandlerWiring $handler,
+        private ServiceWiring $serviceWiring,
+        private HandlerWiring $handlerWiring,
         private LoggerInterface $logger,
     ) {}
 
@@ -53,11 +53,11 @@ final readonly class KernelBuilder
      */
     public static function for(Router $router, Messages $messages): self
     {
-        $service = new ServiceWiring($router, $messages);
+        $serviceWiring = new ServiceWiring($router, $messages);
 
-        return (new self($service, new HandlerWiring(), new NullLogger()))
+        return (new self($serviceWiring, new HandlerWiring(), new NullLogger()))
             ->withClient(ServiceClient::gateway())
-            ->withClient($service->webClient(HtmlRenderer::MINITEL_FONT));
+            ->withClient($serviceWiring->webClient(HtmlRenderer::MINITEL_FONT));
     }
 
     /**
@@ -65,7 +65,7 @@ final readonly class KernelBuilder
      */
     public function withLogger(LoggerInterface $logger): self
     {
-        return new self($this->service, $this->handler, $logger);
+        return new self($this->serviceWiring, $this->handlerWiring, $logger);
     }
 
     /**
@@ -74,7 +74,9 @@ final readonly class KernelBuilder
      */
     public function withContextKey(#[\SensitiveParameter] string $key): self
     {
-        return $this->withService($this->service->withSigning($key === '' ? null : new KeyContextSigning($key)));
+        return $this->withServiceWiring($this->serviceWiring->withSigning(
+            $key === '' ? null : new KeyContextSigning($key),
+        ));
     }
 
     /**
@@ -84,7 +86,7 @@ final readonly class KernelBuilder
      */
     public function withUnsignedContext(): self
     {
-        return $this->withService($this->service->withSigning(new NoContextSigning()));
+        return $this->withServiceWiring($this->serviceWiring->withSigning(new NoContextSigning()));
     }
 
     /**
@@ -92,7 +94,7 @@ final readonly class KernelBuilder
      */
     public function withRequestUrl(RequestUrl $requestUrl): self
     {
-        return $this->withHandlerWiring($this->handler->withRequestUrl($requestUrl));
+        return $this->withHandlerWiring($this->handlerWiring->withRequestUrl($requestUrl));
     }
 
     /**
@@ -100,7 +102,7 @@ final readonly class KernelBuilder
      */
     public function withEmulator(EmulatorConfig $emulator): self
     {
-        return $this->withHandlerWiring($this->handler->withEmulator($emulator));
+        return $this->withHandlerWiring($this->handlerWiring->withEmulator($emulator));
     }
 
     /**
@@ -109,7 +111,7 @@ final readonly class KernelBuilder
      */
     public function withHandler(ConditionalRequestHandler $handler): self
     {
-        return $this->withHandlerWiring($this->handler->withHandler($handler));
+        return $this->withHandlerWiring($this->handlerWiring->withHandler($handler));
     }
 
     /**
@@ -120,7 +122,7 @@ final readonly class KernelBuilder
      */
     public function withClient(ServiceClient $client): self
     {
-        return $this->withHandlerWiring($this->handler->withClient($client));
+        return $this->withHandlerWiring($this->handlerWiring->withClient($client));
     }
 
     /**
@@ -130,7 +132,7 @@ final readonly class KernelBuilder
      */
     public function withMaxPageChanges(int $maxPageChanges): self
     {
-        return $this->withService($this->service->withMaxPageChanges($maxPageChanges));
+        return $this->withServiceWiring($this->serviceWiring->withMaxPageChanges($maxPageChanges));
     }
 
     /**
@@ -146,7 +148,7 @@ final readonly class KernelBuilder
             throw new InvalidValueException("Font file not found: {$fontFile}");
         }
 
-        return $this->withClient($this->service->webClient($fontFile));
+        return $this->withClient($this->serviceWiring->webClient($fontFile));
     }
 
     /**
@@ -156,13 +158,13 @@ final readonly class KernelBuilder
      */
     public function build(): Kernel
     {
-        $signer = $this->service->chosenSigner($this->logger) ?? throw new \LogicException(
+        $signer = $this->serviceWiring->chosenSigner($this->logger) ?? throw new \LogicException(
             'No key signing the context: give one (withContextKey()), or say it is not signed (withUnsignedContext())',
         );
         $psr17 = new Psr17Factory();
 
         return new Kernel(
-            $this->handler->handler($this->service->wired($signer, $this->logger)->service, $this->logger),
+            $this->handlerWiring->handler($this->serviceWiring->wired($signer, $this->logger)->service, $this->logger),
             new ServerRequestCreator($psr17, $psr17, $psr17, $psr17),
             new ResponseEmitter(),
         );
@@ -181,22 +183,22 @@ final readonly class KernelBuilder
      */
     public function wiredService(ContextSigner $signer): WiredService
     {
-        return $this->service->wired($this->service->chosenSigner($this->logger) ?? $signer, $this->logger);
+        return $this->serviceWiring->wired($this->serviceWiring->chosenSigner($this->logger) ?? $signer, $this->logger);
     }
 
     /**
-     * This builder, the Service wired from service
+     * This builder, the Service wired from serviceWiring
      */
-    private function withService(ServiceWiring $service): self
+    private function withServiceWiring(ServiceWiring $serviceWiring): self
     {
-        return new self($service, $this->handler, $this->logger);
+        return new self($serviceWiring, $this->handlerWiring, $this->logger);
     }
 
     /**
-     * This builder, the handler of the requests wired from handler
+     * This builder, the handler of the requests wired from handlerWiring
      */
-    private function withHandlerWiring(HandlerWiring $handler): self
+    private function withHandlerWiring(HandlerWiring $handlerWiring): self
     {
-        return new self($this->service, $handler, $this->logger);
+        return new self($this->serviceWiring, $handlerWiring, $this->logger);
     }
 }
