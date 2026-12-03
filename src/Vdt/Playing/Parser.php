@@ -38,96 +38,99 @@ final class Parser
     {
         $tokens = [];
         $length = strlen($vdt);
-        for ($i = 0; $i < $length; $i++) {
-            $byte = $vdt[$i];
-            if (ord($byte) >= 0x20) {
-                $tokens[] = new Glyph($byte);
-                continue;
-            }
-            switch ($byte) {
-                case Videotex::G2:
-                case Videotex::G2_SYN: // G2 character: its code, and after an accent the byte after it
-                    $size = G2Characters::isAccent($vdt[$i + 1] ?? '') ? 3 : 2;
-                    $glyph = substr($vdt, $i, $size);
-                    // Cut at the end of the content, it draws nothing: the Minitel waits for the
-                    // rest, which it would take from what it is sent next
-                    $tokens[] = strlen($glyph) === $size ? new Glyph($glyph) : new Raw($glyph);
-                    $i += strlen($glyph) - 1;
-                    break;
-                case Videotex::SUB: // shown as an error character
-                    $tokens[] = new Glyph($byte);
-                    break;
-                case Videotex::REPEAT:
-                    $tokens[] = new Repeat(substr($vdt, $i, length: 2), count: ord($vdt[$i + 1] ?? "\x40") - 0x40);
-                    $i++;
-                    break;
-                case Videotex::MOSAIC_SET:
-                    $tokens[] = new Charset(ScreenCharset::Mosaic);
-                    break;
-                case Videotex::TEXT_SET:
-                    $tokens[] = new Charset(ScreenCharset::Text);
-                    break;
-                case Videotex::POSITION: // row, column as 0x40+n, or a row as 2 digits
-                    $tokens[] = self::position($vdt, $i);
-                    $i += 2;
-                    break;
-                case Videotex::CURSOR_LEFT:
-                    $tokens[] = new CursorLeft();
-                    break;
-                case Videotex::CURSOR_RIGHT:
-                    $tokens[] = new CursorRight();
-                    break;
-                case Videotex::CURSOR_DOWN:
-                    $tokens[] = new CursorDown();
-                    break;
-                case Videotex::CURSOR_UP:
-                    $tokens[] = new CursorUp();
-                    break;
-                case Videotex::CARRIAGE_RETURN:
-                    $tokens[] = new CarriageReturn();
-                    break;
-                case Videotex::HOME:
-                    $tokens[] = new Home();
-                    break;
-                case Videotex::CLEAR_SCREEN:
-                    $tokens[] = new ClearScreen();
-                    break;
-                case Videotex::CLEAR_LINE:
-                    $tokens[] = new ClearLine();
-                    break;
-                case Videotex::SEP: // one byte follows each
-                case Videotex::SS3:
-                    $tokens[] = new Raw(substr($vdt, $i, length: 2));
-                    $i++;
-                    break;
-                case Videotex::ESC:
-                    $sequence = EscapeSequence::at($vdt, $i);
-                    $attribute = strlen($sequence) === 2 ? AttributeReader::read($sequence[1]) : null;
-                    $tokens[] = $attribute === null ? new Raw($sequence) : new Attribute($attribute);
-                    $i += strlen($sequence) - 1;
-                    break;
-                default:
-                    $tokens[] = new Raw($byte);
-            }
+        for ($i = 0; $i < $length; $i += strlen($sequence)) {
+            $sequence = self::sequenceAt($vdt, $i);
+            $tokens[] = self::token($sequence);
         }
         return $tokens;
     }
 
     /**
-     * Position (US) at offset i, which takes the 2 bytes after US. As the Minitel
-     * reads them (MiniPavi's emulator, locate()): the row and the column as 0x40 + n, or, when
-     * the first is 0, 1 or 2, the row in digits (10 times the first, plus the second), the
-     * cursor in column 1. Off the screen, the Player ignores it (Cursor::position())
+     * The bytes of the token at offset i: a control code and the bytes it takes, or a byte.
+     * Cut at the end of the content
      */
-    private static function position(string $vdt, int $i): Position
+    private static function sequenceAt(string $vdt, int $i): string
     {
-        $first = ord($vdt[$i + 1] ?? "\x41");
-        $second = ord($vdt[$i + 2] ?? "\x41");
+        return match ($vdt[$i]) {
+            Videotex::G2, Videotex::G2_SYN => substr($vdt, $i, self::g2Length($vdt, $i)),
+            Videotex::REPEAT, Videotex::SEP, Videotex::SS3 => substr($vdt, $i, length: 2), // one byte follows each
+            Videotex::POSITION => substr($vdt, $i, length: 3),
+            Videotex::ESC => EscapeSequence::at($vdt, $i),
+            default => $vdt[$i],
+        };
+    }
+
+    /**
+     * The token read from a sequence (sequenceAt())
+     */
+    private static function token(string $sequence): Token
+    {
+        if (ord($sequence[0]) >= 0x20) {
+            return new Glyph($sequence);
+        }
+        return match ($sequence[0]) {
+            Videotex::G2, Videotex::G2_SYN => self::g2($sequence),
+            Videotex::SUB => new Glyph($sequence), // shown as an error character
+            Videotex::REPEAT => new Repeat($sequence, count: ord($sequence[1] ?? "\x40") - 0x40),
+            Videotex::MOSAIC_SET => new Charset(ScreenCharset::Mosaic),
+            Videotex::TEXT_SET => new Charset(ScreenCharset::Text),
+            Videotex::POSITION => self::position($sequence),
+            Videotex::CURSOR_LEFT => new CursorLeft(),
+            Videotex::CURSOR_RIGHT => new CursorRight(),
+            Videotex::CURSOR_DOWN => new CursorDown(),
+            Videotex::CURSOR_UP => new CursorUp(),
+            Videotex::CARRIAGE_RETURN => new CarriageReturn(),
+            Videotex::HOME => new Home(),
+            Videotex::CLEAR_SCREEN => new ClearScreen(),
+            Videotex::CLEAR_LINE => new ClearLine(),
+            Videotex::ESC => self::escape($sequence),
+            default => new Raw($sequence),
+        };
+    }
+
+    /**
+     * Length of a G2 character (SS2 or SYN) at offset i: its code, and after an accent the
+     * byte after it
+     */
+    private static function g2Length(string $bytes, int $i): int
+    {
+        return G2Characters::isAccent($bytes[$i + 1] ?? '') ? 3 : 2;
+    }
+
+    /**
+     * G2 character: cut at the end of the content, it draws nothing: the Minitel waits for the
+     * rest, which it would take from what it is sent next
+     */
+    private static function g2(string $sequence): Token
+    {
+        return strlen($sequence) === self::g2Length($sequence, 0) ? new Glyph($sequence) : new Raw($sequence);
+    }
+
+    /**
+     * Escape sequence (EscapeSequence): an attribute (ESC and its byte), or other bytes sent
+     * as they are
+     */
+    private static function escape(string $sequence): Token
+    {
+        $attribute = strlen($sequence) === 2 ? AttributeReader::read($sequence[1]) : null;
+
+        return $attribute === null ? new Raw($sequence) : new Attribute($attribute);
+    }
+
+    /**
+     * Position (US) and the 2 bytes after it. As the Minitel reads them (MiniPavi's emulator,
+     * locate()): the row and the column as 0x40 + n, or, when the first is 0, 1 or 2, the row
+     * in digits (10 times the first, plus the second), the cursor in column 1. Off the screen, the Player ignores it (Cursor::position())
+     */
+    private static function position(string $sequence): Position
+    {
+        $first = ord($sequence[1] ?? "\x41");
+        $second = ord($sequence[2] ?? "\x41");
         [$row, $col] =
             $first >= 0x30 && $first <= 0x32
                 ? [(10 * ($first - 0x30)) + ($second - 0x30), 1]
                 : [$first - 0x40, $second - 0x40];
 
-        return new Position(substr($vdt, $i, length: 3), row: $row, col: $col);
+        return new Position($sequence, row: $row, col: $col);
     }
 }
