@@ -8,11 +8,8 @@ use MiniPaviService\InvalidValueException;
 use MiniPaviService\Text\Placeholders;
 
 /**
- * Texts of the messages shown on the Minitel, by name (Message): the framework's defaults
- * (MessagesXmlParser::defaults()), a service's messages file over them (MessagesXmlParser), a page's
- * <message> over those (with()). A text can have {{placeholders}}, replaced by get(), and
- * only those: a {{...}} that isn't one is refused when they are built.
- * Immutable.
+ * Texts of the messages shown on the Minitel, by name: the framework's defaults, under a
+ * service's, under a page's (with()). Their {{placeholders}} are replaced by get(). Immutable.
  */
 final readonly class Messages
 {

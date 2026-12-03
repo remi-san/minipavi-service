@@ -12,10 +12,7 @@ use Psr\Log\NullLogger;
 
 /**
  * Decides who the HTTP request is for: the first of its conditional handlers matching it,
- * or else its fallback. A service gives its own, e.g. the gateway's requests
- * (FromMiniPaviGateway) to a ServiceRunner with MiniPaviClient, browsers asking ?web=true
- * (QueryParameterEquals) to one with HtmlClient, and other browsers to the fallback
- * (EmulatorRedirect).
+ * or else its fallback
  */
 final readonly class Dispatcher implements RequestHandlerInterface
 {

@@ -8,10 +8,8 @@ use MiniPaviService\InvalidValueException;
 
 /**
  * Form of the Minitel screen: one-line fields where the user types, each read by its name
- * (<form> in the page XML format). Suite and Retour move to the next field and back,
- * Correction and Annulation edit the field, so none of them validates the form: one of the
- * validWith keys does, among Envoi, Répétition and Guide, and Sommaire always does (the
- * gateway doesn't let it be turned off).
+ * (<form>). Suite and Retour move between fields; the validWith keys, and Sommaire always,
+ * validate it.
  */
 final readonly class InputForm
 {

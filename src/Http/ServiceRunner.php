@@ -18,12 +18,8 @@ use Psr\Log\NullLogger;
 
 /**
  * Runs the service for an HTTP request, through a client translating between HTTP and the
- * service's values (MiniPaviClient for the gateway, HtmlClient for a browser): the client
- * reads the request, the service responds to it, and the client gives the HTTP response. The
- * URL of the service (UrlAttribute::Service, from WithUrls) goes to the client, for its
- * responses. The context the client carries is signed and checked by the service
- * (ContextSerializer). Nothing to respond to (e.g. a disconnection) is a 204, a response that
- * can't be given (nor the exchange of a request that couldn't be read) a 500.
+ * service's values (MiniPaviClient, HtmlClient). Nothing to respond to is a 204, a response
+ * the client can't give a 500.
  */
 final readonly class ServiceRunner implements RequestHandlerInterface
 {

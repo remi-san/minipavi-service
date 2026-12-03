@@ -9,15 +9,9 @@ use MiniPaviService\Controller\Parameters\Parameters;
 use MiniPaviService\Controller\Parameters\ParametersType;
 
 /**
- * Controller running the method of its state (ControllerState): onDisplay() to show its
- * screen, and onReadInput() to handle what the user typed or pressed, the two to write.
- * onInit() and onInitInput() show the screen too, unless overridden.
- *
- * A state the controller doesn't know (e.g. kept in the context by an older version of the
- * service) starts it again, as ControllerState::Init. It declares the type of its
- * parameters (parametersType(): ParametersType::none() for none), and names their class in
- * its extends tag (AbstractController<TheClass>). A
- * controller with states of its own implements Controller, with its own enum.
+ * Controller running the method of its state (ControllerState): onDisplay() shows its screen,
+ * onReadInput() handles what the user typed or pressed. A state it doesn't know starts it
+ * again. A controller with states of its own implements Controller instead.
  *
  * @template TParameters of Parameters
  *

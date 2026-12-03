@@ -13,12 +13,9 @@ use MiniPaviService\Vdt\Vdt;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
- * The page of HtmlClient, a form, both ways: render() draws the page, the screen
- * (HtmlRenderer) with the fields of its input over it, the function keys under it (those the
- * input doesn't accept disabled), and, hidden, the context, the input and the screen so far;
- * read() gives back what the page posted (PostedForm). The page, its style and its fields are
- * this class's alone; the input is posted back as HtmlInputJson writes it. Self-contained:
- * inline CSS and font, no JavaScript.
+ * The page of HtmlClient, a form, both ways: render() draws the screen with the input's fields
+ * over it and the function keys under it; read() gives back what the page posted (PostedForm).
+ * Self-contained: inline CSS and font, no JavaScript.
  */
 final readonly class HtmlForm
 {
@@ -29,10 +26,8 @@ final readonly class HtmlForm
     private const INPUT = 'input';
     private const SCREEN = 'screen';
 
-    // The page around the screen: HtmlRenderer::style() styles the screen, and sets --font,
-    // which the page uses; HtmlRenderer::place() places the fields over it. A field is
-    // underlined with its background, not a border, which would take a pixel of the cell
-    // from its text (the Minitel font's glyphs fill the cell)
+    // The page around the screen. A field is underlined with its background, as a border
+    // would take a pixel of the cell from its text
     private const STYLE = <<<'CSS'
         :root { color-scheme: dark; }
         body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #1c1c1c; }

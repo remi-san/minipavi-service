@@ -8,14 +8,9 @@ use MiniPaviService\InvalidValueException;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
- * URLs of the service for a request: the script, given to the gateway as the next URL to call,
- * and the URL asked for, to which the emulator sends browsers back. Computed from the request
- * only (its server parameters and headers), once, by WithUrls.
- *
- * The scheme is https when the web server says the request came over TLS (HTTPS, port
- * 443). Behind a reverse proxy that terminates TLS, X-Forwarded-Proto is used too, but only
- * from the proxies listed in trustedProxies: any client could send it. serviceUrl, when
- * set, gives the scheme and host instead of the request (e.g. https://minitel.example.org).
+ * URLs of the service for a request: the script, the gateway's next URL, and the URL asked
+ * for. X-Forwarded-Proto is trusted only from trustedProxies, as any client could send it;
+ * serviceUrl, when set, gives the scheme and host instead of the request.
  */
 final readonly class RequestUrl
 {

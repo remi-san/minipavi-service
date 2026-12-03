@@ -40,11 +40,8 @@ final readonly class Key implements Element
     }
 
     /**
-     * Badge of a key, at the cursor position, in column col (also used by EndKey): a
-     * delimiter, the label in reverse video with a space on each side, then a space ending
-     * the badge. What would go past the row's last column is left out, as the Minitel would
-     * write it on the next row: the space after the label, and the one ending the badge,
-     * whose zone ends with the row anyway
+     * Badge of a key, at the cursor, in column col: the label in reverse video between
+     * spaces, after a delimiter. What would wrap past the row's last column is left out
      */
     public static function badge(string $label, Color $color, int $col): Vdt
     {

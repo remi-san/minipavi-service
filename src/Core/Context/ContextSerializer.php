@@ -13,11 +13,8 @@ use MiniPaviService\Core\Routing\UnknownRouteException;
 use MiniPaviService\InvalidValueException;
 
 /**
- * The context as it goes to the gateway and comes back, JSON: {"route": ..., "states": {route:
- * state}, "parameters": {route: {name: value}}}, states as their enum's value, parameters as
- * Parameters::toArray(). Read back typed by the router's routes (Route::restore()). It is
- * signed by the signer (HmacContextSigner), so that a context the service didn't send (e.g.
- * POSTed by anyone, with another route or other parameters) isn't restored.
+ * The context as it goes to the gateway and comes back, as JSON, read back typed by the
+ * router's routes. It is signed, so that a context the service didn't send isn't restored.
  */
 final readonly class ContextSerializer
 {

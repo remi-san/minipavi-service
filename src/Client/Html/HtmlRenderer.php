@@ -14,28 +14,12 @@ use MiniPaviService\Vdt\Screen\Cell;
 use MiniPaviService\Vdt\Screen\Screen;
 
 /**
- * Draws a Screen in HTML, as the Minitel would show it (checked against MiniPavi's emulator):
- * row 0 (the status line) and the ROWS × COLS cells, in the Minitel's colours (text on the
- * background of its zone, Zone), with their sizes, inverse video (the text colour swapped with
- * that background), underlining (of the zones a delimiter starts, but not in inverse video, as
- * the emulator draws the key badges), masking (of a zone too: only the background shown) and
- * blinking (of the character only, on its background: shown for 0.75 s then hidden for 0.75 s,
- * the other way round in inverse video). Text is drawn with a Minitel font
- * (MINITEL_FONT: Minitel-Canvas's, whose glyphs fill the cells), embedded in style(). Mosaic
- * cells are drawn as their 2 × 3 pixels (separated when underlined), without depending on a
- * font, and so is 0x7F, a full block in text too, as SUB is shown. In text, 0x60, 0x7B, 0x7D
- * and 0x7E, which the Minitel font hasn't, are drawn as the emulator draws them: a line
- * across the middle of the cell, down its left or right edge, or across its top. Each cell
- * takes one column and one row, as in the emulator: a character bigger than a cell (double
- * width, height or size) is drawn at its size in each cell it covers, which shows its part of
- * it (Part), on that cell's background (e.g. a tall character's top half on the zone of the
- * row above), and a double-width one in the last column its left half only. No JavaScript.
+ * Draws a Screen in HTML, without JavaScript, as MiniPavi's emulator shows it: each cell in
+ * the Minitel's colours, sizes and attributes, text in a Minitel font (MINITEL_FONT), mosaic
+ * as its pixels, and each cell showing its part of a bigger character (Part).
  *
- * It draws the screen only: the page around it (e.g. HtmlForm's) puts render() in its
- * body, and style() in its <style>. style() sets, for the whole page, --w and --h, the size
- * of a cell, --pad, the screen's padding, and --font, the Minitel font at the cell's size
- * (e.g. for the page's other controls); place() gives all the geometry of an element over the
- * screen (position, size, stacking), so the page's style only says how it looks.
+ * It draws the screen only: the page around it (e.g. HtmlForm's) puts render() in its body
+ * and style() in its <style>, and places its elements over the screen with place().
  */
 final readonly class HtmlRenderer
 {
@@ -87,8 +71,8 @@ final readonly class HtmlRenderer
     }
 
     /**
-     * The CSS of render()'s screen, its font included: read now, so only a page drawing the
-     * screen needs it
+     * The CSS of render()'s screen, its font included, read now. It sets for the page --w and
+     * --h (a cell's size), --pad (the screen's padding) and --font (the Minitel font)
      *
      * @throws InvalidValueException if the font file can't be read
      */
