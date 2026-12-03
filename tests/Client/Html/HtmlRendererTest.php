@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Tests\Client\Html;
 
+use MiniPaviService\Client\Html\HtmlGlyph;
 use MiniPaviService\Client\Html\HtmlRenderer;
 use MiniPaviService\InvalidValueException;
 use MiniPaviService\Minitel\Color;
@@ -19,6 +20,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(HtmlRenderer::class)]
+#[CoversClass(HtmlGlyph::class)]
 final class HtmlRendererTest extends TestCase
 {
     public function testDrawsEveryCellOfEveryRow(): void
