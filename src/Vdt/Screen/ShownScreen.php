@@ -11,7 +11,7 @@ use MiniPaviService\Minitel\ScreenSize;
  * What a screen content draws shows once drawn, up to the clear screen that erases it or the
  * end of the content (ShownScreens): its zones (Zones), and which of its cells show a text
  * character, a space (a delimiter is one) or not, and drawn where: a tall one is on the row
- * above too (Zones::cells()), which a tall character drawn from the row below may cover, or
+ * above too (CoveredCells), which a tall character drawn from the row below may cover, or
  * not.
  *
  * It is drawn as ShownScreens listens (so it isn't readonly), then only read.
@@ -38,15 +38,12 @@ final class ShownScreen
 
     /**
      * Whether a text space drawn at position on this screen with these attributes shows in one
-     * of its cells (Zones::cells()) once drawn: otherwise, it is drawn over
+     * of its cells (CoveredCells) once drawn: otherwise, it is drawn over
      */
     public function shows(Position $position, Attributes $attributes): bool
     {
         $row = $position->row;
-        foreach (Zones::cells($row, $position->col, $attributes->width(), $attributes->height()) as [
-            $cellRow,
-            $cellCol,
-        ]) {
+        foreach (CoveredCells::of($row, $position->col, $attributes) as [$cellRow, $cellCol]) {
             if (($this->text[$cellRow][$cellCol] ?? null)?->isSpaceOn($row) === true) {
                 return true;
             }
@@ -94,7 +91,7 @@ final class ShownScreen
 
     /**
      * Draws a character at position, with these attributes (Zones::draw()): a tall one on the
-     * row above too (Zones::cells())
+     * row above too (CoveredCells)
      */
     public function glyph(Position $position, string $bytes, Attributes $attributes): void
     {
@@ -124,7 +121,7 @@ final class ShownScreen
     }
 
     /**
-     * Remembers, in each cell a character drawn at position covers (Zones::cells()), whether
+     * Remembers, in each cell a character drawn at position covers (CoveredCells), whether
      * it shows a text character, drawn where, and whether it is a space
      */
     private function cover(Position $position, string $bytes, Attributes $attributes): void
@@ -132,8 +129,7 @@ final class ShownScreen
         $text = $attributes->isMosaic()
             ? null
             : new ShownText($position, $bytes === ' ', $attributes->width(), $attributes->height());
-        $cells = Zones::cells($position->row, $position->col, $attributes->width(), $attributes->height());
-        foreach ($cells as [$cellRow, $cellCol]) {
+        foreach (CoveredCells::of($position->row, $position->col, $attributes) as [$cellRow, $cellCol]) {
             $this->text[$cellRow][$cellCol] = $text;
         }
     }

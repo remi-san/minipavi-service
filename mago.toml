@@ -36,11 +36,42 @@ ignore = [
 minimum-fail-level = "Note"
 
 [linter.rules]
-# This size metric is not enforced yet: the metrics are turned on one at a time (#244)
-too-many-methods = { enabled = false }
 # A test makes PCRE fail (no JIT, a backtrack limit of 0), which only ini_set() can do at run
 # time: only that test helper changes a setting, and it puts it back
 no-ini-set = { exclude = ["tests/Support/ExhaustedBacktrackLimit.php"] }
+
+# The size and complexity metrics are all on, at Mago's default thresholds (#244).
+# too-many-methods is enforced only where it doesn't hurt the design: a class over its
+# threshold is split when it has more than one concern; one whose methods come from one
+# cohesive, deliberate API (a fluent builder, a DSL, a value object with a read or a wither
+# per value), which a split would make worse, is excluded below, its reason next to it,
+# rather than split. A split made only to get under the count is not done
+[linter.rules.too-many-methods]
+exclude = [
+    # A test class has a method per case
+    "tests",
+    # A fluent builder, with one with...() per option of the Kernel
+    "src/Http/KernelBuilder.php",
+    # The test DSL services write their tests in: actions and assertions, chained
+    "src/Testing/ServiceTester.php",
+    # A value deriving one number of the page per method
+    "src/Controller/Pagination/Paginator.php",
+    # Typed readers of one element's attributes, one per kind of value
+    "src/Page/Building/AttributeValues.php",
+    # The cell attributes value object: a wither and a read per attribute
+    "src/Vdt/Screen/Attributes.php",
+    # A zone value: what it shows, and the attributes waiting for its next delimiter
+    "src/Vdt/Screen/Zone.php",
+    # Reshaped by #240 (its position, and its state saved before row 0): off this list if
+    # that brings it under the threshold
+    "src/Vdt/Screen/Cursor.php",
+    # Reshaped by #240 (a cell grid shared with ShownScreen): off this list if that brings it
+    # under the threshold
+    "src/Vdt/Screen/ScreenCells.php",
+    # Reshaped by #231 (its duplicated steps, and its position kept twice): off this list if
+    # that brings it under the threshold
+    "src/Vdt/Writing/Writer.php",
+]
 
 # Layers of src/, each using only those below it (mago guard, in composer analyse). At the
 # bottom, the helpers; then Minitel (the terminal's facts) <- Vdt (Videotex, and the screen it

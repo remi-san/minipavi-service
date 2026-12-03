@@ -8,7 +8,7 @@ use MiniPaviService\Minitel\Position;
 
 /**
  * The text character a cell shows once drawn (ShownScreen): where it is drawn, its bottom row
- * the cursor's (a tall one shows on the row above too, Zones::cells()), whether it is a
+ * the cursor's (a tall one shows on the row above too, CoveredCells), whether it is a
  * space (a delimiter is one), and how many columns wide and rows high it is. Immutable.
  *
  * @internal
