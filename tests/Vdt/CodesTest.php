@@ -335,23 +335,41 @@ final class CodesTest extends TestCase
     public function testVdtEncodesSequencesAsMiniPaviCli(): void
     {
         self::assertSame(MiniPaviCli::clearScreen(), Vdt::clearScreen()->toString());
-        foreach ([[0, 1], [1, 1], [24, 40], [12, 7]] as [$row, $col]) {
-            self::assertSame(MiniPaviCli::setPos($col, $row), Vdt::position(new Position($row, $col))->toString());
-        }
         foreach ([1, 2, 40, 64] as $count) {
             self::assertSame(MiniPaviCli::repeatChar('-', $count), Vdt::repeat('-', $count)->toString());
         }
     }
 
     /**
-     * The sequences Vdt and the Writer write, POSITION and REPEAT with their bytes, are
-     * MiniPaviCli's
+     * Row and column of a cell: on the status row, the first and last of the page, and one
+     * between them
+     *
+     * @return iterable<string, array{int, int}>
      */
-    public function testVideotexEncodesPositionAndRepeatAsMiniPaviCli(): void
+    public static function positions(): iterable
     {
-        foreach ([[0, 1], [1, 1], [24, 40], [12, 7]] as [$row, $col]) {
-            self::assertSame(MiniPaviCli::setPos($col, $row), Videotex::position($row, $col));
-        }
+        yield 'status row' => [0, 1];
+        yield 'first cell' => [1, 1];
+        yield 'last cell' => [24, 40];
+        yield 'a cell between them' => [12, 7];
+    }
+
+    /**
+     * Vdt and the Writer (with Videotex::position()) write POSITION and its bytes as
+     * MiniPaviCli does
+     */
+    #[DataProvider('positions')]
+    public function testPositionIsEncodedAsMiniPaviCli(int $row, int $col): void
+    {
+        self::assertSame(MiniPaviCli::setPos($col, $row), Vdt::position(new Position($row, $col))->toString());
+        self::assertSame(MiniPaviCli::setPos($col, $row), Videotex::position($row, $col));
+    }
+
+    /**
+     * The sequence Vdt and the Writer write for REPEAT, with its byte, is MiniPaviCli's
+     */
+    public function testVideotexEncodesRepeatAsMiniPaviCli(): void
+    {
         foreach ([1, 2, 39, Videotex::MAX_REPEAT] as $count) {
             self::assertSame(MiniPaviCli::repeatChar('-', $count + 1), '-' . Videotex::repeat($count));
         }

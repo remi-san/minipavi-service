@@ -93,12 +93,11 @@ final readonly class InputForm
             throw new InvalidValueException('A form is prefilled by field name (InputValues::fields()), not by line');
         }
         $fields = array_map(static fn(FormField $field) => $field->name, $this->fields);
-        foreach ($names as $name) {
-            if (!\in_array($name, $fields, strict: true)) {
-                throw new InvalidValueException(
-                    "No field \"{$name}\" in the form to prefill (" . implode(', ', $fields) . ')',
-                );
-            }
+        $unknown = array_values(array_diff($names, $fields));
+        if ($unknown !== []) {
+            throw new InvalidValueException(
+                "No field \"{$unknown[0]}\" in the form to prefill (" . implode(', ', $fields) . ')',
+            );
         }
         foreach ($this->textsOf($prefill) as $index => $text) {
             $this->fields[$index]->checkPrefill($text);
