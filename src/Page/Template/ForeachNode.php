@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MiniPaviService\Page\Template;
 
 use MiniPaviService\InvalidValueException;
+use MiniPaviService\Xml\XmlLocation;
 
 /**
  * <foreach items="services" as="service" row="5" step="4">: draws its children once
@@ -17,12 +18,12 @@ final readonly class ForeachNode implements Node
     /**
      * @param ForeachLoop $loop its attributes: the items, the name of each, their rows
      * @param Nodes $children drawn once per item
-     * @param string $location file and line of the <foreach>, for its errors
+     * @param XmlLocation $location of the <foreach>, for its errors
      */
     public function __construct(
         private ForeachLoop $loop,
         private Nodes $children,
-        private string $location,
+        private XmlLocation $location,
     ) {}
 
     public function elements(Scope $scope): array
@@ -30,12 +31,13 @@ final readonly class ForeachNode implements Node
         try {
             $items = $scope->value($this->loop->items);
         } catch (InvalidValueException $e) {
-            throw new TemplateException("{$this->location}: <foreach>: " . $e->getMessage(), previous: $e);
+            throw new TemplateException($this->location->errorMessage('foreach', $e->getMessage()), previous: $e);
         }
         if (!is_iterable($items)) {
-            throw new TemplateException(
-                "{$this->location}: <foreach>: {{{$this->loop->items}}} is not a list (" . get_debug_type($items) . ')',
-            );
+            throw new TemplateException($this->location->errorMessage(
+                'foreach',
+                "{{{$this->loop->items}}} is not a list (" . get_debug_type($items) . ')',
+            ));
         }
         $items = is_array($items) ? array_values($items) : iterator_to_array($items, preserve_keys: false);
 

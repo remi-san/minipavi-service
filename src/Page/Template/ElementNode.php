@@ -8,6 +8,7 @@ use MiniPaviService\InvalidValueException;
 use MiniPaviService\Page\Building\AttributeValues;
 use MiniPaviService\Page\Building\ElementBuilder;
 use MiniPaviService\Page\Building\PageXmlException;
+use MiniPaviService\Xml\XmlLocation;
 
 /**
  * Display element of a template (<text>, <line>, <key>, <endkey>, <background>, <image>...),
@@ -18,13 +19,13 @@ final readonly class ElementNode implements Node
 {
     /**
      * @param array<string, string> $attributes name => value, as in the XML file
-     * @param string $location file and line, for error messages
+     * @param XmlLocation $location of the element, for error messages
      */
     public function __construct(
         private ElementBuilder $builder,
         private array $attributes,
         private string $text,
-        private string $location,
+        private XmlLocation $location,
     ) {}
 
     public function elements(Scope $scope): array
@@ -37,7 +38,7 @@ final readonly class ElementNode implements Node
             )];
         } catch (PageXmlException|InvalidValueException $e) {
             throw new TemplateException(
-                "{$this->location}: <{$this->builder->tag()}>: " . $e->getMessage(),
+                $this->location->errorMessage($this->builder->tag(), $e->getMessage()),
                 previous: $e,
             );
         }

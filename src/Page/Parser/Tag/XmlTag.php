@@ -9,6 +9,7 @@ use MiniPaviService\Page\Building\AttributeValues;
 use MiniPaviService\Page\Building\PageXmlException;
 use MiniPaviService\Text\Placeholders;
 use MiniPaviService\Xml\XmlElements;
+use MiniPaviService\Xml\XmlLocation;
 
 /**
  * An element of a page XML file, as a TagParser reads it: its tag, attributes and text, and
@@ -21,8 +22,8 @@ final readonly class XmlTag
 
     public string $text;
 
-    /** @var string file and line, e.g. "home.xml line 3" */
-    public string $at;
+    /** where it is in the file, e.g. "home.xml line 3" */
+    public XmlLocation $location;
 
     /**
      * @param string $file name of the page file it is in, in error messages
@@ -34,7 +35,7 @@ final readonly class XmlTag
     ) {
         $this->attributes = XmlElements::attributes($element);
         $this->text = (string) $element;
-        $this->at = $file . ' line ' . dom_import_simplexml($element)->getLineNo();
+        $this->location = XmlLocation::of($element, $file);
     }
 
     /**
@@ -93,7 +94,7 @@ final readonly class XmlTag
      */
     public function error(string $message): PageXmlException
     {
-        return new PageXmlException("{$this->at}: <{$this->name}>: {$message}");
+        return new PageXmlException($this->location->errorMessage($this->name, $message));
     }
 
     /**
@@ -112,7 +113,7 @@ final readonly class XmlTag
         try {
             return $check();
         } catch (PageXmlException|InvalidValueException $e) {
-            throw new PageXmlException("{$this->at}: <{$this->name}>: " . $e->getMessage(), previous: $e);
+            throw new PageXmlException($this->location->errorMessage($this->name, $e->getMessage()), previous: $e);
         }
     }
 }
