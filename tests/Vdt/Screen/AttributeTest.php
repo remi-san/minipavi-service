@@ -201,11 +201,11 @@ final class AttributeTest extends TestCase
     }
 
     /**
-     * Only masking, underlining and the background colour wait for a delimiter: the others
-     * leave the zone attributes as they are
+     * The attributes other than masking, underlining and the background colour don't wait for
+     * a delimiter: they leave the zone attributes as they are
      */
     #[DataProvider('notWaiting')]
-    public function testOnlyZoneAttributesWait(Attribute $attribute): void
+    public function testOtherAttributesDontWait(Attribute $attribute): void
     {
         $zone = Zone::none();
 
