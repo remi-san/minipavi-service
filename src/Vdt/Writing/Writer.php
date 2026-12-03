@@ -31,8 +31,7 @@ final class Writer
     // What it wrote, characters repeated with REP
     private readonly RepeatingOutput $bytes;
     // Where the next character would go (null: unknown)
-    private ?int $row = null;
-    private ?int $col = null;
+    private ?Position $next = null;
     // The attributes and the zone attributes as what was sent leaves them (the Minitel's
     // cursor), and the zones of what was written
     private Cursor $cursor;
@@ -123,8 +122,7 @@ final class Writer
     public function clear(): void
     {
         $this->send(Videotex::CLEAR_SCREEN);
-        $this->row = 1;
-        $this->col = 1;
+        $this->next = new Position(1);
         $this->cursor = new Cursor();
         $this->zones->clear();
     }
@@ -185,23 +183,19 @@ final class Writer
     // wide as the attributes sent make it
     private function movePast(Position $position): void
     {
-        $this->col = $position->col + $this->cursor->attributes()->width();
-        if ($this->col > ScreenSize::COLS) {
-            // The screen wraps there, but the next character may be elsewhere
-            $this->row = null;
-            $this->col = null;
-        }
+        $col = $position->col + $this->cursor->attributes()->width();
+        // Past the last column, the screen wraps, but the next character may be elsewhere
+        $this->next = $col <= ScreenSize::COLS ? new Position($position->row, $col) : null;
     }
 
     // Positions the cursor if needed, which resets the attributes
     private function moveTo(Position $position): void
     {
-        if ($this->row === $position->row && $this->col === $position->col) {
+        if ($this->next?->equals($position) === true) {
             return;
         }
         $this->send(Videotex::position($position->row, $position->col));
-        $this->row = $position->row;
-        $this->col = $position->col;
+        $this->next = $position;
         $this->cursor->reset($position->row, $position->col);
     }
 
