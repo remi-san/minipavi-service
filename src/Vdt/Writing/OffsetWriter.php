@@ -18,8 +18,9 @@ use MiniPaviService\Vdt\Vdt;
  *
  * On the Minitel, a text zone starts at a delimiter, a space. A row moved left can lose its
  * delimiter to the columns going off the screen: the zone then starts again at a delimiter
- * written in the first cell it shows in (MovedShownScreen::restartAt()), which gives its place
- * up if it isn't a space. It listens to one content only, so only write() builds it.
+ * written in the first text cell it shows in that is written as a space, or in the character
+ * moved to column 1, which gives its place up, where the zone shows another background or
+ * masking there (ShownScreen::restart()). It listens to one content only, so only write() builds it.
  *
  * @internal
  */

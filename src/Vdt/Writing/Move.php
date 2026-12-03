@@ -81,7 +81,8 @@ final readonly class Move
     }
 
     /**
-     * What of a character drawn at position shows once moved, not moved yet. The Minitel
+     * What of a character drawn at position shows once moved, at that position, not moved
+     * yet. The Minitel
      * draws a tall character from its bottom row (MiniPavi's emulator, decoder.js,
      * printG0Char()), so a top half left alone on the last row is a space at normal height
      */
