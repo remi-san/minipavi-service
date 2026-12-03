@@ -40,9 +40,12 @@ minimum-fail-level = "Note"
 # time: only that test helper changes a setting, and it puts it back
 no-ini-set = { exclude = ["tests/Support/ExhaustedBacktrackLimit.php"] }
 
-# The size and complexity metrics are all on, at Mago's default thresholds (#244). A class
-# with more methods than too-many-methods allows is split when it has more than one concern;
-# those wide by design are excluded below, each with its reason
+# The size and complexity metrics are all on, at Mago's default thresholds (#244).
+# too-many-methods is enforced only where it doesn't hurt the design: a class over its
+# threshold is split when it has more than one concern; one whose methods come from one
+# cohesive, deliberate API (a fluent builder, a DSL, a value object with a read or a wither
+# per value), which a split would make worse, is excluded below, its reason next to it,
+# rather than split. A split made only to get under the count is not done
 [linter.rules.too-many-methods]
 exclude = [
     # A test class has a method per case
