@@ -6,6 +6,7 @@ namespace MiniPaviService\Page\Parser;
 
 use MiniPaviService\Message\Messages;
 use MiniPaviService\Page\Building\ElementBuilder;
+use MiniPaviService\Page\Building\PlacementRule;
 
 /**
  * Display elements of the page XML format, built for each page: the framework's
@@ -24,4 +25,12 @@ interface PageElements
      * @return array<ElementBuilder> its keys are ignored
      */
     public function builders(PageFiles $files, Messages $messages): array;
+
+    /**
+     * Where elements may be, checked when a page is read: e.g. once per page (OncePerPage), for
+     * its own elements or another set's. None for elements that may be anywhere.
+     *
+     * @return array<PlacementRule> its keys are ignored
+     */
+    public function placementRules(): array;
 }

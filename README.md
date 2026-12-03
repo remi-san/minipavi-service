@@ -29,7 +29,7 @@ interfaces → `Html\` and `MiniPavi\`, which don't use each other).
 | `Controller\` | `AbstractController`, `Request`, `Response` and the response types, `Flow`, the states (`State`, `ControllerState`) |
 | `Controller\Parameters\` | what a controller keeps: `Parameters`, `NoParameters`, their `ParametersType` (what `Controller::parametersType()` returns), and the raw `Values` they are read from |
 | `Controller\Pagination\` | `PaginatedController`, the `PaginatedList` it shows, the `OtherKeys` handling the keys it doesn't (`StayOnPage`), and its `ShownPage`, `Paginator`, `PageParameters`, `OpeningPage` |
-| `Page\` | static and template pages, their display elements, and the page XML parser; inside it, layered too: `Display\` (what is drawn) → `Building\` (what building one needs: the `ElementBuilder` of a display element, the `AttributeValues` it reads, the `Placement` it is told, the `PageXmlException` it throws) → `Template\` (a template's nodes) → `Parser\` (reading the XML files into them) |
+| `Page\` | static and template pages, their display elements, and the page XML parser; inside it, layered too: `Display\` (what is drawn) → `Building\` (what building one needs: the `ElementBuilder` of a display element, the `AttributeValues` it reads, the `Placement` it is told, the `PlacementRule` of where it may be, the `PageXmlException` it throws) → `Template\` (a template's nodes) → `Parser\` (reading the XML files into them) |
 | `Message\` | the messages shown on screen: `Message`, `FrameworkMessage`, `Messages` and their XML parser |
 | `Xml\` | reading an XML file, its errors with their file and line: `XmlDocument` and its `XmlException` (see [XML files of a service](#xml-files-of-a-service)) |
 | `Minitel\` | the user's terminal: `Terminal`, the `Key` a request comes with (its `FunctionKey`s, or a `ConnectionCode`) and the `KeyHandler` it tells what happened, its settings (`Keyboard`, `LocalEcho`, `Scroll`), its `ScreenSize` and `Color`s, the `InputField` and the `InputForm` (of `FormField`s) where the user types (a field masked by a `Mask`; the cursor and the character of the empty cells, an `InputDisplay`), and the `InputValues` typed or prefilled |
@@ -887,14 +887,18 @@ instructions, filled in with the data given to `Page::display($terminal, $data)`
 own by giving its `PageElements` with the framework's, in an `ElementSets`. For each page,
 `builders()` gets the files of the page's folder (`PageFiles`) and the page's messages, and
 returns a `Page\Building\ElementBuilder` per element: its tag, and how it is built from its
-attributes (an `AttributeValues`, reading them typed: `int()`,
-`enum('color', ...Color::cases())`, `position()` for `row` and `col`...) and text (placeholders
-already replaced). The builder is also told where the element is, a `Placement`, and decides what that
-means for it: `checkPlacement()`, when the page is read, may refuse it there
-(`$placement->refuseInLoop()` for an element drawn once per page, as `<endkey>`), and `build()`
+attributes (an `AttributeValues`, reading them typed: `int()`, `color('color')` (white by
+default), `optionalColor('bg')`, `position()` for `row` and `col`...) and text (placeholders
+already replaced). The builder is also told where the element is, a `Placement`: `build()`
 places it, e.g. with `$placement->placeByRow($attributes)`, whose `row` is then relative to the
 item inside a `<foreach>` (0 by default), or ignores it for an element that positions itself
-(as `<background>`).
+(as `<background>`). An element may be anywhere, unless a `Page\Building\PlacementRule` says
+where it may be: `placementRules()` gives them, checked when the page is read, e.g.
+`new OncePerPage('signature')` for an element drawn once per page, as `<endkey>`, refused
+inside a `<foreach>`. A rule is about a tag, so a set may give one for another set's element; a
+rule about a tag that no element has is refused when `PageXmlParser` is built. Another rule
+implements `PlacementRule`: its `check()` throws a `PageXmlException` where the element can't
+be (`$placement->refuseInLoop()`...).
 
 ```php
 final readonly class GameElements implements PageElements
@@ -902,6 +906,11 @@ final readonly class GameElements implements PageElements
     public function builders(PageFiles $files, Messages $messages): array
     {
         return [new ScoreBuilder()];   // <score row="3" value="{{game.score}}"/>
+    }
+
+    public function placementRules(): array
+    {
+        return [];   // <score> anywhere, once per item in a <foreach>
     }
 }
 
@@ -911,8 +920,6 @@ final readonly class ScoreBuilder implements ElementBuilder
     {
         return 'score';
     }
-
-    public function checkPlacement(Placement $placement): void {}   // anywhere, once per item in a <foreach>
 
     public function build(AttributeValues $attributes, string $text, Placement $placement): Element
     {
@@ -1290,7 +1297,8 @@ the golden files after an intended change.
 A new display element of the framework is a `Page\Building\ElementBuilder` (see
 [Elements of a service](#elements-of-a-service)): a case of the `StandardElement` enum, whose
 value is its tag, and its builder in `StandardElement::builder()` (whose `tag()` returns that
-value); then the XML Schema (`schema/page.xsd`) and the [Page XML format](#page-xml-format)
+value), with its rules, if any, in `StandardElement::placementRules()`; then the XML Schema
+(`schema/page.xsd`) and the [Page XML format](#page-xml-format)
 above.
 The other tags (`<input>`, `<form>`, `<foreach>`, `<if>`, `<message>`) each have their
 `Page\Parser\Tag\TagParser`, by tag in `NodesParser::standard()`, which reads the children

@@ -32,4 +32,17 @@ final readonly class ElementSets implements PageElements
 
         return $builders;
     }
+
+    public function placementRules(): array
+    {
+        $rules = [];
+        foreach ($this->sets as $set) {
+            // Keys ignored: two sets may use the same ones
+            foreach ($set->placementRules() as $rule) {
+                $rules[] = $rule;
+            }
+        }
+
+        return $rules;
+    }
 }

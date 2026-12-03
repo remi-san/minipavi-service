@@ -26,7 +26,7 @@ final readonly class ElementTagParser implements TagParser
         $builder = $tag->check(function () use ($tag, $position): ElementBuilder {
             $builder = $this->factory->builder($tag->name) ?? throw new PageXmlException('unknown element');
             $placement = $position->placement();
-            $builder->checkPlacement($placement);
+            $this->factory->checkPlacement($tag->name, $placement);
             $hasPlaceholder = $tag->hasPlaceholder();
             if ($hasPlaceholder && !$position->template) {
                 throw new PageXmlException('{{placeholders}} only in a page of type="template"');

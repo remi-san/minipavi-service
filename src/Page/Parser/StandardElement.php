@@ -6,6 +6,8 @@ namespace MiniPaviService\Page\Parser;
 
 use MiniPaviService\Message\Messages;
 use MiniPaviService\Page\Building\ElementBuilder;
+use MiniPaviService\Page\Building\OncePerPage;
+use MiniPaviService\Page\Building\PlacementRule;
 use MiniPaviService\Page\Parser\Element\BackgroundBuilder;
 use MiniPaviService\Page\Parser\Element\EndKeyBuilder;
 use MiniPaviService\Page\Parser\Element\ImageBuilder;
@@ -40,6 +42,19 @@ enum StandardElement: string
             self::Line => new LineBuilder(),
             self::Key => new KeyBuilder(),
             self::EndKey => new EndKeyBuilder($messages),
+        };
+    }
+
+    /**
+     * Where the element may be: <endkey> once per page; the others anywhere
+     *
+     * @return list<PlacementRule>
+     */
+    public function placementRules(): array
+    {
+        return match ($this) {
+            self::Background, self::Image, self::Text, self::Line, self::Key => [],
+            self::EndKey => [new OncePerPage($this->value)],
         };
     }
 }

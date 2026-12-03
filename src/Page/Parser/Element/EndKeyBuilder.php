@@ -6,13 +6,13 @@ namespace MiniPaviService\Page\Parser\Element;
 
 use MiniPaviService\Message\FrameworkMessage;
 use MiniPaviService\Message\Messages;
-use MiniPaviService\Minitel\Color;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Page\Building\AttributeValues;
 use MiniPaviService\Page\Building\ElementBuilder;
 use MiniPaviService\Page\Building\Placement;
 use MiniPaviService\Page\Display\Element;
 use MiniPaviService\Page\Display\EndKey;
+use MiniPaviService\Page\Display\Key;
 use MiniPaviService\Page\Parser\StandardElement;
 
 /**
@@ -33,20 +33,14 @@ final readonly class EndKeyBuilder implements ElementBuilder
         return StandardElement::EndKey->value;
     }
 
-    // Once per page
-    public function checkPlacement(Placement $placement): void
-    {
-        $placement->refuseInLoop();
-    }
-
     public function build(AttributeValues $attributes, string $text, Placement $placement): Element
     {
-        // Never in a <foreach> (checkPlacement()): its row is the page's
+        // Never in a <foreach> (OncePerPage, StandardElement::placementRules()): its row is the page's
         return new EndKey(
             $this->messages->get(FrameworkMessage::EndKey),
             $this->messages->get(FrameworkMessage::EndKeyShift),
             self::position($attributes->optionalInt('row')),
-            color: $attributes->enum('color', ...Color::cases()) ?? Color::Green,
+            color: $attributes->color('color', default: Key::DEFAULT_COLOR),
         );
     }
 

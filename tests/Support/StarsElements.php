@@ -9,6 +9,7 @@ use MiniPaviService\Minitel\Color;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Page\Building\AttributeValues;
 use MiniPaviService\Page\Building\ElementBuilder;
+use MiniPaviService\Page\Building\OncePerPage;
 use MiniPaviService\Page\Building\Placement;
 use MiniPaviService\Page\Display\Background;
 use MiniPaviService\Page\Display\Element;
@@ -73,40 +74,34 @@ final readonly class StarsElements implements PageElements
                     style: new TextStyle(Color::White, bg: null, size: null),
                     fill: false,
                 ),
-                static fn(Placement $placement) => $placement->refuseInLoop(),
             ),
             // A bug in the service's code, not in the page
             self::builder('broken', static fn() => throw new \InvalidArgumentException('a bug building <broken>')),
         ];
     }
 
+    public function placementRules(): array
+    {
+        return $this->tag === null ? [new OncePerPage('signature')] : [];
+    }
+
     /**
      * @param \Closure(AttributeValues, string, Placement): Element $build
-     * @param ?\Closure(Placement): void $check checks where it is, when the page is read
      */
-    private static function builder(string $tag, \Closure $build, ?\Closure $check = null): ElementBuilder
+    private static function builder(string $tag, \Closure $build): ElementBuilder
     {
-        return new class($tag, $build, $check) implements ElementBuilder {
+        return new class($tag, $build) implements ElementBuilder {
             /**
              * @param \Closure(AttributeValues, string, Placement): Element $build
-             * @param ?\Closure(Placement): void $check
              */
             public function __construct(
                 private readonly string $tag,
                 private readonly \Closure $build,
-                private readonly ?\Closure $check,
             ) {}
 
             public function tag(): string
             {
                 return $this->tag;
-            }
-
-            public function checkPlacement(Placement $placement): void
-            {
-                if ($this->check !== null) {
-                    ($this->check)($placement);
-                }
             }
 
             public function build(AttributeValues $attributes, string $text, Placement $placement): Element

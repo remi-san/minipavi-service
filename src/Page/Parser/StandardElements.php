@@ -34,13 +34,36 @@ final class StandardElements implements PageElements
     public function builders(PageFiles $files, Messages $messages): array
     {
         $builders = [];
-        foreach (StandardElement::cases() as $element) {
-            if (\in_array($element, $this->removed, strict: true)) {
-                continue;
-            }
+        foreach ($this->kept() as $element) {
             $builders[] = $element->builder($files, $messages);
         }
 
         return $builders;
+    }
+
+    public function placementRules(): array
+    {
+        $rules = [];
+        foreach ($this->kept() as $element) {
+            foreach ($element->placementRules() as $rule) {
+                $rules[] = $rule;
+            }
+        }
+
+        return $rules;
+    }
+
+    /**
+     * The elements not left out: those of the rules too, so that a service's element may take
+     * the tag of one left out, wherever it may be
+     *
+     * @return array<StandardElement>
+     */
+    private function kept(): array
+    {
+        return array_filter(
+            StandardElement::cases(),
+            fn(StandardElement $element) => !\in_array($element, $this->removed, strict: true),
+        );
     }
 }

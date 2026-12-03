@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Page\Parser\Element;
 
-use MiniPaviService\Minitel\Color;
 use MiniPaviService\Page\Building\AttributeValues;
 use MiniPaviService\Page\Building\ElementBuilder;
 use MiniPaviService\Page\Building\Placement;
@@ -24,8 +23,6 @@ final readonly class TextBuilder implements ElementBuilder
         return StandardElement::Text->value;
     }
 
-    public function checkPlacement(Placement $placement): void {}
-
     public function build(AttributeValues $attributes, string $text, Placement $placement): Element
     {
         $attributes = $placement->placeByRow($attributes);
@@ -34,8 +31,8 @@ final readonly class TextBuilder implements ElementBuilder
             $attributes->position(),
             centered: $attributes->choice('align', values: ['left' => false, 'center' => true], default: false),
             style: new TextStyle(
-                color: $attributes->enum('color', ...Color::cases()) ?? Color::White,
-                bg: $attributes->enum('bg', ...Color::cases()),
+                color: $attributes->color('color'),
+                bg: $attributes->optionalColor('bg'),
                 size: $attributes->enum('size', ...Size::cases()),
             ),
             fill: $attributes->choice('fill', values: ['yes' => true, 'no' => false], default: false),
