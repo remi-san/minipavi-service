@@ -187,8 +187,7 @@ final class ZonesTest extends TestCase
         $si = Videotex::TEXT_SET;
         $can = Videotex::CLEAR_LINE;
         $ht = Videotex::CURSOR_RIGHT;
-        // Row 10, column 1
-        $col1 = "\x1F\x4A\x41";
+        $col1 = Videotex::position(10, 1);
 
         yield 'CAN drawing a delimiter' => ["A{$on}{$can}{$ht}BC", '..UUU'];
         yield 'CAN using up what waits' => ["{$on}{$can}{$ht}A B", '.UUU'];
@@ -197,7 +196,7 @@ final class ZonesTest extends TestCase
         // The cleared spaces are text in the zone, the mosaic cells they replace gone
         yield 'CAN over mosaic cells' => ["{$so}\x7F\x7F{$si}{$col1}{$on}{$can}{$ht}{$ht} A", '.UUU'];
         // Back on row 10, column 4: the cells before are empty, so the space is in no zone
-        yield 'a clear screen ending the zone' => ["{$on} AB\x0C\x1F\x4A\x44 B", '   ..'];
+        yield 'a clear screen ending the zone' => ["{$on} AB\x0C" . Videotex::position(10, 4) . ' B', '   ..'];
     }
 
     /**
