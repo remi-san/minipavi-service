@@ -40,6 +40,8 @@ use MiniPaviService\Vdt\Screen\Zones;
 use MiniPaviService\Vdt\Vdt;
 use MiniPaviService\Vdt\Videotex;
 use MiniPaviService\Vdt\Writing\Move;
+use MiniPaviService\Vdt\Writing\MovedShownScreen;
+use MiniPaviService\Vdt\Writing\MovedWriter;
 use MiniPaviService\Vdt\Writing\OffsetWriter;
 use MiniPaviService\Vdt\Writing\RepeatingOutput;
 use MiniPaviService\Vdt\Writing\Writer;
@@ -85,6 +87,8 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(Zones::class)]
 #[CoversClass(Videotex::class)]
 #[CoversClass(OffsetWriter::class)]
+#[CoversClass(MovedShownScreen::class)]
+#[CoversClass(MovedWriter::class)]
 #[CoversClass(Move::class)]
 #[CoversClass(Writer::class)]
 #[CoversClass(RepeatingOutput::class)]
