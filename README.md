@@ -36,7 +36,7 @@ interfaces → `Html\` and `MiniPavi\`, which don't use each other).
 | `Vdt\` | Videotex: the content and its codes (`Vdt`, `Videotex`, `G2`), its clear screens (`ClearScreens`), and moving it (`Offset`); in `Playing\`, playing it on a simulated screen (`Parser` and its `Token`s in `Playing\Token\`, `Player`, `Pen`, `ScreenListener`); in `Writing\`, writing it again (`Writer`, `OffsetWriter`); in `Screen\`, the Minitel screen it draws (`Screen`, `Cell`) |
 | `Gateway\` | the requests and responses the service handles (`GatewayRequest`, `GatewayResponse`), and, in `Command\`, the commands a response sends (`Command`: the `WaitForKeyCommand` waiting for a key, the `ReadingCommand`s reading what the user types, `InputCommand` for a field and `FormCommand` for a form, the `ServiceCallCommand` calling a service, with its `CallMode`) and the `CommandSender` a client sends them with |
 | `Client\` | the clients, translating between HTTP and the service's values (`Client`, `ClientExchange`): in `MiniPavi\`, `MiniPaviClient` for the MiniPavi gateway (through `MiniPaviCliGateway`); in `Html\`, `HtmlClient` for a browser (`?web=true`, with its page, `HtmlForm`, and the screen drawn in HTML, `HtmlRenderer`) |
-| `Http\` | the entry point for the web server, on PSR-7 / PSR-15: `Kernel` (built by `KernelBuilder`, which gives `ServiceTester` the `WiredService` it runs), `ResponseEmitter` (with its `HeaderSender`), `ServiceRunner`; in `Dispatch\`, who handles the request (`Dispatcher`, `ConditionalRequestHandler`, `RequestMatcher`s); in `Url\`, the request's URLs (`RequestUrl`, `UrlAttribute`, `WithUrls`); in `Emulator\`, the emulator browsers are sent to (`EmulatorConfig`, `EmulatorRedirect`) |
+| `Http\` | the entry point for the web server, on PSR-7 / PSR-15: `Kernel` (built by `KernelBuilder`, which gives `ServiceTester` the `WiredService` it runs), `ResponseEmitter` (with its `HeaderSender`), `ServiceRunner` (and `ServiceClient`, a client with the requests it is for, giving the `Dispatcher` the case running a `ServiceRunner` through it); in `Dispatch\`, who handles the request (`Dispatcher`, `ConditionalRequestHandler`, `RequestMatcher`s); in `Url\`, the request's URLs (`RequestUrl`, `UrlAttribute`, `WithUrls`); in `Emulator\`, the emulator browsers are sent to (`EmulatorConfig`, `EmulatorRedirect`) |
 | `Testing\` | `ServiceTester`, functional tests of a service (needs PHPUnit) |
 
 ## Installing
@@ -97,9 +97,10 @@ KernelBuilder::for($router, $messages)
 ```
 
 - **`Http\KernelBuilder`** builds the `Kernel` with the framework's wiring, described below:
-  a `Service` for the router and messages; the gateway's requests run it with
-  `MiniPaviClient`, browsers asking `?web=true` with `HtmlClient`, the others are sent to the
-  emulator (`EmulatorRedirect`); the URLs are computed by `WithUrls`, the request created with
+  a `Service` for the router and messages, run through its clients (`ServiceClient`s, each a
+  client with the requests it is for): the gateway's requests with `MiniPaviClient`
+  (`ServiceClient::gateway()`), browsers asking `?web=true` with `HtmlClient`
+  (`ServiceClient::web()`); the others are sent to the emulator (`EmulatorRedirect`); the URLs are computed by `WithUrls`, the request created with
   `nyholm/psr7-server`. It is immutable: each `with...()` gives a builder changing one thing.
   The context has no default: `build()` throws a `\LogicException` unless the service gives
   one of these two (the last one given is used):
@@ -113,11 +114,15 @@ KernelBuilder::for($router, $messages)
   - `withRequestUrl()`: how the service's URLs are computed (default: the request's);
   - `withEmulator()`: where browsers are sent (default: the minipavi.fr emulator and gateway);
   - `withHandler()`: a `ConditionalRequestHandler` of the service (e.g. an API, a health
-    check), tried before the framework's, in the order they are added;
+    check), tried before the clients, in the order they are added;
+  - `withClient()`: a `ServiceClient` the service is run through (default: the framework's,
+    named `gateway` and `web`), tried after them in the order they are added; one named like
+    a client already given replaces it, in its place (e.g. another gateway client);
   - `withMaxPageChanges()`: the page changes allowed in one request (default: 10, see below;
     0 forbids them; a negative number makes `build()` throw an `InvalidValueException`);
   - `withFont()`: the TrueType font of the HTML client's screen (default: the framework's
-    Minitel font, `HtmlRenderer::MINITEL_FONT`); a file that can't be read throws an
+    Minitel font, `HtmlRenderer::MINITEL_FONT`): it replaces the `web` client with
+    `ServiceClient::web()` with this font; a file that can't be read throws an
     `InvalidValueException` there, rather than on each browser's request.
 
   A service needing another wiring builds the `Kernel` itself, from the classes below.

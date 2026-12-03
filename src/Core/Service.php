@@ -21,6 +21,12 @@ use Psr\Log\NullLogger;
  * the state and parameters of each response, then the response says what comes next, through a
  * Flow. Without I/O: reading the request and sending the response are the gateway client's
  * (MiniPaviClient), run by ServiceRunner.
+ *
+ * It builds the objects of one request itself: the RequestServer of each request (respond()),
+ * and the Terminal of the error response (error()). They are values of that request, built
+ * from it (or from nothing known of it, for an error), with no behaviour to change: given by a
+ * factory, they would add a collaborator for each caller to pass, and nothing for the tests,
+ * which check what the gateway sees through handle().
  */
 final class Service
 {
