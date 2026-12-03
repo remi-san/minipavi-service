@@ -6,16 +6,21 @@ namespace MiniPaviService\Tests\Vdt\Writing;
 
 use MiniPaviService\Minitel\Color;
 use MiniPaviService\Minitel\Position;
+use MiniPaviService\Vdt\Screen\Attribute\CharacterSize;
 use MiniPaviService\Vdt\Screen\Attribute\Masking;
 use MiniPaviService\Vdt\Screen\Attributes;
 use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Screen\Zone;
 use MiniPaviService\Vdt\Vdt;
+use MiniPaviService\Vdt\Writing\CharacterBytes;
+use MiniPaviService\Vdt\Writing\PriorCharacter;
 use MiniPaviService\Vdt\Writing\RepeatingOutput;
 use MiniPaviService\Vdt\Writing\Writer;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(CharacterBytes::class)]
+#[CoversClass(PriorCharacter::class)]
 #[CoversClass(Writer::class)]
 #[CoversClass(RepeatingOutput::class)]
 final class WriterTest extends TestCase
@@ -49,5 +54,90 @@ final class WriterTest extends TestCase
         $written = $writer->vdt();
         self::assertSame("\x1F\x42\x41\x1B\x58\x1B\x5F ", $written);
         self::assertFalse(Screen::of(new Vdt($written . 'A'))->cell(2, 2)?->attributes->isMasked());
+    }
+
+    /**
+     * The cursor is positioned only where the next character isn't already: past the one
+     * before, as wide as it is
+     */
+    public function testPositionsTheCursorOnlyWhereTheNextCharacterIsntAlready(): void
+    {
+        $wide = Attributes::defaults()->withSize(CharacterSize::DoubleWidth);
+        $writer = new Writer();
+        $writer->glyph(
+            new Position(row: 3, col: 5),
+            bytes: 'A',
+            attributes: Attributes::defaults(),
+            zone: Zone::none(),
+        );
+        $writer->glyph(new Position(row: 3, col: 6), bytes: 'B', attributes: $wide, zone: Zone::none());
+        $writer->glyph(new Position(row: 3, col: 8), bytes: 'C', attributes: $wide, zone: Zone::none());
+        $writer->glyph(new Position(row: 3, col: 11), bytes: 'D', attributes: $wide, zone: Zone::none());
+
+        self::assertSame("\x1F\x43\x45A\x1B\x4EBC\x1F\x43\x4B\x1B\x4ED", $writer->vdt());
+    }
+
+    /**
+     * Past the last column, the screen wraps, but the writer positions the next character
+     * again, even at the start of the next row
+     */
+    public function testPositionsTheCursorAgainAfterTheLastColumn(): void
+    {
+        $writer = new Writer();
+        $writer->glyph(
+            new Position(row: 3, col: 40),
+            bytes: 'A',
+            attributes: Attributes::defaults(),
+            zone: Zone::none(),
+        );
+        $writer->glyph(
+            new Position(row: 4, col: 1),
+            bytes: 'B',
+            attributes: Attributes::defaults(),
+            zone: Zone::none(),
+        );
+
+        self::assertSame("\x1F\x43\x68A\x1F\x44\x41B", $writer->vdt());
+    }
+
+    /**
+     * The cursor stays where a CAN clears from, and goes home with a clear screen
+     */
+    public function testKnowsWhereTheCursorIsAfterAClearLineOrAClearScreen(): void
+    {
+        $writer = new Writer();
+        $writer->clearLine(new Position(row: 3, col: 5), Attributes::defaults(), Zone::none(), delimiter: null);
+        $writer->glyph(
+            new Position(row: 3, col: 5),
+            bytes: 'A',
+            attributes: Attributes::defaults(),
+            zone: Zone::none(),
+        );
+        $writer->clear();
+        $writer->glyph(
+            new Position(row: 1, col: 1),
+            bytes: 'B',
+            attributes: Attributes::defaults(),
+            zone: Zone::none(),
+        );
+
+        self::assertSame("\x1F\x43\x45\x18A\x0CB", $writer->vdt());
+    }
+
+    /**
+     * The character printed before the content is written with REP, a delimiter where its
+     * zone attributes are sent just before it, and the next character goes past it
+     */
+    public function testWritesThePriorCharacterWithRepAndGoesPastIt(): void
+    {
+        $green = Zone::none()->withBackgroundWaiting(Color::Green)->delimited(Attributes::defaults());
+        $writer = new Writer();
+        $writer->priorCharacter(new Position(row: 2, col: 1), Attributes::defaults(), delimiter: null);
+        $writer->priorCharacter(new Position(row: 2, col: 2), Attributes::defaults(), delimiter: $green);
+        $writer->glyph(new Position(row: 2, col: 3), bytes: 'A', attributes: Attributes::defaults(), zone: $green);
+
+        $written = $writer->vdt();
+        self::assertSame("\x1F\x42\x41\x12\x41\x1B\x52\x12\x41A", $written);
+        self::assertSame(Color::Green, Screen::of(new Vdt(' ' . $written))->cell(2, 3)?->attributes->background());
     }
 }
