@@ -36,11 +36,10 @@ ignore = [
 minimum-fail-level = "Note"
 
 [linter.rules]
-# Size and complexity metrics are not enforced: display elements take their XML attributes as
-# parameters, parsers have a branch per element, test classes a method per case
+# These size and complexity metrics are not enforced yet (#244, turned on one at a time):
+# display elements take their XML attributes as parameters, test classes a method per case
 too-many-methods = { enabled = false }
 excessive-parameter-list = { enabled = false }
-cyclomatic-complexity = { enabled = false }
 halstead = { enabled = false }
 kan-defect = { enabled = false }
 # A test makes PCRE fail (no JIT, a backtrack limit of 0), which only ini_set() can do at run
