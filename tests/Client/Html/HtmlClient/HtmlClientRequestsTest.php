@@ -110,7 +110,7 @@ final class HtmlClientRequestsTest extends TestCase
         // and its input field
         $html = (string) $exchange->respond(new GatewayResponse(new Vdt(), '{}', HtmlClients::leaving()))->getBody();
         self::assertStringContainsString('Menu', BrowserPages::shownText($html));
-        // Placed over its cell by that style alone (what it places: HtmlRendererTest)
+        // Placed over its cell by that style alone (what it places: HtmlRendererPageTest)
         self::assertSame(
             [['value' => 'ab', 'style' => BrowserPages::place(new Position(row: 2), length: 4)]],
             BrowserPages::fields($html),

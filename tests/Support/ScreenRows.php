@@ -15,7 +15,7 @@ use MiniPaviService\Vdt\Vdt;
 final class ScreenRows
 {
     /**
-     * Each cell of row, from column 1 to length, as ZonesTest::zonesOnTheRowAbove() gives them
+     * Each cell of row, from column 1 to length, as TallZonesTest::zonesOnTheRowAbove() gives them
      */
     public static function zones(Screen $screen, int $row, int $length): string
     {

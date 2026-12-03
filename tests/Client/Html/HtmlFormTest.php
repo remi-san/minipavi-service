@@ -26,7 +26,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The page's HTML as it is written (what the browser makes of it: the tests of
- * Tests\Client\Html\HtmlClient); the screen's own HTML is HtmlRendererTest's
+ * Tests\Client\Html\HtmlClient); the screen's own HTML is the HtmlRenderer tests'
  */
 #[CoversClass(HtmlForm::class)]
 #[CoversClass(PostedValues::class)]
