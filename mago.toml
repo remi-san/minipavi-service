@@ -40,7 +40,7 @@ minimum-fail-level = "Note"
 # time: only that test helper changes a setting, and it puts it back
 no-ini-set = { exclude = ["tests/Support/ExhaustedBacktrackLimit.php"] }
 
-# The size and complexity metrics are all on, at Mago's default thresholds (#244).
+# The size and complexity metrics are all on, at Mago's default thresholds.
 # too-many-methods is enforced only where it doesn't hurt the design: a class over its
 # threshold is split when it has more than one concern; one whose methods come from one
 # cohesive, deliberate API (a fluent builder, a DSL, a value object with a read or a wither
@@ -62,11 +62,11 @@ exclude = [
     "src/Vdt/Screen/Attributes.php",
     # A zone value: what it shows, and the attributes waiting for its next delimiter
     "src/Vdt/Screen/Zone.php",
-    # Reshaped by #240 (its position, and its state saved before row 0): off this list if
-    # that brings it under the threshold
+    # Its position, and its state saved before row 0, to be reshaped: off this list if that
+    # brings it under the threshold
     "src/Vdt/Screen/Cursor.php",
-    # Reshaped by #240 (a cell grid shared with ShownScreen): off this list if that brings it
-    # under the threshold
+    # Its cell grid, to be shared with ShownScreen: off this list if that brings it under the
+    # threshold
     "src/Vdt/Screen/ScreenCells.php",
     # One writer: each public method chooses, from the zones and the cursor, what to send;
     # its private steps share that state
