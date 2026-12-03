@@ -20,12 +20,8 @@ final readonly class FormTagParser implements TagParser
     public function parse(XmlTag $tag, TagPosition $position, NodesParser $nodes): ParsedNodes
     {
         $validWith = $tag->check(static function () use ($tag, $position): array {
-            if (!$position->topLevel) {
-                throw new PageXmlException('only at the top level of the page');
-            }
-            if ($tag->hasPlaceholder()) {
-                throw new PageXmlException('no {{placeholders}} in <form>');
-            }
+            $position->requireTopLevel();
+            $tag->refusePlaceholders();
 
             return $tag->values()->functionKeys('validwith', default: 'envoi');
         });
@@ -45,9 +41,7 @@ final readonly class FormTagParser implements TagParser
             if ($tag->name !== 'input') {
                 throw new PageXmlException('not a field: a <form> has only <input> fields');
             }
-            if ($tag->hasPlaceholder()) {
-                throw new PageXmlException('no {{placeholders}} in <input>');
-            }
+            $tag->refusePlaceholders();
             $attributes = $tag->values();
             // A field of a form is one line, validated with the form's keys
             foreach (['lines', 'validwith'] as $name) {

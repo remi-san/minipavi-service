@@ -190,10 +190,28 @@ final readonly class AttributeValues
             }
         }
 
-        throw new PageXmlException(
-            "unknown {$name} \"{$value}\" ("
-            . implode(', ', array_map(static fn(\BackedEnum $case) => $case->value, $cases))
-            . ')',
+        throw new PageXmlException("unknown {$name} \"{$value}\" (" . self::values($cases) . ')');
+    }
+
+    /**
+     * The one of these cases whose value is the attribute's, which must be given (e.g. the
+     * type of a <page>), as enum() reads it
+     *
+     * @template T of \BackedEnum
+     *
+     * @param T $case
+     * @param T ...$cases
+     *
+     * @return T
+     *
+     * @throws PageXmlException if it is absent, or for another value, naming the cases' values
+     */
+    public function requiredEnum(string $name, \BackedEnum $case, \BackedEnum ...$cases): \BackedEnum
+    {
+        return (
+            $this->enum($name, $case, ...$cases) ?? throw new PageXmlException(
+                "{$name} is missing (" . self::values([$case, ...$cases]) . ')',
+            )
         );
     }
 
@@ -217,6 +235,16 @@ final readonly class AttributeValues
     public function optionalColor(string $name): ?Color
     {
         return $this->enum($name, ...Color::cases());
+    }
+
+    /**
+     * The values of these cases, for an error: a, b, c
+     *
+     * @param list<\BackedEnum> $cases
+     */
+    private static function values(array $cases): string
+    {
+        return implode(', ', array_map(static fn(\BackedEnum $case) => $case->value, $cases));
     }
 
     /**

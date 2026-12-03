@@ -13,8 +13,14 @@ use MiniPaviService\InvalidValueException;
  */
 final readonly class Placeholders
 {
+    // A variable's name: a letter or _, then letters, digits or _
+    private const NAME = '[A-Za-z_]\w*';
+
+    // What a placeholder names: a variable, or a dotted path from one (name.field.subfield)
+    private const PATH = self::NAME . '(?:\.\w+)*';
+
     // {{name}} or {{name.field.subfield}}, spaces allowed inside the braces
-    public const PLACEHOLDER = '/\{\{\s*([A-Za-z_]\w*(?:\.\w+)*)\s*\}\}/';
+    public const PLACEHOLDER = '/\{\{\s*(' . self::PATH . ')\s*\}\}/';
 
     /**
      * @param array<string, mixed> $vars name => value (scalar, array, object with public
@@ -36,6 +42,24 @@ final readonly class Placeholders
         if ($malformed !== null) {
             throw new InvalidValueException("{$malformed} is not a placeholder");
         }
+    }
+
+    /**
+     * Whether name can be a variable's (e.g. the as of a <foreach>): user, but not user.name,
+     * 1user, user-name or user followed by a newline (\z, where $ would allow one)
+     */
+    public static function isName(string $name): bool
+    {
+        return preg_match('/^' . self::NAME . '\z/', $name) === 1;
+    }
+
+    /**
+     * Whether path is what a placeholder can name (e.g. the test of an <if>): a variable, or a
+     * dotted path from one (user.name), as value() reads it
+     */
+    public static function isPath(string $path): bool
+    {
+        return preg_match('/^' . self::PATH . '\z/', $path) === 1;
     }
 
     /**

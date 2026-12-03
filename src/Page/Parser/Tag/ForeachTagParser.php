@@ -8,6 +8,7 @@ use MiniPaviService\Page\Building\PageXmlException;
 use MiniPaviService\Page\Template\ForeachLoop;
 use MiniPaviService\Page\Template\ForeachNode;
 use MiniPaviService\Page\Template\Nodes;
+use MiniPaviService\Text\Placeholders;
 
 /**
  * <foreach items as row step>: its children drawn once per item, in a page of type="template".
@@ -18,13 +19,11 @@ final readonly class ForeachTagParser implements TagParser
     public function parse(XmlTag $tag, TagPosition $position, NodesParser $nodes): ParsedNodes
     {
         $loop = $tag->check(static function () use ($tag, $position): ForeachLoop {
-            if (!$position->template) {
-                throw new PageXmlException('only in a page of type="template"');
-            }
+            $position->requireTemplate();
             $values = $tag->values();
             $items = $values->required('items');
             $as = $values->required('as');
-            if (!preg_match('/^[A-Za-z_]\w*$/', $as) || $as === 'loop') {
+            if (!Placeholders::isName($as) || $as === 'loop') {
                 throw new PageXmlException("as=\"{$as}\" must be a variable name, other than loop");
             }
 

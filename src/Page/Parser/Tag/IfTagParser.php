@@ -6,6 +6,7 @@ namespace MiniPaviService\Page\Parser\Tag;
 
 use MiniPaviService\Page\Building\PageXmlException;
 use MiniPaviService\Page\Template\Nodes;
+use MiniPaviService\Text\Placeholders;
 
 /**
  * <if test="variable"> or <if test="!variable">: its children drawn or not, in a page of
@@ -13,15 +14,10 @@ use MiniPaviService\Page\Template\Nodes;
  */
 final readonly class IfTagParser implements TagParser
 {
-    // A variable: a name, or a dotted path (Text\Placeholders)
-    private const VARIABLE = '/^[A-Za-z_]\w*(?:\.\w+)*$/';
-
     public function parse(XmlTag $tag, TagPosition $position, NodesParser $nodes): ParsedNodes
     {
         $test = $tag->check(static function () use ($tag, $position): IfTest {
-            if (!$position->template) {
-                throw new PageXmlException('only in a page of type="template"');
-            }
+            $position->requireTemplate();
             $test = trim($tag->values()->string('test'));
             // One ! at most, then the variable, as in schema/page.xsd
             $negate = str_starts_with($test, '!');
@@ -29,7 +25,7 @@ final readonly class IfTagParser implements TagParser
             if ($variable === '') {
                 throw new PageXmlException('test is missing');
             }
-            if (preg_match(self::VARIABLE, $variable) !== 1) {
+            if (!Placeholders::isPath($variable)) {
                 throw new PageXmlException("test=\"{$test}\" must be a variable, or !variable");
             }
 

@@ -76,6 +76,19 @@ final readonly class XmlTag
     }
 
     /**
+     * Refuses {{placeholders}} in this element (e.g. in an <input>, which is read before any
+     * variable is known)
+     *
+     * @throws PageXmlException if it has one (hasPlaceholder())
+     */
+    public function refusePlaceholders(): void
+    {
+        if ($this->hasPlaceholder()) {
+            throw new PageXmlException("no {{placeholders}} in <{$this->name}>");
+        }
+    }
+
+    /**
      * Error of this element, with its location
      */
     public function error(string $message): PageXmlException
