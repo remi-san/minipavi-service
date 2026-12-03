@@ -12,9 +12,9 @@ final readonly class MessageTagParser implements TagParser
 {
     public function parse(XmlTag $tag, TagPosition $position, NodesParser $nodes): ParsedNodes
     {
-        if (!$position->topLevel) {
-            throw $tag->error('only at the top level of the page');
-        }
+        $tag->check(static function () use ($position): void {
+            $position->requireTopLevel();
+        });
 
         return ParsedNodes::none();
     }

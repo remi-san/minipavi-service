@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Page\Parser\Tag;
 
+use MiniPaviService\Page\Building\PageXmlException;
 use MiniPaviService\Page\Building\Placement;
 
 /**
@@ -15,7 +16,7 @@ final readonly class TagPosition
     private function __construct(
         public bool $template,
         public bool $inLoop,
-        public bool $topLevel,
+        private bool $topLevel,
     ) {}
 
     /**
@@ -42,6 +43,30 @@ final readonly class TagPosition
     public function placement(): Placement
     {
         return $this->inLoop ? Placement::loop() : Placement::page();
+    }
+
+    /**
+     * Refuses an element anywhere but at the top level of the page (e.g. its <input>)
+     *
+     * @throws PageXmlException elsewhere
+     */
+    public function requireTopLevel(): void
+    {
+        if (!$this->topLevel) {
+            throw new PageXmlException('only at the top level of the page');
+        }
+    }
+
+    /**
+     * Refuses an element of the templates (e.g. <foreach>) in a page that isn't one
+     *
+     * @throws PageXmlException in a page that isn't of type="template"
+     */
+    public function requireTemplate(): void
+    {
+        if (!$this->template) {
+            throw new PageXmlException('only in a page of type="template"');
+        }
     }
 
     /**

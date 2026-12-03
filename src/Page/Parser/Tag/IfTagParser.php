@@ -19,9 +19,7 @@ final readonly class IfTagParser implements TagParser
     public function parse(XmlTag $tag, TagPosition $position, NodesParser $nodes): ParsedNodes
     {
         $test = $tag->check(static function () use ($tag, $position): IfTest {
-            if (!$position->template) {
-                throw new PageXmlException('only in a page of type="template"');
-            }
+            $position->requireTemplate();
             $test = trim($tag->values()->string('test'));
             // One ! at most, then the variable, as in schema/page.xsd
             $negate = str_starts_with($test, '!');

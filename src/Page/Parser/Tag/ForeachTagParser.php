@@ -18,9 +18,7 @@ final readonly class ForeachTagParser implements TagParser
     public function parse(XmlTag $tag, TagPosition $position, NodesParser $nodes): ParsedNodes
     {
         $loop = $tag->check(static function () use ($tag, $position): ForeachLoop {
-            if (!$position->template) {
-                throw new PageXmlException('only in a page of type="template"');
-            }
+            $position->requireTemplate();
             $values = $tag->values();
             $items = $values->required('items');
             $as = $values->required('as');
