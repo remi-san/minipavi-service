@@ -16,7 +16,9 @@ use MiniPaviService\Vdt\Screen\Attribute\Masking;
 use MiniPaviService\Vdt\Screen\Attribute\TextColor;
 use MiniPaviService\Vdt\Screen\Attribute\Underlining;
 use MiniPaviService\Vdt\Screen\Attributes;
+use MiniPaviService\Vdt\Screen\CharacterAttributes;
 use MiniPaviService\Vdt\Screen\Zone;
+use MiniPaviService\Vdt\Screen\ZoneAttributes;
 use MiniPaviService\Vdt\Videotex;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -35,7 +37,9 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(TextColor::class)]
 #[CoversClass(Underlining::class)]
 #[CoversClass(Attributes::class)]
+#[CoversClass(CharacterAttributes::class)]
 #[CoversClass(Zone::class)]
+#[CoversClass(ZoneAttributes::class)]
 final class AttributeTest extends TestCase
 {
     // The bytes after ESC setting an attribute: the colours, the sizes, blinking, masking,

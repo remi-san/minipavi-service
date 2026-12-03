@@ -29,11 +29,13 @@ use MiniPaviService\Vdt\Screen\Attribute\TextColor;
 use MiniPaviService\Vdt\Screen\Attribute\Underlining;
 use MiniPaviService\Vdt\Screen\Attributes;
 use MiniPaviService\Vdt\Screen\Cell;
+use MiniPaviService\Vdt\Screen\CharacterAttributes;
 use MiniPaviService\Vdt\Screen\Cursor;
 use MiniPaviService\Vdt\Screen\Part;
 use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Screen\ScreenCells;
 use MiniPaviService\Vdt\Screen\Zone;
+use MiniPaviService\Vdt\Screen\ZoneAttributes;
 use MiniPaviService\Vdt\Screen\Zones;
 use MiniPaviService\Vdt\Vdt;
 use MiniPaviService\Vdt\Videotex;
@@ -68,12 +70,14 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(TextColor::class)]
 #[CoversClass(Underlining::class)]
 #[CoversClass(Attributes::class)]
+#[CoversClass(CharacterAttributes::class)]
 #[CoversClass(Cell::class)]
 #[CoversClass(Cursor::class)]
 #[CoversClass(Part::class)]
 #[CoversClass(Screen::class)]
 #[CoversClass(ScreenCells::class)]
 #[CoversClass(Zone::class)]
+#[CoversClass(ZoneAttributes::class)]
 #[CoversClass(Zones::class)]
 #[CoversClass(Videotex::class)]
 final class ZonesTest extends TestCase

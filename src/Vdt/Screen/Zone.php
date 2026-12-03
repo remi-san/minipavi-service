@@ -27,18 +27,16 @@ use MiniPaviService\Vdt\Screen\Attribute\Underlining;
 final readonly class Zone
 {
     /**
-     * @param Underlining  $underline         whether the zone is underlined
-     * @param Color        $background        the zone's background colour
-     * @param Masking      $mask              whether the zone is masked
-     * @param ?Underlining $waitingUnderline  what ESC Z or ESC Y set in text, until a delimiter
-     * @param ?Color       $waitingBackground what ESC P to ESC W set in text, until a delimiter
-     *                                        or SO
-     * @param ?Masking     $waitingMask       what ESC X or ESC _ set, until a delimiter
+     * @param ZoneAttributes $shown             what the zone shows: its background colour,
+     *                                          masking and underline
+     * @param ?Underlining   $waitingUnderline  what ESC Z or ESC Y set in text, until a
+     *                                          delimiter
+     * @param ?Color         $waitingBackground what ESC P to ESC W set in text, until a
+     *                                          delimiter or SO
+     * @param ?Masking       $waitingMask       what ESC X or ESC _ set, until a delimiter
      */
     private function __construct(
-        private Underlining $underline,
-        private Color $background,
-        private Masking $mask,
+        private ZoneAttributes $shown,
         private ?Underlining $waitingUnderline = null,
         private ?Color $waitingBackground = null,
         private ?Masking $waitingMask = null,
@@ -50,7 +48,7 @@ final readonly class Zone
      */
     public static function none(): self
     {
-        return new self(Underlining::NoUnderline, Color::Black, Masking::Unmask);
+        return new self(ZoneAttributes::none());
     }
 
     /**
@@ -89,9 +87,7 @@ final readonly class Zone
         }
 
         return new self(
-            Underlining::NoUnderline,
-            $this->background,
-            $this->mask,
+            $this->shown->withUnderlining(Underlining::NoUnderline),
             $this->waitingUnderline,
             null,
             $this->waitingMask,
@@ -130,9 +126,11 @@ final readonly class Zone
     public function delimited(Attributes $attributes): self
     {
         return new self(
-            $this->waitingUnderline ?? $this->underline,
-            $this->waitingBackground ?? $attributes->background(),
-            $this->waitingMask ?? $this->mask,
+            new ZoneAttributes(
+                $this->waitingBackground ?? $attributes->background(),
+                $this->waitingMask ?? $this->shown->masking,
+                $this->waitingUnderline ?? $this->shown->underlining,
+            ),
         );
     }
 
@@ -143,7 +141,7 @@ final readonly class Zone
      */
     public function on(Color $background): self
     {
-        return new self(Underlining::NoUnderline, $background, $this->mask);
+        return new self(new ZoneAttributes($background, $this->shown->masking, Underlining::NoUnderline));
     }
 
     /**
@@ -152,7 +150,7 @@ final readonly class Zone
      */
     public function showsAs(self $zone): bool
     {
-        return $this->underline === $zone->underline && $this->showsBackgroundAndMaskAs($zone);
+        return $this->shown->underlining === $zone->shown->underlining && $this->showsBackgroundAndMaskAs($zone);
     }
 
     /**
@@ -162,7 +160,7 @@ final readonly class Zone
      */
     public function showsBackgroundAndMaskAs(self $zone): bool
     {
-        return $this->background === $zone->background && $this->mask === $zone->mask;
+        return $this->shown->background === $zone->shown->background && $this->shown->masking === $zone->shown->masking;
     }
 
     /**
@@ -170,7 +168,7 @@ final readonly class Zone
      */
     public function background(): Color
     {
-        return $this->background;
+        return $this->shown->background;
     }
 
     /**
@@ -179,12 +177,12 @@ final readonly class Zone
      */
     public function shownWith(Attributes $attributes): Attributes
     {
-        $shown = $attributes->withBackground($this->background)->withMasking($this->mask);
+        $shown = $attributes->withBackground($this->shown->background)->withMasking($this->shown->masking);
         if ($attributes->isMosaic()) {
             return $shown;
         }
 
-        return $shown->withUnderlining($this->underline);
+        return $shown->withUnderlining($this->shown->underlining);
     }
 
     /**
@@ -195,11 +193,11 @@ final readonly class Zone
      */
     public function settings(): array
     {
-        return [new BackgroundColor($this->background), $this->mask, $this->underline];
+        return [new BackgroundColor($this->shown->background), $this->shown->masking, $this->shown->underlining];
     }
 
     private function waiting(?Underlining $underline, ?Color $background, ?Masking $mask): self
     {
-        return new self($this->underline, $this->background, $this->mask, $underline, $background, $mask);
+        return new self($this->shown, $underline, $background, $mask);
     }
 }
