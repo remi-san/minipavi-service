@@ -7,6 +7,7 @@ namespace MiniPaviService\Tests\Client\Html;
 use MiniPaviService\Client\Html\HtmlField;
 use MiniPaviService\Client\Html\HtmlInput;
 use MiniPaviService\Client\Html\HtmlInputJson;
+use MiniPaviService\Client\Html\PostedValues;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Span;
@@ -15,6 +16,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(HtmlInputJson::class)]
+#[CoversClass(PostedValues::class)]
 final class HtmlInputJsonTest extends TestCase
 {
     public function testReadsBackTheInputItWrote(): void

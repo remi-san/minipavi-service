@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Tests\Http\Url;
 
+use MiniPaviService\Http\Url\IpRange;
 use MiniPaviService\Http\Url\RequestUrl;
+use MiniPaviService\Http\Url\ServiceUrl;
+use MiniPaviService\Http\Url\TrustedProxies;
 use MiniPaviService\InvalidValueException;
 use Nyholm\Psr7\ServerRequest;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -13,6 +16,9 @@ use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ServerRequestInterface;
 
 #[CoversClass(RequestUrl::class)]
+#[CoversClass(ServiceUrl::class)]
+#[CoversClass(TrustedProxies::class)]
+#[CoversClass(IpRange::class)]
 final class RequestUrlTest extends TestCase
 {
     /**

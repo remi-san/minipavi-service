@@ -7,6 +7,7 @@ namespace MiniPaviService\Tests\Vdt\Offset;
 use MiniPaviService\Tests\Support\MovedScreens;
 use MiniPaviService\Vdt\Offset;
 use MiniPaviService\Vdt\Playing\ClearedSpaces;
+use MiniPaviService\Vdt\Playing\EscapeSequence;
 use MiniPaviService\Vdt\Playing\Parser;
 use MiniPaviService\Vdt\Playing\Pen;
 use MiniPaviService\Vdt\Playing\Player;
@@ -43,7 +44,11 @@ use MiniPaviService\Vdt\Screen\ZoneRestart;
 use MiniPaviService\Vdt\Screen\Zones;
 use MiniPaviService\Vdt\Vdt;
 use MiniPaviService\Vdt\Videotex;
+use MiniPaviService\Vdt\Writing\Move;
+use MiniPaviService\Vdt\Writing\MovedShownScreen;
+use MiniPaviService\Vdt\Writing\MovedWriter;
 use MiniPaviService\Vdt\Writing\OffsetWriter;
+use MiniPaviService\Vdt\Writing\RepeatingOutput;
 use MiniPaviService\Vdt\Writing\Writer;
 use MiniPaviService\Vdt\Writing\WrittenCharacter;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -56,6 +61,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(Offset::class)]
 #[CoversClass(ClearedSpaces::class)]
 #[CoversClass(Parser::class)]
+#[CoversClass(EscapeSequence::class)]
 #[CoversClass(Pen::class)]
 #[CoversClass(Player::class)]
 #[CoversClass(StandInSpace::class)]
@@ -92,7 +98,11 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(Zones::class)]
 #[CoversClass(Videotex::class)]
 #[CoversClass(OffsetWriter::class)]
+#[CoversClass(MovedShownScreen::class)]
+#[CoversClass(MovedWriter::class)]
+#[CoversClass(Move::class)]
 #[CoversClass(Writer::class)]
+#[CoversClass(RepeatingOutput::class)]
 #[CoversClass(WrittenCharacter::class)]
 final class OffsetRepeatsTest extends TestCase
 {

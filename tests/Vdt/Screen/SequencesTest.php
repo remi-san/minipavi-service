@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Tests\Vdt\Screen;
 
+use MiniPaviService\Vdt\Playing\EscapeSequence;
 use MiniPaviService\Vdt\Playing\Parser;
 use MiniPaviService\Vdt\Playing\Pen;
 use MiniPaviService\Vdt\Playing\Player;
@@ -38,6 +39,7 @@ use PHPUnit\Framework\TestCase;
  * Sequences the screen draws nothing for
  */
 #[CoversClass(Parser::class)]
+#[CoversClass(EscapeSequence::class)]
 #[CoversClass(Pen::class)]
 #[CoversClass(Player::class)]
 #[CoversClass(ErasingNothing::class)]

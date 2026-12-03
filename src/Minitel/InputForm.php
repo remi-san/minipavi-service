@@ -47,12 +47,7 @@ final readonly class InputForm
         }
         foreach ($fields as $index => $field) {
             foreach (\array_slice($fields, offset: 0, length: $index) as $before) {
-                if ($before->name === $field->name) {
-                    throw new InvalidValueException("Two fields of the form are named \"{$field->name}\"");
-                }
-                if ($before->overlaps($field)) {
-                    throw new InvalidValueException("Fields \"{$before->name}\" and \"{$field->name}\" overlap");
-                }
+                $field->checkAfter($before);
             }
         }
         foreach ($validWith as $key) {

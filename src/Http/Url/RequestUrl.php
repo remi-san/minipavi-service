@@ -22,8 +22,7 @@ final readonly class RequestUrl
     // scheme://host[:port] of serviceUrl, null to take them from the request
     private ?string $origin;
 
-    /** @var list<array{string, int}> trusted proxies: packed address and prefix length */
-    private array $proxies;
+    private TrustedProxies $proxies;
 
     /**
      * @param ?string $serviceUrl public URL of the service, without path (SERVICE_URL)
@@ -35,8 +34,8 @@ final readonly class RequestUrl
      */
     public function __construct(?string $serviceUrl = null, string $trustedProxies = '')
     {
-        $this->origin = $serviceUrl === null ? null : self::origin($serviceUrl);
-        $this->proxies = self::proxies($trustedProxies);
+        $this->origin = $serviceUrl === null ? null : ServiceUrl::origin($serviceUrl);
+        $this->proxies = new TrustedProxies($trustedProxies);
     }
 
     /**
@@ -69,7 +68,10 @@ final readonly class RequestUrl
         ) {
             return 'https';
         }
-        if ($this->fromTrustedProxy($request) && strtolower($request->getHeaderLine('X-Forwarded-Proto')) === 'https') {
+        if (
+            $this->proxies->trust(self::server($request, name: 'REMOTE_ADDR'))
+            && strtolower($request->getHeaderLine('X-Forwarded-Proto')) === 'https'
+        ) {
             return 'https';
         }
 
@@ -82,103 +84,5 @@ final readonly class RequestUrl
         $value = $request->getServerParams()[$name] ?? '';
 
         return \is_string($value) ? $value : '';
-    }
-
-    private function fromTrustedProxy(ServerRequestInterface $request): bool
-    {
-        $remote = self::packed(self::server($request, name: 'REMOTE_ADDR'));
-        if ($remote === null) {
-            return false;
-        }
-        foreach ($this->proxies as [$address, $prefix]) {
-            if (self::inRange($remote, $address, $prefix)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    // Packed IP address (inet_pton()), null for what isn't one. Checked first, as inet_pton()
-    // follows the system's: macOS's takes leading zeros (010.0.0.1) and zone indexes (fe80::1%en0)
-    private static function packed(string $ip): ?string
-    {
-        if (filter_var($ip, FILTER_VALIDATE_IP) === false) {
-            return null;
-        }
-        $address = inet_pton($ip);
-
-        return $address === false ? null : $address;
-    }
-
-    // Whether the first prefix bits of two packed addresses of the same family are the same
-    private static function inRange(string $remote, string $address, int $prefix): bool
-    {
-        if (\strlen($remote) !== \strlen($address)) {
-            return false;
-        }
-        $bytes = intdiv($prefix, num2: 8);
-        if (substr($remote, offset: 0, length: $bytes) !== substr($address, offset: 0, length: $bytes)) {
-            return false;
-        }
-        $bits = $prefix % 8;
-        if ($bits === 0) {
-            return true;
-        }
-        // The first bits of the next byte: what is left once the others are shifted out
-        $shift = 8 - $bits;
-
-        return (\ord($remote[$bytes]) >> $shift) === (\ord($address[$bytes]) >> $shift);
-    }
-
-    private static function origin(string $serviceUrl): string
-    {
-        $parts = parse_url($serviceUrl);
-        $scheme = strtolower($parts['scheme'] ?? '');
-        if (
-            $parts === false
-            || !\in_array($scheme, ['http', 'https'], strict: true)
-            || !array_key_exists('host', $parts)
-            || !\in_array($parts['path'] ?? '', ['', '/'], strict: true)
-            || array_key_exists('query', $parts)
-            || array_key_exists('fragment', $parts)
-            || array_key_exists('user', $parts)
-        ) {
-            throw new InvalidValueException(
-                "SERVICE_URL \"{$serviceUrl}\" must be the scheme and host of the service, e.g. https://minitel.example.org",
-            );
-        }
-
-        return $scheme . '://' . $parts['host'] . (array_key_exists('port', $parts) ? ':' . $parts['port'] : '');
-    }
-
-    /**
-     * @return list<array{string, int}>
-     */
-    private static function proxies(string $trustedProxies): array
-    {
-        $proxies = [];
-        foreach (explode(',', $trustedProxies) as $proxy) {
-            $proxy = trim($proxy);
-            if ($proxy === '') {
-                continue;
-            }
-            $parts = explode('/', $proxy, limit: 2);
-            $prefix = $parts[1] ?? null;
-            $address = self::packed($parts[0]) ?? throw self::notAProxy($proxy);
-            $bits = \strlen($address) * 8;
-            // A number of bits, compared as a number
-            if ($prefix !== null && (!ctype_digit($prefix) || $prefix > $bits)) {
-                throw self::notAProxy($proxy);
-            }
-            $proxies[] = [$address, $prefix === null ? $bits : (int) $prefix];
-        }
-
-        return $proxies;
-    }
-
-    private static function notAProxy(string $proxy): InvalidValueException
-    {
-        return new InvalidValueException("TRUSTED_PROXIES: \"{$proxy}\" is not an IP address or range");
     }
 }

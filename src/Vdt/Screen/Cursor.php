@@ -144,7 +144,7 @@ final class Cursor
      */
     public function position(int $row, int $col): void
     {
-        if ($row < 0 || $row > ScreenSize::ROWS || $col < 1 || $col > ScreenSize::COLS) {
+        if (!ScreenSize::hasRow($row) || !ScreenSize::hasColumn($col)) {
             return;
         }
         if ($row === 0) {
@@ -186,7 +186,7 @@ final class Cursor
             return;
         }
         $this->col = 1;
-        $this->row = (($this->row - 1 + $this->attributes->height()) % ScreenSize::ROWS) + 1;
+        $this->row = self::wrapped($this->row + $this->attributes->height());
     }
 
     /**
@@ -228,7 +228,7 @@ final class Cursor
             $this->zone = $this->zoneBeforeStatusRow;
             return;
         }
-        $this->row = $this->row >= ScreenSize::ROWS ? 1 : $this->row + 1;
+        $this->row = self::wrapped($this->row + 1);
     }
 
     /**
@@ -239,7 +239,7 @@ final class Cursor
         if ($this->row === 0) {
             return;
         }
-        $this->row = $this->row === 1 ? ScreenSize::ROWS : $this->row - 1;
+        $this->row = self::wrapped($this->row - 1);
     }
 
     /**
@@ -248,5 +248,14 @@ final class Cursor
     public function carriageReturn(): void
     {
         $this->col = 1;
+    }
+
+    /**
+     * The row of rows 1 to ROWS a row counted past them wraps to, as the Minitel's do: row 1
+     * after the last row, the last row before row 1
+     */
+    private static function wrapped(int $row): int
+    {
+        return (((($row - 1) % ScreenSize::ROWS) + ScreenSize::ROWS) % ScreenSize::ROWS) + 1;
     }
 }

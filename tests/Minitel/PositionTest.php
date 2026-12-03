@@ -6,11 +6,13 @@ namespace MiniPaviService\Tests\Minitel;
 
 use MiniPaviService\InvalidValueException;
 use MiniPaviService\Minitel\Position;
+use MiniPaviService\Minitel\ScreenSize;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(Position::class)]
+#[CoversClass(ScreenSize::class)]
 final class PositionTest extends TestCase
 {
     public function testIsACellOfTheScreenFromTheStatusRow(): void

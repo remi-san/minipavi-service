@@ -10,9 +10,7 @@ use MiniPaviService\Io\Files;
 use MiniPaviService\Minitel\Color;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\ScreenSize;
-use MiniPaviService\Vdt\Screen\Attributes;
 use MiniPaviService\Vdt\Screen\Cell;
-use MiniPaviService\Vdt\Screen\G0Characters;
 use MiniPaviService\Vdt\Screen\Screen;
 
 /**
@@ -43,14 +41,6 @@ final readonly class HtmlRenderer
 {
     // Minitel-Canvas's Minitel font (resources/fonts, CC0)
     public const MINITEL_FONT = __DIR__ . '/../../../resources/fonts/Minitel.ttf';
-
-    // Pixels of a mosaic character, top left to bottom right, and the bit of each
-    private const MOSAIC_BITS = [0x01, 0x02, 0x04, 0x08, 0x10, 0x40];
-
-    // G0 characters the emulator draws as a line along an edge or across the middle of the
-    // cell (its sprite sheet, font/ef9345-g0.png), which the Minitel font doesn't have: the
-    // class of each line
-    private const LINES = ["\x60" => 'middle', "\x7B" => 'left', "\x7D" => 'right', "\x7E" => 'top'];
 
     private const STYLE = <<<'CSS'
         :root { --w: 16px; --h: 20px; --pad: 12px; --font: var(--w)/var(--h) Minitel, "DejaVu Sans Mono", Menlo, Consolas, monospace; }
@@ -161,20 +151,9 @@ final readonly class HtmlRenderer
         if ($inverse) {
             [$foreground, $background] = [$background, $foreground];
         }
-        $sized = $attributes->width() === 2 || $attributes->height() === 2;
-        if ($attributes->width() === 2) {
-            $classes[] = 'w2';
-        }
-        if ($attributes->height() === 2) {
-            $classes[] = 'h2';
-        }
-        // The part of the character the cell shows (Part): its right or bottom half
-        if ($cell->part->isRight()) {
-            $classes[] = 'right';
-        }
-        if ($cell->part->isBottom()) {
-            $classes[] = 'bottom';
-        }
+        // The size of its character, and the part of it the cell shows
+        $glyph = new HtmlGlyph($cell);
+        $classes = [...$classes, ...$glyph->classes()];
         if ($attributes->isBlinking()) {
             // Only the character blinks (its colour, which its underline and mosaic pixels
             // take, made transparent), on its background, as in MiniPavi's emulator; there,
@@ -194,70 +173,7 @@ final readonly class HtmlRenderer
             return '<span class="' . implode(' ', $classes) . '" style="' . $style . '"> </span>';
         }
 
-        $content = self::content($cell);
-        if ($sized) {
-            // Drawn at its size from the cell's top left corner, the cell showing its part
-            $content = '<span class="g">' . $content . '</span>';
-        }
-
-        return '<span class="' . implode(' ', $classes) . '" style="' . $style . '">' . $content . '</span>';
-    }
-
-    /**
-     * What the cell draws: pixels (mosaic, or a full block), a line (LINES), or text
-     */
-    private static function content(Cell $cell): string
-    {
-        $bytes = $cell->shownBytes();
-        if (self::isPixels($bytes, $cell->attributes)) {
-            return self::mosaic($bytes, $cell->attributes);
-        }
-        if (\array_key_exists($bytes, self::LINES)) {
-            return self::line(self::LINES[$bytes]);
-        }
-
-        return Html::escape($cell->text());
-    }
-
-    /**
-     * A mosaic character, drawn as its pixels: separated ones when they are (Attributes)
-     */
-    private static function mosaic(string $byte, Attributes $attributes): string
-    {
-        $classes = $attributes->isSeparated() ? 'm sep' : 'm';
-
-        return '<span class="' . $classes . '">' . self::pixels($byte) . '</span>';
-    }
-
-    /**
-     * A G0 character drawn as a line (LINES), in the text's colour, beside a space, which an
-     * underlined zone draws its underline under
-     */
-    private static function line(string $class): string
-    {
-        return ' <i class="l ' . $class . '"></i>';
-    }
-
-    /**
-     * Pixels of a mosaic character
-     */
-    private static function pixels(string $byte): string
-    {
-        $code = \ord($byte);
-        $pixels = '';
-        foreach (self::MOSAIC_BITS as $bit) {
-            $pixels .= ($code & $bit) !== 0 ? '<i class="on"></i>' : '<i></i>';
-        }
-
-        return $pixels;
-    }
-
-    // Every character of the mosaic set is pixels (0x40 to 0x5F included, as MiniPavi's
-    // emulator draws them), G2 ones (more than a byte) shown as text; 0x7F is a full block
-    // in text too (the emulator's G0 character)
-    private static function isPixels(string $bytes, Attributes $attributes): bool
-    {
-        return $bytes === G0Characters::FULL_BLOCK || $attributes->isMosaic() && \strlen($bytes) === 1;
+        return '<span class="' . implode(' ', $classes) . '" style="' . $style . '">' . $glyph->html() . '</span>';
     }
 
     private static function color(Color $color): string

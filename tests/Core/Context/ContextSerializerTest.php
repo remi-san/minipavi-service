@@ -13,6 +13,7 @@ use MiniPaviService\Controller\Response\DisplayPage;
 use MiniPaviService\Core\Context\Context;
 use MiniPaviService\Core\Context\ContextSerializer;
 use MiniPaviService\Core\Context\KeptRoute;
+use MiniPaviService\Core\Context\SerializedContext;
 use MiniPaviService\Core\Context\Signing\ForgedContextException;
 use MiniPaviService\Core\Context\Signing\HmacContextSigner;
 use MiniPaviService\Core\Context\UnreadableContextException;
@@ -32,6 +33,7 @@ use PHPUnit\Framework\TestCase;
 
 #[CoversClass(PageParameters::class)]
 #[CoversClass(ContextSerializer::class)]
+#[CoversClass(SerializedContext::class)]
 #[CoversClass(KeptRoute::class)]
 final class ContextSerializerTest extends TestCase
 {

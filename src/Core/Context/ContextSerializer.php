@@ -35,7 +35,8 @@ final readonly class ContextSerializer
      */
     public function serialize(Context $context): string
     {
-        // The format, here only: each kept state by its value, each kept parameters by theirs
+        // The format, which SerializedContext reads back: each kept state by its value, each
+        // kept parameters by theirs
         $states = [];
         $parameters = [];
         foreach ($context->kept() as $route => $kept) {
@@ -69,62 +70,23 @@ final readonly class ContextSerializer
      */
     public function unserialize(string $serialized): Context
     {
-        $context = self::decode($this->signer->verify($serialized));
-        $current = \is_string($context['route'] ?? null) ? $context['route'] : $this->router->defaultRoute();
+        $context = SerializedContext::decode($this->signer->verify($serialized));
+        $current = $context->route() ?? $this->router->defaultRoute();
         // Throws UnknownRouteException if the router doesn't have it
         $this->router->route($current);
-        $states = \is_array($context['states'] ?? null) ? $context['states'] : [];
-        $parameters = \is_array($context['parameters'] ?? null) ? $context['parameters'] : [];
 
         $routes = [];
-        foreach (array_keys($states + $parameters) as $route) {
-            if (!(\is_string($route) && $this->router->has($route))) {
+        foreach ($context->routes() as $route) {
+            if (!$this->router->has($route)) {
                 continue;
             }
 
-            $state = \is_string($states[$route] ?? null) ? $states[$route] : null;
             $routes[$route] = $this->router->route($route)->restore(
-                $state,
-                new Values(self::values($parameters[$route] ?? null)),
+                $context->state($route),
+                new Values($context->values($route)),
             );
         }
 
         return new Context($this->router, $current, $routes);
-    }
-
-    /**
-     * Values of the parameters of a route: those with a name
-     *
-     * @return array<string, mixed>
-     */
-    private static function values(mixed $parameters): array
-    {
-        $values = [];
-        foreach (\is_array($parameters) ? $parameters : [] as $name => $value) {
-            if (!\is_string($name)) {
-                continue;
-            }
-
-            $values[$name] = $value;
-        }
-
-        return $values;
-    }
-
-    /**
-     * @return array<mixed>
-     */
-    private static function decode(string $serialized): array
-    {
-        try {
-            $context = json_decode($serialized, associative: true, flags: JSON_THROW_ON_ERROR);
-        } catch (\JsonException $e) {
-            throw new UnreadableContextException('Cannot unserialize context: ' . $e->getMessage(), previous: $e);
-        }
-        if (!\is_array($context)) {
-            throw new UnreadableContextException('Cannot unserialize context: not a JSON object');
-        }
-
-        return $context;
     }
 }

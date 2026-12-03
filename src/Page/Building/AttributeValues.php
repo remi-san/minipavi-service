@@ -47,7 +47,7 @@ final readonly class AttributeValues
      */
     public function required(string $name): string
     {
-        $value = trim($this->values[$name] ?? '');
+        $value = trim($this->string($name));
         if ($value === '') {
             throw new PageXmlException("{$name} is missing");
         }

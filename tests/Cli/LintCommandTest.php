@@ -9,6 +9,7 @@ use MiniPaviService\Cli\Input;
 use MiniPaviService\Cli\LintCommand;
 use MiniPaviService\Cli\MessagesOption;
 use MiniPaviService\Cli\PageParserOptions;
+use MiniPaviService\Cli\XmlRoot;
 use MiniPaviService\Message\MessagesXmlParser;
 use MiniPaviService\Page\Building\PageXmlException;
 use MiniPaviService\Page\Parser\PageXmlParser;
@@ -26,6 +27,7 @@ use Symfony\Component\Console\Tester\CommandTester;
 #[CoversClass(ElementsOption::class)]
 #[CoversClass(Input::class)]
 #[CoversClass(LintCommand::class)]
+#[CoversClass(XmlRoot::class)]
 #[CoversClass(MessagesOption::class)]
 #[CoversClass(PageParserOptions::class)]
 final class LintCommandTest extends TestCase

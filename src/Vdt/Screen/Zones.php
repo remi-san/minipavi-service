@@ -114,17 +114,14 @@ final class Zones
     /**
      * What the cell at row, col shows (Zone::shownWith()): a text cell the zone it is in
      * (before()), a delimiter, mosaic or empty cell its own background, with the masking
-     * before it
+     * before it: what after() leaves, but for a delimiter, which doesn't show its zone
      */
     public function of(int $row, int $col): Zone
     {
         $before = $this->before($row, $col);
-        if (!\array_key_exists($col, $this->text[$row] ?? [])) {
-            return $before->on($this->mosaic[$row][$col] ?? Color::Black);
-        }
-        $delimiter = $this->text[$row][$col];
+        $delimiter = $this->text[$row][$col] ?? null;
 
-        return $delimiter === null ? $before : $before->on($delimiter->background());
+        return $delimiter === null ? $this->after($before, $row, $col) : $before->on($delimiter->background());
     }
 
     /**

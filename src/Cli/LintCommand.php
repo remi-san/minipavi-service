@@ -65,7 +65,7 @@ final class LintCommand extends Command
                 continue;
             }
             foreach ($files as $file) {
-                if (!self::isPage($this->files->read($file))) {
+                if (!XmlRoot::isPage($this->files->read($file))) {
                     continue;
                 }
                 $pages++;
@@ -89,32 +89,5 @@ final class LintCommand extends Command
         );
 
         return $errorCount === 0 ? self::SUCCESS : self::FAILURE;
-    }
-
-    /**
-     * Whether the root element of the content is <page>; content that can't be read, or isn't
-     * valid XML, is taken as a page, so that the parser gives its error
-     */
-    private static function isPage(?string $content): bool
-    {
-        // Read up to the root element only: the parser reads the whole content next
-        $previous = libxml_use_internal_errors(true);
-        try {
-            $reader = new \XMLReader();
-            // Empty content can't be read, as XMLReader::XML() refuses it
-            if ($content === null || $content === '' || !$reader->XML($content)) {
-                return true;
-            }
-            while ($reader->read()) {
-                if ($reader->nodeType === \XMLReader::ELEMENT) {
-                    return $reader->name === 'page';
-                }
-            }
-
-            return true;
-        } finally {
-            libxml_clear_errors();
-            libxml_use_internal_errors($previous);
-        }
     }
 }

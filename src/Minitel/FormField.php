@@ -50,6 +50,21 @@ final readonly class FormField
     }
 
     /**
+     * Checks it can come after before in a form: they have different names, and share no cell
+     *
+     * @throws InvalidValueException for two fields of the same name, or sharing a cell
+     */
+    public function checkAfter(self $before): void
+    {
+        if ($before->name === $this->name) {
+            throw new InvalidValueException("Two fields of the form are named \"{$this->name}\"");
+        }
+        if ($before->overlaps($this)) {
+            throw new InvalidValueException("Fields \"{$before->name}\" and \"{$this->name}\" overlap");
+        }
+    }
+
+    /**
      * Whether it shares a cell with another field
      */
     public function overlaps(self $other): bool

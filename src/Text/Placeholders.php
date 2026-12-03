@@ -63,7 +63,7 @@ final readonly class Placeholders
     }
 
     /**
-     * Value of a variable, following dots through arrays and object properties
+     * Value of a variable, following dots through arrays and object properties (Member)
      */
     public function value(string $path): mixed
     {
@@ -74,36 +74,9 @@ final readonly class Placeholders
         }
         $value = $this->vars[$first];
         foreach ($names as $name) {
-            $value = self::member($value, $name, $path);
+            $value = Member::of($value, $name, $path);
         }
         return $value;
-    }
-
-    /**
-     * Element of an array (or ArrayAccess), or public property of an object, by name
-     *
-     * @throws InvalidValueException if it hasn't any of that name
-     */
-    private static function member(mixed $value, string $name, string $path): mixed
-    {
-        if (is_array($value) && array_key_exists($name, $value)) {
-            return $value[$name];
-        }
-        if ($value instanceof \ArrayAccess && $value->offsetExists($name)) {
-            return $value[$name];
-        }
-        // Its public property (get_object_vars() called from outside sees only those, unlike
-        // property_exists()), or one it gives through __isset() and __get()
-        if (
-            is_object($value)
-            && (
-                array_key_exists($name, get_object_vars($value))
-                || method_exists($value, '__isset') && $value->__isset($name)
-            )
-        ) {
-            return $value->$name;
-        }
-        throw new InvalidValueException("unknown variable {{{$path}}}: no \"{$name}\" in " . get_debug_type($value));
     }
 
     /**
