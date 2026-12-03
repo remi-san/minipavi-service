@@ -7,6 +7,7 @@ namespace MiniPaviService\Message;
 use MiniPaviService\InvalidValueException;
 use MiniPaviService\Text\Placeholders;
 use MiniPaviService\Xml\XmlException;
+use MiniPaviService\Xml\XmlLocation;
 
 /**
  * A <message name="...">text</message> of an XML file: of a messages file
@@ -19,8 +20,7 @@ final readonly class MessageElement
     private function __construct(
         public string $name,
         public string $text,
-        private \SimpleXMLElement $element,
-        private string $file,
+        private XmlLocation $location,
     ) {}
 
     /**
@@ -35,7 +35,7 @@ final readonly class MessageElement
     public static function of(\SimpleXMLElement $element, string $file): self
     {
         $name = trim((string) $element['name']);
-        $message = new self($name, trim((string) $element), $element, $file);
+        $message = new self($name, trim((string) $element), XmlLocation::of($element, $file));
         if ($name === '') {
             throw $message->error('name is missing');
         }
@@ -53,8 +53,6 @@ final readonly class MessageElement
      */
     public function error(string $message): XmlException
     {
-        $line = dom_import_simplexml($this->element)->getLineNo();
-
-        return new XmlException("{$this->file} line {$line}: <message>: {$message}");
+        return new XmlException($this->location->errorMessage('message', $message));
     }
 }
