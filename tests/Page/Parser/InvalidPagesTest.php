@@ -124,23 +124,23 @@ final class InvalidPagesTest extends TestCase
         // With the line of <page>, as its other attributes
         yield 'no type' => [
             "<!-- a page -->\n<page/>",
-            'f.xml line 2: <page>: type is missing (type="static" or type="template")',
+            'f.xml line 2: <page>: type is missing (static, template)',
         ];
         yield 'unknown type' => [
             '<page type="dynamic"/>',
-            'f.xml line 1: <page>: type="dynamic" is unknown (type="static" or type="template")',
+            'f.xml line 1: <page>: unknown type "dynamic" (static, template)',
         ];
         yield 'unknown keyboard' => [
             "\n<page type=\"static\" keyboard=\"caps\"/>",
-            'f.xml line 2: <page>: keyboard="caps" is unknown (keyboard="uppercase" or keyboard="lowercase")',
+            'f.xml line 2: <page>: unknown keyboard "caps" (uppercase, lowercase)',
         ];
         yield 'unknown echo' => [
             '<page type="static" echo="yes"/>',
-            'f.xml line 1: <page>: echo="yes" is unknown (echo="on" or echo="off")',
+            'f.xml line 1: <page>: unknown echo "yes" (on, off)',
         ];
         yield 'unknown scroll' => [
             '<page type="static" scroll=""/>',
-            'f.xml line 1: <page>: scroll="" is unknown (scroll="on" or scroll="off")',
+            'f.xml line 1: <page>: unknown scroll "" (on, off)',
         ];
     }
 

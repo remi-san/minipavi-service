@@ -100,6 +100,30 @@ final class AttributeValuesTest extends TestCase
         (new AttributeValues(['color' => 'green']))->enum('color', Color::Red, Color::Blue);
     }
 
+    public function testARequiredEnumIsTheCaseOfTheAttributesValue(): void
+    {
+        self::assertSame(Color::Blue, (new AttributeValues(['color' => 'blue']))->requiredEnum(
+            'color',
+            ...Color::cases(),
+        ));
+    }
+
+    public function testARequiredEnumMissingIsAnErrorNamingTheCases(): void
+    {
+        $this->expectException(PageXmlException::class);
+        $this->expectExceptionMessage('color is missing (red, green, blue)');
+
+        (new AttributeValues([]))->requiredEnum('color', Color::Red, Color::Green, Color::Blue);
+    }
+
+    public function testARequiredEnumOtherThanTheCasesGivenIsAnErrorNamingThem(): void
+    {
+        $this->expectException(PageXmlException::class);
+        $this->expectExceptionMessage('unknown color "green" (red, blue)');
+
+        (new AttributeValues(['color' => 'green']))->requiredEnum('color', Color::Red, Color::Blue);
+    }
+
     public function testAColorIsTheOneNamedByTheAttribute(): void
     {
         $values = new AttributeValues(['color' => 'blue', 'bg' => 'red']);
