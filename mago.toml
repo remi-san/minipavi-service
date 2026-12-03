@@ -39,7 +39,6 @@ minimum-fail-level = "Note"
 # These size and complexity metrics are not enforced yet: they are turned on one at a time (#244)
 too-many-methods = { enabled = false }
 excessive-parameter-list = { enabled = false }
-halstead = { enabled = false }
 kan-defect = { enabled = false }
 # A test makes PCRE fail (no JIT, a backtrack limit of 0), which only ini_set() can do at run
 # time: only that test helper changes a setting, and it puts it back
