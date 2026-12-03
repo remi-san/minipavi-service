@@ -351,14 +351,9 @@ final class PageXsdTest extends TestCase
 
     public function testElementsAreThoseOfTheParser(): void
     {
-        $xpath = self::schema();
-        $names = [];
-        $nodes = $xpath->query(
+        $names = self::schemaValues(
             '//xs:group[@name="displayElement"]//xs:element/@name | //xs:element[@name="page"]//xs:element/@name',
         );
-        foreach ($nodes === false ? [] : $nodes as $name) {
-            $names[] = $name->nodeValue;
-        }
         $expected = [
             ...ElementFactory::of(
                 new PageFiles(__DIR__),
@@ -397,14 +392,24 @@ final class PageXsdTest extends TestCase
         return $errors;
     }
 
-    private static function schema(): \DOMXPath
+    /**
+     * Values of the nodes of the schema the XPath query finds (xs: its namespace), in order
+     *
+     * @return list<string>
+     */
+    private static function schemaValues(string $query): array
     {
         $document = new \DOMDocument();
         self::assertTrue($document->load(self::SCHEMA));
         $xpath = new \DOMXPath($document);
         $xpath->registerNamespace(prefix: 'xs', namespace: 'http://www.w3.org/2001/XMLSchema');
+        $values = [];
+        $nodes = $xpath->query($query);
+        foreach ($nodes === false ? [] : $nodes as $node) {
+            $values[] = (string) $node->nodeValue;
+        }
 
-        return $xpath;
+        return $values;
     }
 
     /**
@@ -415,12 +420,6 @@ final class PageXsdTest extends TestCase
      */
     private static function enumeration(string $type): array
     {
-        $values = [];
-        $nodes = self::schema()->query("//xs:simpleType[@name=\"{$type}\"]//xs:enumeration/@value");
-        foreach ($nodes === false ? [] : $nodes as $value) {
-            $values[] = (string) $value->nodeValue;
-        }
-
-        return $values;
+        return self::schemaValues("//xs:simpleType[@name=\"{$type}\"]//xs:enumeration/@value");
     }
 }
