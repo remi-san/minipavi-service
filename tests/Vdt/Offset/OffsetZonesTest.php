@@ -47,6 +47,7 @@ use MiniPaviService\Vdt\Screen\Zones;
 use MiniPaviService\Vdt\Vdt;
 use MiniPaviService\Vdt\Videotex;
 use MiniPaviService\Vdt\Writing\OffsetWriter;
+use MiniPaviService\Vdt\Writing\RepeatingOutput;
 use MiniPaviService\Vdt\Writing\Writer;
 use MiniPaviService\Vdt\Writing\WrittenCharacter;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -99,6 +100,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(Videotex::class)]
 #[CoversClass(OffsetWriter::class)]
 #[CoversClass(Writer::class)]
+#[CoversClass(RepeatingOutput::class)]
 #[CoversClass(WrittenCharacter::class)]
 final class OffsetZonesTest extends TestCase
 {

@@ -28,7 +28,8 @@ use MiniPaviService\Vdt\Videotex;
  */
 final class Writer
 {
-    private string $vdt = '';
+    // What it wrote, characters repeated with REP
+    private readonly RepeatingOutput $bytes;
     // Where the next character would go (null: unknown)
     private ?int $row = null;
     private ?int $col = null;
@@ -36,16 +37,10 @@ final class Writer
     // cursor), and the zones of what was written
     private Cursor $cursor;
     private Zones $zones;
-    // Last character sent, and how many more times it is to be repeated
-    private ?string $pending = null;
-    /** @var non-negative-int */
-    private int $repeat = 0;
-    // How many times the character printed before the content is to be written with REP
-    /** @var non-negative-int */
-    private int $priors = 0;
 
     public function __construct()
     {
+        $this->bytes = new RepeatingOutput();
         $this->cursor = new Cursor();
         $this->zones = new Zones();
     }
@@ -63,7 +58,7 @@ final class Writer
             $this->delimit($position, $zone);
             return;
         }
-        $this->put($bytes);
+        $this->bytes->put($bytes);
         $this->zones->draw($position, $this->cursor->attributes());
         $this->movePast($position);
     }
@@ -90,13 +85,13 @@ final class Writer
         $this->moveTo($position);
         $this->sendChangesTo($attributes);
         if ($delimiter === null) {
-            $this->putPrior();
+            $this->bytes->putPrior();
             $this->zones->draw($position, $this->cursor->attributes());
             $this->movePast($position);
             return;
         }
         $this->sendZone($delimiter);
-        $this->putPrior();
+        $this->bytes->putPrior();
         $this->cursor->delimit();
         $this->zones->delimiter($position, $this->cursor->attributes(), $this->cursor->zone());
         $this->movePast($position);
@@ -147,31 +142,7 @@ final class Writer
      */
     public function vdt(): string
     {
-        $this->flush();
-        return $this->vdt;
-    }
-
-    // A character, or one more repetition of the last one sent: sending anything else (a
-    // position, attributes) sends the repetitions first (flush()). They stop at the end of
-    // the row (movePast(): the next character is positioned again), so they are fewer than
-    // the most a REP gives (Videotex::MAX_REPEAT)
-    private function put(string $bytes): void
-    {
-        if ($this->pending === $bytes) {
-            $this->repeat++;
-            return;
-        }
-        $this->flush();
-        $this->vdt .= $bytes;
-        $this->pending = $bytes;
-    }
-
-    // One more repetition of the character printed before the content: sending anything
-    // else sends the REP first (flush()). Nothing was printed before it, so no other
-    // character waits to be repeated
-    private function putPrior(): void
-    {
-        $this->priors++;
+        return $this->bytes->toString();
     }
 
     // Whether a text space at position (at the cursor, its attributes sent) loses zone: the
@@ -185,7 +156,7 @@ final class Writer
     private function delimit(Position $position, Zone $zone): void
     {
         $this->sendZone($zone);
-        $this->put(' ');
+        $this->bytes->put(' ');
         $this->cursor->delimit();
         $this->zones->delimiter($position, $this->cursor->attributes(), $this->cursor->zone());
         $this->movePast($position);
@@ -251,21 +222,6 @@ final class Writer
 
     private function send(string $bytes): void
     {
-        $this->flush();
-        $this->vdt .= $bytes;
-    }
-
-    // Sends the repetitions of the last character: REP, or the character again when shorter;
-    // or those of the character printed before the content, REP
-    private function flush(): void
-    {
-        $repeated = str_repeat($this->pending ?? '', $this->repeat);
-        $this->vdt .= \strlen($repeated) <= 2 ? $repeated : Videotex::repeat($this->repeat);
-        $this->pending = null;
-        $this->repeat = 0;
-        if ($this->priors > 0) {
-            $this->vdt .= Videotex::repeat($this->priors);
-            $this->priors = 0;
-        }
+        $this->bytes->send($bytes);
     }
 }
