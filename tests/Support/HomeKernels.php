@@ -1,0 +1,71 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MiniPaviService\Tests\Support;
+
+use MiniPaviService\Controller\Parameters\NoParameters;
+use MiniPaviService\Controller\Request;
+use MiniPaviService\Controller\Response\DisplayPage;
+use MiniPaviService\Core\Routing\RouterBuilder;
+use MiniPaviService\Http\KernelBuilder;
+use MiniPaviService\Message\MessagesXmlParser;
+use MiniPaviService\Minitel\Position;
+use MiniPaviService\Vdt\Vdt;
+
+/**
+ * The Kernel of a service whose home page shows HOME, as the KernelBuilder tests build it, and
+ * what it sends
+ */
+final class HomeKernels
+{
+    // The context of the home page, as the service sends it to a browser
+    public const HOME_CONTEXT = '{"route":"home","states":{"home":"read-input"},"parameters":{"home":{}}}';
+
+    /**
+     * Builder of the Kernel, with nothing given yet: no key signing the context
+     */
+    public static function builder(): KernelBuilder
+    {
+        $routes = new RouterBuilder('home');
+        $routes->addRoute(
+            'home',
+            new CallbackController(
+                NoParameters::class,
+                static fn(Request $request) => new DisplayPage(Vdt::position(new Position(row: 1))->append(Vdt::text(
+                    'HOME',
+                ))),
+            ),
+        );
+        $router = $routes->build();
+
+        return KernelBuilder::for($router, (new MessagesXmlParser())->defaults());
+    }
+
+    /**
+     * Output of the Kernel built for a GET of /Svc/ with this query, by a browser unless told:
+     * the request is set in the globals, so a test calling it runs in a separate process. From
+     * the command line, PHP keeps the status code, but sends no headers
+     */
+    public static function serve(KernelBuilder $builder, string $query, string $userAgent = 'Mozilla/5.0'): string
+    {
+        $_SERVER['REQUEST_METHOD'] = 'GET';
+        $_SERVER['HTTP_USER_AGENT'] = $userAgent;
+        $_SERVER['HTTP_HOST'] = 'example.org';
+        $_SERVER['PHP_SELF'] = '/Svc/index.php';
+        $_SERVER['REQUEST_URI'] = '/Svc/' . ($query === '' ? '' : "?{$query}");
+        $_SERVER['QUERY_STRING'] = $query;
+        $get = [];
+        parse_str($query, $get);
+        $_GET = $get;
+
+        ob_start();
+        try {
+            $builder->build()->run();
+        } finally {
+            $output = (string) ob_get_clean();
+        }
+
+        return $output;
+    }
+}
