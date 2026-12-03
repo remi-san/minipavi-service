@@ -27,8 +27,8 @@ ignore = [
     { code = "invalid-return-statement", in = ["src/Core/Routing/Route.php"] },
     { code = "invalid-property-assignment-value", in = ["src/Core/Routing/RouteContext.php"] },
     # Placeholders (of templates and messages) read the property of an object they name
-    { code = "string-member-selector", in = ["src/Text/Placeholders.php"] },
-    { code = "ambiguous-object-property-access", in = ["src/Text/Placeholders.php"] },
+    { code = "string-member-selector", in = ["src/Text/Member.php"] },
+    { code = "ambiguous-object-property-access", in = ["src/Text/Member.php"] },
 ]
 
 [linter]
