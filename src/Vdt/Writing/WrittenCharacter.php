@@ -8,10 +8,8 @@ use MiniPaviService\Minitel\Position;
 use MiniPaviService\Vdt\Screen\Attributes;
 
 /**
- * What OffsetWriter writes of a character the content draws: the position it is written at,
- * and the bytes and attributes it is written with. The position is the one the content draws
- * it at, not moved yet, for what of it shows once moved (Move::asShown()), and the
- * moved one for where it is written (Move::character()): both are on the screen. Immutable.
+ * What OffsetWriter writes of a character the content draws: its position, bytes and
+ * attributes. Immutable.
  *
  * @internal
  */

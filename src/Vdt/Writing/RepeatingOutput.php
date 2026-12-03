@@ -7,12 +7,9 @@ namespace MiniPaviService\Vdt\Writing;
 use MiniPaviService\Vdt\Videotex;
 
 /**
- * The bytes Writer writes: a character sent again right after itself is repeated with REP,
- * or sent again when that is shorter, and the character printed before the content
- * (ScreenListener::priorCharacter()) is written with REP. The repetitions wait until anything
- * else is sent.
- *
- * It keeps what was sent (so it isn't readonly).
+ * The bytes Writer writes, a character sent again right after itself repeated with REP when
+ * that is shorter, as is the character printed before the content. The repetitions wait until
+ * anything else is sent.
  *
  * @internal
  */
@@ -28,9 +25,8 @@ final class RepeatingOutput
     private int $priors = 0;
 
     /**
-     * A character, or one more repetition of the last one sent: sending anything else (a
-     * position, attributes) sends the repetitions first. Writer stops them at the end of the
-     * row, so they are fewer than the most a REP gives (Videotex::MAX_REPEAT)
+     * A character, or one more repetition of the last one sent. Writer stops them at the end
+     * of the row, within what a REP gives (Videotex::MAX_REPEAT)
      */
     public function put(string $bytes): void
     {
@@ -44,9 +40,7 @@ final class RepeatingOutput
     }
 
     /**
-     * One more repetition of the character printed before the content: sending anything
-     * else sends the REP first. Nothing was printed before it, so no other character waits
-     * to be repeated
+     * One more repetition of the character printed before the content
      */
     public function putPrior(): void
     {

@@ -14,43 +14,19 @@ use MiniPaviService\Vdt\Screen\Zone;
 use MiniPaviService\Vdt\Vdt;
 
 /**
- * Writes again (MovedWriter) what content draws, moved by x columns right and y rows down
- * (Move): what Offset listens to while playing the content. Characters that end up off the
- * screen are dropped, and row 0, the status line, is not moved. The zones of the moved rows
- * are the content's, as far as they can be: as each screen shows once drawn (ShownScreen,
- * MovedShownScreen), up to the clear screen that erases it, or the end of the content.
+ * Writes again what content draws, moved by Move: what Offset listens to while playing it.
  *
- * On a row moved left, the zone the columns going off the screen leave starts again at a
- * delimiter written in the first text space it shows in, in the right half of a
- * double-width character left in column 1, or in the top half of a tall one left alone on
- * the last row, each written as a space (Move::character(), ShownScreen::restart(), #170,
- * #173), as what is drawn there isn't written. Where that zone shows a background or masking
- * in the text character moved to column 1, which has no column left before it for a
- * delimiter, that character gives its place up: it is written as a space, a delimiter of
- * that zone (glyph(), #198). Text moved to column 1 in a zone that is only underlined keeps
- * its glyph, and loses the zone up to that space. That space may be the top half of a tall
- * space drawn from the row below: the delimiter is written at normal height over it, once
- * that space is written. A delimiter something is drawn over later is written as a space, as
- * its zone doesn't last. Each text cell is written with the zone the cells written before it
- * leave (MovedWriter), so that the Writer starts no other.
- *
- * The character a REP repeats before any is drawn, printed before the content, can't be known
- * (ScreenListener::priorCharacter()): it is written with REP too, which repeats it as long as
- * nothing is printed before. It is moved as the space that stands in for it
- * (Move::character()): one column wide where only its right half stays in column 1, or where
- * only its left half shows in column 40, moved left.
- *
- * Its MovedWriter keeps where it is and what it wrote, and its MovedShownScreen the screen
- * being drawn, so it listens to one content only: it is only built, and played to, by write().
+ * On the Minitel, a text zone starts at a delimiter, a space. A row moved left can lose its
+ * delimiter to the columns going off the screen: the zone then starts again at a delimiter
+ * written in the first cell it shows in (MovedShownScreen::restartAt()), which gives its place
+ * up if it isn't a space. It listens to one content only, so only write() builds it.
  *
  * @internal
  */
 final readonly class OffsetWriter implements ScreenListener
 {
     /**
-     * @param MovedShownScreen $shown the screen being drawn, as it shows once drawn (not
-     *                                moved): up to the clear screen that erases it, or the
-     *                                end of the content
+     * @param MovedShownScreen $shown the screen being drawn, as it shows once drawn
      * @param MovedWriter $out writes what is drawn, moved
      */
     private function __construct(
@@ -72,12 +48,8 @@ final readonly class OffsetWriter implements ScreenListener
     }
 
     /**
-     * Writes a character drawn at position, moved. Where the zone of the columns going off
-     * the screen starts again in it (MovedShownScreen::restartAt()), on its row or, for a tall
-     * one, on the row above, it is written as a space (#198): a delimiter of that zone, as
-     * high as it is where its top half shows that zone too (ShownScreen::showsOnTop()),
-     * otherwise a tall space with a delimiter at normal height over each half whose row
-     * starts a zone again there
+     * Writes a character drawn at position, moved: as a delimiter where a lost zone starts
+     * again in it, on its row or, for a tall one, on the row above
      */
     public function glyph(Position $position, string $bytes, Attributes $attributes): void
     {
@@ -88,6 +60,7 @@ final readonly class OffsetWriter implements ScreenListener
             $this->out->glyph($position, $bytes, $attributes);
             return;
         }
+        // As high as the character, unless its top half shows another zone
         if ($restart !== null && (!$tall || $this->shown->showsOnTop($position, $restart))) {
             $this->out->delimiter($position, $attributes, $restart);
             return;
@@ -108,11 +81,8 @@ final readonly class OffsetWriter implements ScreenListener
     }
 
     /**
-     * The character printed before the content, written with REP (MovedWriter::priorCharacter()).
-     * Where the zone of the columns going off the screen starts again
-     * (MovedShownScreen::restartAt()), the space that stands in for it is a delimiter of that
-     * zone: its attributes are written just before it, which wait, as in the content, if that
-     * character isn't a space
+     * Writes the character printed before the content with REP: a delimiter where a lost zone
+     * starts again in it
      */
     public function priorCharacter(Position $position, Attributes $attributes, ?Zone $delimiter): void
     {
@@ -132,13 +102,8 @@ final readonly class OffsetWriter implements ScreenListener
     }
 
     /**
-     * CAN, moved: the cleared cells of the moved row stop at the screen's last column
-     * (MovedWriter::clearLine()). Moved left, they must stop before the columns that came
-     * from beyond the screen: its spaces are written one by one instead, each told to this
-     * writer as drawn (ClearedSpaces): the first a delimiter (delimiter(): written while it
-     * shows), the others as any space (glyph(): one where the zone of the columns gone off
-     * the screen starts again a delimiter, a tall one's top half in the zone of the row
-     * above)
+     * Writes a CAN, moved. On a row moved left, its spaces are written one by one
+     * (ClearedSpaces), as a CAN would clear the columns coming from beyond the screen
      */
     public function clearLine(Position $position, Attributes $attributes, ?Zone $delimiter): void
     {
@@ -146,14 +111,13 @@ final readonly class OffsetWriter implements ScreenListener
             (new ClearedSpaces($position, $attributes, $delimiter))->tellTo($this);
             return;
         }
-        // A delimiter drawn over, on its row and in double height the row above: its zone
-        // doesn't last, nor is it written
+        // A delimiter drawn over isn't written: its zone doesn't last
         $this->out->clearLine($position, $attributes, $this->shown->shows($position, $attributes) ? $delimiter : null);
     }
 
     /**
      * Writes a delimiter of zone at normal height over the half of a tall space at position,
-     * once that space is written, if the zone starts again there
+     * if the zone starts again there
      */
     private function delimitHalf(Position $position, Attributes $attributes, ?Zone $zone): void
     {
