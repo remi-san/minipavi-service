@@ -71,6 +71,8 @@ final class G2
         'ō' => 'o',
         '’' => "'",
         "\u{A0}" => ' ',
+        // The narrow no-break space: a French thousands separator, and before ; : ! ?
+        "\u{202F}" => ' ',
         'ň' => 'n',
         'ć' => 'c',
         'ř' => 'r',
@@ -115,6 +117,8 @@ final class G2
         '»' => '"',
         '“' => '"',
         '”' => '"',
+        '„' => '"',
+        '‘' => "'",
         '–' => '-',
         '—' => '-',
         '…' => '...',

@@ -59,7 +59,13 @@ final class VdtTest extends TestCase
      */
     public function testTextShowsTypographicCharactersAsTheirClosestAscii(): void
     {
-        self::assertStringStartsWith('"a" "b" c-d-e... 5EUR ', Screen::of(Vdt::text('«a» “b” c–d—e… 5€'))->line(1));
+        self::assertStringStartsWith(
+            '"a" "b" c-d-e... 5EUR \'c\' "d" ',
+            Screen::of(Vdt::text('«a» “b” c–d—e… 5€ ‘c’ „d“'))->line(1),
+        );
+        // The narrow no-break space (a French thousands separator, and before ; : ! ?) as a
+        // space, as the no-break space is
+        self::assertStringStartsWith('1 000 EUR ! ', Screen::of(Vdt::text("1\u{202F}000\u{A0}€\u{202F}!"))->line(1));
     }
 
     /**
