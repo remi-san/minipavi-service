@@ -5,16 +5,20 @@ declare(strict_types=1);
 namespace MiniPaviService\Vdt;
 
 /**
- * Text (UTF-8) as Videotex: accented and special characters in G2 (SS2, then their code),
- * others as the closest letter, as MiniPaviCli's toG2() does, except where MiniPavi's
- * emulator shows it wrong (CodesTest names each case). Every Latin-1 letter is sent as
- * something a Minitel shows
+ * Text (UTF-8) as Videotex, as the Minitel shows it: the accented and special characters it
+ * has in G2 (SS2, then their code), and each other character as the closest ASCII, or as
+ * the ? it shows for a character it doesn't have. Every byte sent is a 7-bit one, so that
+ * the Minitel shows what Screen shows. This follows MiniPaviCli's toG2(), except where
+ * MiniPavi's emulator shows it wrong (CodesTest names each case)
  *
  * @internal
  */
 final class G2
 {
-    // Each character, and what it is sent as: replaced in this order
+    // What the Minitel shows for a character it doesn't have
+    private const UNKNOWN = '?';
+
+    // The characters the Minitel has, and their G2 code
     private const CHARACTERS = [
         'é' => Videotex::G2 . "\x42e",
         'è' => Videotex::G2 . "\x41e",
@@ -26,27 +30,16 @@ final class G2
         'À' => Videotex::G2 . "\x41A",
         'Ç' => Videotex::G2 . "\x4BC",
         'Ê' => Videotex::G2 . "\x43E",
-        'β' => 'b',
-        'ß' => 'ss',
         'œ' => Videotex::G2 . "\x7A",
         'Œ' => Videotex::G2 . "\x6A",
-        'ü' => 'u',
         'û' => Videotex::G2 . "\x43\x75",
-        'ú' => 'u',
         'ù' => Videotex::G2 . "\x41\x75",
-        'ö' => 'o',
         'ô' => Videotex::G2 . "\x43\x6F",
-        'ó' => 'o',
-        'ò' => 'o',
         'ï' => Videotex::G2 . "\x48\x69",
         'î' => Videotex::G2 . "\x43\x69",
-        'í' => 'i',
-        'ì' => 'i',
         'ë' => Videotex::G2 . "\x48\x65",
         'Ë' => Videotex::G2 . "\x48E",
-        'ä' => 'a',
         'â' => Videotex::G2 . "\x43\x61",
-        'á' => 'a',
         '£' => Videotex::G2 . "\x23",
         '°' => Videotex::G2 . "\x30",
         '±' => Videotex::G2 . "\x31",
@@ -59,6 +52,21 @@ final class G2
         '½' => Videotex::G2 . "\x3D",
         '¾' => Videotex::G2 . "\x3E",
         'Â' => Videotex::G2 . "\x43A",
+    ];
+
+    // Characters the Minitel doesn't have, and the closest ASCII it is shown as
+    private const SUBSTITUTES = [
+        'β' => 'b',
+        'ß' => 'ss',
+        'ü' => 'u',
+        'ú' => 'u',
+        'ö' => 'o',
+        'ó' => 'o',
+        'ò' => 'o',
+        'í' => 'i',
+        'ì' => 'i',
+        'ä' => 'a',
+        'á' => 'a',
         'Î' => 'I',
         'ō' => 'o',
         '’' => "'",
@@ -70,7 +78,7 @@ final class G2
         'š' => 's',
         'ą' => 'a',
         'ā' => 'a',
-        // The other Latin-1 letters, which the Minitel doesn't have: without their accent
+        // The other Latin-1 letters: without their accent
         'Á' => 'A',
         'Ã' => 'A',
         'Ä' => 'A',
@@ -102,20 +110,53 @@ final class G2
         'ø' => 'o',
         'þ' => 'th',
         'ÿ' => 'y',
-        // Nothing like it on the Minitel: the ? it shows for a character it doesn't have
-        '§' => '?',
+        // Typographic characters
+        '«' => '"',
+        '»' => '"',
+        '“' => '"',
+        '”' => '"',
+        '–' => '-',
+        '—' => '-',
+        '…' => '...',
+        '€' => 'EUR',
     ];
 
     /**
-     * The text as Videotex: control characters, and the bytes MiniPaviCli takes as undefined
-     * left in a character not encoded, become spaces. Characters holding those bytes (←, ō,
-     * ā) are encoded first, as MiniPaviCli would replace them
+     * The text as Videotex: control characters become spaces, and each character the
+     * Minitel has neither in G2 nor as a substitute (SUBSTITUTES) a single ?, as does each
+     * byte that isn't UTF-8
      */
     public static function encode(string $text): string
     {
-        $text = preg_replace('/[\x00-\x1F]/', replacement: ' ', subject: $text) ?? $text;
-        $text = strtr($text, self::CHARACTERS);
+        return strtr(self::shown($text), self::CHARACTERS);
+    }
 
-        return preg_replace('/[\x81\x8D\x8F\x90\x9D]/', replacement: ' ', subject: $text) ?? $text;
+    /**
+     * Characters the Minitel shows for the text, each taking a cell (two in double width)
+     */
+    public static function length(string $text): int
+    {
+        return mb_strlen(self::shown($text));
+    }
+
+    /**
+     * The text (UTF-8) as the Minitel shows it: ASCII and the characters it has in G2
+     */
+    private static function shown(string $text): string
+    {
+        $text = preg_replace('/[\x00-\x1F]/', replacement: ' ', subject: $text) ?? $text;
+        $text = strtr($text, self::SUBSTITUTES);
+
+        // A character (a byte from 0xC0, and the bytes from 0x80 to 0xBF after it), or a
+        // byte from 0x80 out of one
+        $shown = preg_replace_callback(
+            '/[\xC0-\xFF][\x80-\xBF]*|[\x80-\xBF]/',
+            static fn(array $character): string => \array_key_exists($character[0], self::CHARACTERS)
+                ? $character[0]
+                : self::UNKNOWN,
+            $text,
+        );
+
+        return $shown ?? $text;
     }
 }

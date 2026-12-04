@@ -53,6 +53,43 @@ final class VdtTest extends TestCase
         self::assertStringStartsWith('? 1 ', Screen::of(Vdt::text('§ 1'))->line(1));
     }
 
+    /**
+     * Typographic characters the Minitel doesn't have are shown as the closest ASCII,
+     * € as EUR
+     */
+    public function testTextShowsTypographicCharactersAsTheirClosestAscii(): void
+    {
+        self::assertStringStartsWith('"a" "b" c-d-e... 5EUR ', Screen::of(Vdt::text('«a» “b” c–d—e… 5€'))->line(1));
+    }
+
+    /**
+     * Any other character the Minitel doesn't have is shown as one ?, whatever its length
+     * in UTF-8, as are bytes that aren't UTF-8
+     *
+     * @return iterable<string, array{string, string}> the text, then what the screen shows
+     */
+    public static function charactersTheMinitelDoesntHave(): iterable
+    {
+        yield 'two bytes' => ['Łódź čas', '?od? ?as'];
+        yield 'three bytes' => ['a✓b', 'a?b'];
+        yield 'four bytes' => ['a😀b', 'a?b'];
+        yield 'not UTF-8' => ["a\xFFb\xC3", 'a?b?'];
+    }
+
+    /**
+     * The screen shows what the Minitel shows with the bytes sent: MiniPaviCli::send() sends
+     * them in 7 bits, each byte left out of 7 bits as ?, which leaves Vdt's text as it is
+     */
+    #[DataProvider('charactersTheMinitelDoesntHave')]
+    public function testTextShowsACharacterTheMinitelDoesntHaveAsOneQuestionMark(string $text, string $shown): void
+    {
+        $bytes = Vdt::text($text)->toString();
+        $sent = mb_convert_encoding($bytes, to_encoding: '7bit');
+
+        self::assertSame($bytes, $sent);
+        self::assertStringStartsWith($shown . ' ', Screen::of(Vdt::text($text))->line(1));
+    }
+
     public function testJoinsContents(): void
     {
         $a = new Vdt("\x0C");

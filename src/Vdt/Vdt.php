@@ -27,8 +27,9 @@ final readonly class Vdt
     ) {}
 
     /**
-     * Text (UTF-8), its accented and special characters encoded in G2; control characters
-     * become spaces
+     * Text (UTF-8), as the Minitel shows it: its accented and special characters encoded in
+     * G2, the others it doesn't have as the closest ASCII (… as ..., € as EUR), or as ?;
+     * control characters become spaces
      */
     public static function text(string $text): self
     {
