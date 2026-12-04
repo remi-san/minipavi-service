@@ -71,8 +71,10 @@ final readonly class HtmlRenderer
     }
 
     /**
-     * The CSS of render()'s screen, its font included, read now. It sets for the page --w and
-     * --h (a cell's size), --pad (the screen's padding) and --font (the Minitel font)
+     * The CSS of render()'s screen, its font included, read now: a page shows it once, and a
+     * renderer serves one request (a Kernel's), so keeping the font would read it no less. It
+     * sets for the page --w and --h (a cell's size), --pad (the screen's padding) and --font
+     * (the Minitel font)
      *
      * @throws InvalidValueException if the font file can't be read
      */
