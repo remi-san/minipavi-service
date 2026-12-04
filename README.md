@@ -1013,7 +1013,15 @@ new Vdt("\x0C");                            // raw Videotex
 Vdt::line0('Choix inconnu');               // on the status line (MiniPaviCli's writeLine0())
 $page->display($terminal)->append(Vdt::line0('Bienvenue'));  // one after the other
 Vdt::join($a, $b, $c);
+Vdt::textColor(Color::Red)->append(Vdt::backgroundColor(Color::Blue));  // colours
+Vdt::attributes(Inversion::Inverse, CharacterSize::DoubleWidth);        // attributes
 ```
+
+Attributes are typed: `Vdt::attributes()` sets those of `Vdt\Screen\Attribute` (a
+`CharacterSize`, `Inversion`, `Underlining`, `Blinking`, `Masking`, a `TextColor` or a
+`BackgroundColor`), in the order given; `Vdt::textColor()` and `Vdt::backgroundColor()` set a
+colour (the background colour applying from the next delimiter, and nothing set for `null`),
+and `Vdt::clearLine()` clears the row from the cursor (CAN).
 
 A `Vdt` keeps its bytes, and reads them only to play, show or move them (below).
 
