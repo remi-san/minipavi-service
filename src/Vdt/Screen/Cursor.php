@@ -41,9 +41,7 @@ final class Cursor
     public static function at(Position $position, Attributes $attributes): self
     {
         $cursor = new self();
-        $cursor->row = $position->row;
-        $cursor->col = $position->col;
-        $cursor->attributes = $attributes;
+        $cursor->restore(new CursorState($position->row, $position->col, $attributes, Zone::none()));
 
         return $cursor;
     }

@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace MiniPaviService\Vdt\Screen;
 
 /**
- * Where a cursor is, and what it draws with: what Cursor keeps when a positioning brings it
- * onto row 0, the status row, to go back to when it leaves the row. Immutable.
+ * The state of a cursor: where it is, and what it draws with (its attributes and its zone).
+ * Cursor sets itself from one (as a positioning leaves it, positioned()), and keeps one when a
+ * positioning brings it onto row 0, the status row, to go back to when it leaves the row.
+ * Immutable.
  *
  * @internal
  */
