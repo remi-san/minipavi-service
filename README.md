@@ -210,11 +210,11 @@ KernelBuilder::for($router, $messages)
     captured as the body of the HTTP response. It reads the request from PHP's globals (the
     body from `php://input`, the `User-Agent` from `$_SERVER`), not from the PSR-7 request
     `Client::exchange()` is given, which it can't be given: what a handler or middleware
-    changes in that request isn't what the service sees from the gateway. It is the only class calling `MiniPaviCli`. A
-    test can give the client a gateway of its own, which implements `read()` and a method
-    sending the response for each command: `waitForKey()`, `readInput()` (with the
-    `InputCommand`), `readForm()` (with the `FormCommand`, sent as MiniPavi's `InputForm`)
-    and `callService()` (with the `ServiceCallCommand`);
+    changes in that request isn't what the service sees from the gateway. It is the only
+    class calling `MiniPaviCli`. A test can give the client a gateway of its own, which
+    implements `read()` and a method sending the response for each command: `waitForKey()`,
+    `readInput()` (with the `InputCommand`), `readForm()` (with the `FormCommand`, sent as
+    MiniPavi's `InputForm`) and `callService()` (with the `ServiceCallCommand`);
   - **`HtmlClient`** (in `Client\Html\`), for a browser: it shows the service's screen as an HTML page
     (`HtmlRenderer`), and lets the user navigate it as on a Minitel. The first request is a
     connection, at the default route, as the gateway's. The page is a form posting back to its URL,
