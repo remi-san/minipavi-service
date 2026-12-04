@@ -59,20 +59,8 @@ final readonly class FormField
         if ($before->name === $this->name) {
             throw new InvalidValueException("Two fields of the form are named \"{$this->name}\"");
         }
-        if ($before->overlaps($this)) {
+        if ($before->span->overlaps($this->span)) {
             throw new InvalidValueException("Fields \"{$before->name}\" and \"{$this->name}\" overlap");
         }
-    }
-
-    /**
-     * Whether it shares a cell with another field
-     */
-    public function overlaps(self $other): bool
-    {
-        return (
-            $this->span->start->row === $other->span->start->row
-            && $this->span->start->col < ($other->span->start->col + $other->span->length)
-            && $other->span->start->col < ($this->span->start->col + $this->span->length)
-        );
     }
 }

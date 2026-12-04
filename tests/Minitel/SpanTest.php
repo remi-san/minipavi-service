@@ -59,4 +59,49 @@ final class SpanTest extends TestCase
 
         $build();
     }
+
+    /**
+     * @return iterable<string, array{int, int}>
+     */
+    public static function overlapping(): iterable
+    {
+        // The first span: row 5, columns 10 to 19
+        yield 'ending on its first column' => [5, 6];
+        yield 'starting on its last column' => [19, 5];
+        yield 'inside it' => [12, 2];
+        yield 'over it' => [9, 12];
+        yield 'the same' => [10, 10];
+    }
+
+    #[DataProvider('overlapping')]
+    public function testOverlapsASpanSharingACell(int $col, int $length): void
+    {
+        $first = new Span(new Position(5, 10), 10);
+        $second = new Span(new Position(5, $col), $length);
+
+        self::assertTrue($first->overlaps($second));
+        self::assertTrue($second->overlaps($first));
+    }
+
+    /**
+     * @return iterable<string, array{int, int, int}>
+     */
+    public static function besides(): iterable
+    {
+        // The first span: row 5, columns 10 to 19
+        yield 'just before it' => [5, 5, 5];
+        yield 'just after it' => [5, 20, 5];
+        yield 'on the row before' => [4, 10, 10];
+        yield 'on the row after' => [6, 10, 10];
+    }
+
+    #[DataProvider('besides')]
+    public function testDoesntOverlapASpanSharingNoCell(int $row, int $col, int $length): void
+    {
+        $first = new Span(new Position(5, 10), 10);
+        $second = new Span(new Position($row, $col), $length);
+
+        self::assertFalse($first->overlaps($second));
+        self::assertFalse($second->overlaps($first));
+    }
 }

@@ -130,9 +130,6 @@ final class InputFormTest extends TestCase
         $first = new FormField('first', new Span(new Position(5, 10), 10));
         $second = new FormField('second', new Span(new Position(5, $col), $length));
 
-        self::assertTrue($first->overlaps($second));
-        self::assertTrue($second->overlaps($first));
-
         $this->expectException(InvalidValueException::class);
         $this->expectExceptionMessage('Fields "first" and "second" overlap');
 
@@ -155,16 +152,17 @@ final class InputFormTest extends TestCase
         $first = new FormField('first', new Span(new Position(5, 10), 10));
         $second = new FormField('second', new Span(new Position(5, $col), $length));
 
-        self::assertFalse($first->overlaps($second));
-        self::assertFalse($second->overlaps($first));
         self::assertCount(2, (new InputForm([$first, $second]))->fields);
     }
 
-    public function testFieldsOnOtherRowsDontOverlap(): void
+    public function testFieldsOnOtherRowsCanBeInTheSameColumns(): void
     {
-        self::assertFalse((new FormField('a', new Span(new Position(5, 10), 10)))->overlaps(
+        $form = new InputForm([
+            new FormField('a', new Span(new Position(5, 10), 10)),
             new FormField('b', new Span(new Position(6, 10), 10)),
-        ));
+        ]);
+
+        self::assertCount(2, $form->fields);
     }
 
     public function testAFieldHasAName(): void

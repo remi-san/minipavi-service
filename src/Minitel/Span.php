@@ -24,10 +24,27 @@ final readonly class Span
         ?int $length = null,
     ) {
         $this->length = $length ?? (ScreenSize::COLS + 1 - $start->col);
-        if ($this->length < 1 || ($start->col + $this->length - 1) > ScreenSize::COLS) {
+        if ($this->length < 1 || $this->lastColumn() > ScreenSize::COLS) {
             throw new InvalidValueException(
                 "Length {$this->length} from column {$start->col} goes past column " . ScreenSize::COLS,
             );
         }
+    }
+
+    /**
+     * Whether it shares a cell with other: on the same row, their columns overlap
+     */
+    public function overlaps(self $other): bool
+    {
+        return (
+            $this->start->row === $other->start->row
+            && $this->start->col <= $other->lastColumn()
+            && $other->start->col <= $this->lastColumn()
+        );
+    }
+
+    private function lastColumn(): int
+    {
+        return $this->start->col + $this->length - 1;
     }
 }
