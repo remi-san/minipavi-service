@@ -126,6 +126,30 @@ final class ElementLayoutTest extends TestCase
         );
     }
 
+    /**
+     * @return iterable<string, array{string, bool, bool}> the size, then whether its
+     *                                                       characters are wide, and tall
+     */
+    public static function sizes(): iterable
+    {
+        yield 'normal' => ['normal', false, false];
+        yield 'double height' => ['double-height', false, true];
+        yield 'double width' => ['double-width', true, false];
+        yield 'double size' => ['double', true, true];
+    }
+
+    #[DataProvider('sizes')]
+    public function testTextIsDrawnInItsSize(string $size, bool $wide, bool $tall): void
+    {
+        $page = $this->pages->parse("<page type=\"static\"><text row=\"5\" size=\"{$size}\">A</text></page>");
+
+        $cell = Screen::of($page->display(new Terminal()))->cell(5, 1) ?? self::fail('Nothing in row 5, column 1');
+
+        self::assertSame('A', $cell->text());
+        self::assertSame($wide, $cell->attributes->isDoubleWidth());
+        self::assertSame($tall, $cell->attributes->isDoubleHeight());
+    }
+
     public function testValuesMayHaveSpacesAroundThem(): void
     {
         // As the schema reads them (it collapses the spaces of numbers, files, tests and keys)

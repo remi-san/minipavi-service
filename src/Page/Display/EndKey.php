@@ -9,7 +9,6 @@ use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\ScreenSize;
 use MiniPaviService\Minitel\Terminal;
 use MiniPaviService\Vdt\Vdt;
-use MiniPaviService\Vdt\Videotex;
 
 /**
  * Hint telling how to come back to this screen (<endkey> in the page XML format): the key
@@ -41,7 +40,7 @@ final readonly class EndKey implements Element
 
             return Vdt::join(
                 Vdt::position($start),
-                new Vdt(Videotex::textColor(Color::White)),
+                Vdt::textColor(Color::White),
                 Vdt::text($this->shiftLabel),
                 Key::badge($this->label, $this->color, $start->col + $shiftWidth),
             );

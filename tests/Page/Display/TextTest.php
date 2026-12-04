@@ -8,9 +8,9 @@ use MiniPaviService\Minitel\Color;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\ScreenSize;
 use MiniPaviService\Minitel\Terminal;
-use MiniPaviService\Page\Display\Size;
 use MiniPaviService\Page\Display\Text;
 use MiniPaviService\Page\Display\TextStyle;
+use MiniPaviService\Vdt\Screen\Attribute\CharacterSize;
 use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Vdt;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -84,28 +84,28 @@ final class TextTest extends TestCase
         ];
         // A double-width space in columns 8 and 9, and one after the text
         yield 'double width' => [
-            self::text('Sans', col: 10, size: Size::DoubleWidth),
+            self::text('Sans', col: 10, size: CharacterSize::DoubleWidth),
             '         SSaannss',
             '       RRRRRRRRRR..',
         ];
         yield 'double width, filled' => [
-            self::text('Rouge', col: 10, size: Size::DoubleWidth, fill: true),
+            self::text('Rouge', col: 10, size: CharacterSize::DoubleWidth, fill: true),
             '         RRoouuggee',
             '       ' . str_repeat('R', times: 33),
         ];
         // No room for a double-width space before the text: it moves to column 3
         yield 'double width, at column 2' => [
-            self::text('Sans', col: 2, size: Size::DoubleWidth),
+            self::text('Sans', col: 2, size: CharacterSize::DoubleWidth),
             '  SSaannss',
             'RRRRRRRRRR..',
         ];
         yield 'double height' => [
-            self::text('Sans', col: 10, size: Size::DoubleHeight),
+            self::text('Sans', col: 10, size: CharacterSize::DoubleHeight),
             '         Sans',
             '        RRRRR.',
         ];
         yield 'double size' => [
-            self::text('Sans', col: 10, size: Size::Double),
+            self::text('Sans', col: 10, size: CharacterSize::Double),
             '         SSaannss',
             '       RRRRRRRRRR..',
         ];
@@ -128,7 +128,7 @@ final class TextTest extends TestCase
         yield 'accented' => [self::text('Été', centered: true), str_repeat(' ', times: 18) . 'Été'];
         // 8 columns: from column 17
         yield 'double width' => [
-            self::text('Sans', centered: true, size: Size::DoubleWidth),
+            self::text('Sans', centered: true, size: CharacterSize::DoubleWidth),
             str_repeat(' ', times: 16) . 'SSaannss',
         ];
     }
@@ -154,29 +154,26 @@ final class TextTest extends TestCase
      * The space before and after the text are in its size: two columns in double width, on
      * both rows in double height
      *
-     * @return iterable<string, array{Size, int, int}> the size, then the column of the space
+     * @return iterable<string, array{CharacterSize, int, int}> the size, then the column of the space
      *                                                 before it and of the space after it
      */
     public static function sizes(): iterable
     {
-        yield 'double width' => [Size::DoubleWidth, 8, 18];
-        yield 'double height' => [Size::DoubleHeight, 9, 14];
-        yield 'double size' => [Size::Double, 8, 18];
+        yield 'double width' => [CharacterSize::DoubleWidth, 8, 18];
+        yield 'double height' => [CharacterSize::DoubleHeight, 9, 14];
+        yield 'double size' => [CharacterSize::Double, 8, 18];
     }
 
     #[DataProvider('sizes')]
-    public function testSpacesAroundTheTextAreInItsSize(Size $size, int $before, int $after): void
+    public function testSpacesAroundTheTextAreInItsSize(CharacterSize $size, int $before, int $after): void
     {
         $screen = Screen::of(self::text('Sans', col: 10, size: $size)->toVdt(new Terminal()));
 
         foreach ([$before, $after] as $col) {
             $space = $screen->cell(self::ROW, $col) ?? self::fail("Nothing at column {$col}");
             self::assertSame(' ', $space->bytes);
-            self::assertSame($size->width(), $space->attributes->width());
-            self::assertSame(
-                $size === Size::DoubleHeight || $size === Size::Double,
-                $space->attributes->isDoubleHeight(),
-            );
+            self::assertSame($size->isWide(), $space->attributes->isDoubleWidth());
+            self::assertSame($size->isTall(), $space->attributes->isDoubleHeight());
         }
     }
 
@@ -240,12 +237,12 @@ final class TextTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{Size}>
+     * @return iterable<string, array{CharacterSize}>
      */
     public static function wideSizes(): iterable
     {
-        yield 'double width' => [Size::DoubleWidth];
-        yield 'double size' => [Size::Double];
+        yield 'double width' => [CharacterSize::DoubleWidth];
+        yield 'double size' => [CharacterSize::Double];
     }
 
     /**
@@ -253,7 +250,7 @@ final class TextTest extends TestCase
      * size after it: nothing is written after it, so that the row stays 40 columns wide
      */
     #[DataProvider('wideSizes')]
-    public function testWideTextUpToTheColumnBeforeTheLastHasNothingAfterIt(Size $size): void
+    public function testWideTextUpToTheColumnBeforeTheLastHasNothingAfterIt(CharacterSize $size): void
     {
         $screen = Screen::of(self::text('Fin', col: 34, size: $size)->toVdt(new Terminal()));
 
@@ -274,7 +271,7 @@ final class TextTest extends TestCase
      * double size): the row is cleared at normal width, keeping the height (MiniPavi's
      * emulator)
      *
-     * @return iterable<string, array{?Size, list<int>, string, string}> the size, the rows it
+     * @return iterable<string, array{?CharacterSize, list<int>, string, string}> the size, the rows it
      *                                                                      paints, then each
      *                                                                      one as shown and
      *                                                                      its backgrounds
@@ -292,9 +289,9 @@ final class TextTest extends TestCase
             str_repeat('.', times: 7) . str_repeat('R', times: 33),
         ];
         yield 'normal size' => [null, [self::ROW], ...$narrow];
-        yield 'double height' => [Size::DoubleHeight, [self::ROW - 1, self::ROW], ...$narrow];
-        yield 'double width' => [Size::DoubleWidth, [self::ROW], ...$wide];
-        yield 'double size' => [Size::Double, [self::ROW - 1, self::ROW], ...$wide];
+        yield 'double height' => [CharacterSize::DoubleHeight, [self::ROW - 1, self::ROW], ...$narrow];
+        yield 'double width' => [CharacterSize::DoubleWidth, [self::ROW], ...$wide];
+        yield 'double size' => [CharacterSize::Double, [self::ROW - 1, self::ROW], ...$wide];
     }
 
     /**
@@ -302,7 +299,7 @@ final class TextTest extends TestCase
      */
     #[DataProvider('filledSizes')]
     public function testFilledTextLeavesTheRowsAfterIt(
-        ?Size $size,
+        ?CharacterSize $size,
         array $painted,
         string $shown,
         string $backgrounds,
@@ -330,7 +327,7 @@ final class TextTest extends TestCase
         string $text,
         int $col = 1,
         bool $centered = false,
-        ?Size $size = null,
+        ?CharacterSize $size = null,
         bool $fill = false,
     ): Text {
         return new Text(

@@ -11,7 +11,6 @@ use MiniPaviService\Minitel\InputValues;
 use MiniPaviService\Minitel\Terminal;
 use MiniPaviService\Page;
 use MiniPaviService\Vdt\Vdt;
-use MiniPaviService\Vdt\Videotex;
 
 /**
  * Page of the page XML format (PageXmlParser): sets the Minitel up, clears the screen and
@@ -33,19 +32,14 @@ final readonly class MinitelPage implements Page
     ) {}
 
     /**
-     * The setup, a clear screen, the cursor off, then the content, drawn for data (the
-     * variables of a template; a static page doesn't use them)
+     * The setup, a clear screen (which turns the cursor off), then the content, drawn for
+     * data (the variables of a template; a static page doesn't use them)
      *
      * @param array<string, mixed> $data
      */
     public function display(Terminal $terminal, array $data = []): Vdt
     {
-        return Vdt::join(
-            $this->setup->toVdt(),
-            Vdt::clearScreen(),
-            new Vdt(Videotex::CURSOR_OFF),
-            $this->content->display($data)->toVdt($terminal),
-        );
+        return Vdt::join($this->setup->toVdt(), Vdt::clearScreen(), $this->content->display($data)->toVdt($terminal));
     }
 
     public function inputCommand(?InputValues $prefill = null): ?ReadingCommand

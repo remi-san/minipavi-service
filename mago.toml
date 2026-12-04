@@ -58,6 +58,9 @@ exclude = [
     "src/Controller/Pagination/Paginator.php",
     # Typed readers of one element's attributes, one per kind of value
     "src/Page/Building/AttributeValues.php",
+    # The Videotex DSL: a named constructor per kind of content (text, position, attributes,
+    # clear screen or line, repeat), and joining contents
+    "src/Vdt/Vdt.php",
     # The cell attributes value object: a wither and a read per attribute
     "src/Vdt/Screen/Attributes.php",
     # A zone value: what it shows, and the attributes waiting for its next delimiter

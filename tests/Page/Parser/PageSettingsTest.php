@@ -43,6 +43,7 @@ use MiniPaviService\Tests\Support\ParsedPages;
 use MiniPaviService\Tests\Support\ScreenRows;
 use MiniPaviService\Tests\Support\TestMessage;
 use MiniPaviService\Vdt\Vdt;
+use MiniPaviService\Vdt\Videotex;
 use MiniPaviService\Xml\XmlElements;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -137,6 +138,20 @@ final class PageSettingsTest extends TestCase
             Scroll::Off->sequence() . Vdt::clearScreen()->toString(),
             $this->pages->parse('<page type="static" scroll="off"/>')->display(new Terminal())->toString(),
         );
+    }
+
+    /**
+     * The clear screen turns the cursor off: a page sends CURSOR_OFF once, not again after it
+     */
+    public function testDisplayTurnsTheCursorOffOnce(): void
+    {
+        $static = $this->pages->parse('<page type="static"><text row="1">x</text><key row="3">Envoi</key></page>');
+        $template = $this->pages->parse('<page type="template"><text row="1">{{x}}</text></page>');
+
+        self::assertSame(1, substr_count($static->display(new Terminal())->toString(), Videotex::CURSOR_OFF));
+        self::assertSame(1, substr_count($template->display(new Terminal(), [
+            'x' => 'y',
+        ])->toString(), Videotex::CURSOR_OFF));
     }
 
     public function testPageRedefinesMessagesOfTheService(): void

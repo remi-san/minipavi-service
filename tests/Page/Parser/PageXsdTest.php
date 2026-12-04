@@ -17,7 +17,6 @@ use MiniPaviService\Page\Display\Background;
 use MiniPaviService\Page\Display\Display;
 use MiniPaviService\Page\Display\EndKey;
 use MiniPaviService\Page\Display\Line;
-use MiniPaviService\Page\Display\Size;
 use MiniPaviService\Page\MinitelPage;
 use MiniPaviService\Page\Parser\Element\BackgroundBuilder;
 use MiniPaviService\Page\Parser\Element\EndKeyBuilder;
@@ -317,7 +316,7 @@ final class PageXsdTest extends TestCase
     public function testValuesAreThoseOfTheParser(): void
     {
         self::assertSame(array_column(Color::cases(), 'value'), self::enumeration('color'));
-        self::assertSame(array_column(Size::cases(), 'value'), self::enumeration('size'));
+        self::assertSame(array_keys(TextBuilder::SIZES), self::enumeration('size'));
         self::assertSame(array_column(Keyboard::cases(), 'value'), self::enumeration('keyboard'));
         self::assertSame(array_column(LocalEcho::cases(), 'value'), self::enumeration('onOff'));
         self::assertSame(array_column(Scroll::cases(), 'value'), self::enumeration('onOff'));
