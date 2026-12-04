@@ -62,12 +62,9 @@ exclude = [
     "src/Vdt/Screen/Attributes.php",
     # A zone value: what it shows, and the attributes waiting for its next delimiter
     "src/Vdt/Screen/Zone.php",
-    # Its position, and its state saved before row 0, to be reshaped: off this list if that
-    # brings it under the threshold
+    # The Minitel's cursor: a method per move Videotex makes it do (US, RS, BS, HT, LF, VT,
+    # CR, a character drawn) and per attribute change, which share its state
     "src/Vdt/Screen/Cursor.php",
-    # Its cell grid, to be shared with ShownScreen: off this list if that brings it under the
-    # threshold
-    "src/Vdt/Screen/ScreenCells.php",
     # One writer: each public method chooses, from the zones and the cursor, what to send;
     # its private steps share that state
     "src/Vdt/Writing/Writer.php",

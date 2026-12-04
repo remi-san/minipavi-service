@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Vdt\Screen;
 
+use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\ScreenSize;
 use MiniPaviService\Vdt\Screen\Attribute\Attribute;
 use MiniPaviService\Vdt\Screen\Attribute\Charset;
@@ -17,52 +18,41 @@ use MiniPaviService\Vdt\Screen\Attribute\Charset;
  */
 final class Cursor
 {
-    private int $row = 1;
-    private int $col = 1;
+    private int $row;
+    private int $col;
     private Attributes $attributes;
     private Zone $zone;
-    // Where the cursor was, and its attributes, when a positioning brought it onto row 0
-    private int $rowBeforeStatusRow = 1;
-    private int $colBeforeStatusRow = 1;
-    private Attributes $attributesBeforeStatusRow;
-    private Zone $zoneBeforeStatusRow;
+    // The cursor when a positioning brought it onto row 0; before one did, a new cursor's
+    private CursorState $beforeStatusRow;
 
+    /**
+     * A cursor at row 1, column 1, as a positioning there leaves it (CursorState::positioned())
+     */
     public function __construct()
     {
-        $this->attributes = Attributes::defaults();
-        $this->zone = Zone::none();
-        $this->attributesBeforeStatusRow = $this->attributes;
-        $this->zoneBeforeStatusRow = $this->zone;
+        $this->beforeStatusRow = CursorState::positioned(1, col: 1);
+        $this->restore($this->beforeStatusRow);
     }
 
     /**
-     * A cursor at row, col, drawing with these attributes: to follow where what is drawn from
+     * A cursor at position, drawing with these attributes: to follow where what is drawn from
      * there goes (advance())
      */
-    public static function at(int $row, int $col, Attributes $attributes): self
+    public static function at(Position $position, Attributes $attributes): self
     {
         $cursor = new self();
-        $cursor->row = $row;
-        $cursor->col = $col;
-        $cursor->attributes = $attributes;
+        $cursor->restore(new CursorState($position->row, $position->col, $attributes, Zone::none()));
 
         return $cursor;
     }
 
     /**
-     * Row of the cursor: 0 (the status row) to ScreenSize::ROWS
+     * Where the cursor is: always on the screen, as each move keeps it there (moveTo()
+     * ignores a position off it)
      */
-    public function row(): int
+    public function position(): Position
     {
-        return $this->row;
-    }
-
-    /**
-     * Column of the cursor, from 1
-     */
-    public function col(): int
-    {
-        return $this->col;
+        return new Position($this->row, $this->col);
     }
 
     /**
@@ -133,16 +123,13 @@ final class Cursor
      * off the screen (MiniPavi's emulator, locate()). Onto row 0, it keeps where the cursor
      * was for leaving the row (down())
      */
-    public function position(int $row, int $col): void
+    public function moveTo(int $row, int $col): void
     {
         if (!ScreenSize::hasRow($row) || !ScreenSize::hasColumn($col)) {
             return;
         }
         if ($row === 0) {
-            $this->rowBeforeStatusRow = $this->row;
-            $this->colBeforeStatusRow = $this->col;
-            $this->attributesBeforeStatusRow = $this->attributes;
-            $this->zoneBeforeStatusRow = $this->zone;
+            $this->beforeStatusRow = new CursorState($this->row, $this->col, $this->attributes, $this->zone);
         }
         $this->reset($row, $col);
     }
@@ -153,10 +140,7 @@ final class Cursor
      */
     public function reset(int $row, int $col): void
     {
-        $this->row = $row;
-        $this->col = $col;
-        $this->attributes = Attributes::defaults();
-        $this->zone = Zone::none();
+        $this->restore(CursorState::positioned($row, $col));
     }
 
     /**
@@ -208,15 +192,12 @@ final class Cursor
 
     /**
      * Moves 1 row down (LF), to row 1 from the last row; from row 0, back to where the cursor
-     * was, with its attributes, when a positioning brought it there (position())
+     * was, with its attributes, when a positioning brought it there (moveTo())
      */
     public function down(): void
     {
         if ($this->row === 0) {
-            $this->row = $this->rowBeforeStatusRow;
-            $this->col = $this->colBeforeStatusRow;
-            $this->attributes = $this->attributesBeforeStatusRow;
-            $this->zone = $this->zoneBeforeStatusRow;
+            $this->restore($this->beforeStatusRow);
             return;
         }
         $this->row = self::wrapped($this->row + 1);
@@ -239,6 +220,17 @@ final class Cursor
     public function carriageReturn(): void
     {
         $this->col = 1;
+    }
+
+    /**
+     * Puts the cursor back as it was in state
+     */
+    private function restore(CursorState $state): void
+    {
+        $this->row = $state->row;
+        $this->col = $state->col;
+        $this->attributes = $state->attributes;
+        $this->zone = $state->zone;
     }
 
     /**

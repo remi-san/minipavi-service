@@ -169,14 +169,14 @@ final class Writer
     private function movePast(): void
     {
         $width = $this->cursor->attributes()->width();
-        $this->cursorKnown = ($this->cursor->col() + $width) <= ScreenSize::COLS;
+        $this->cursorKnown = ($this->cursor->position()->col + $width) <= ScreenSize::COLS;
         $this->cursor->advance($width);
     }
 
     // Positions the cursor if needed, which resets the attributes
     private function moveTo(Position $position): void
     {
-        if ($this->cursorKnown && $position->equals(new Position($this->cursor->row(), $this->cursor->col()))) {
+        if ($this->cursorKnown && $position->equals($this->cursor->position())) {
             return;
         }
         $this->send(Videotex::position($position->row, $position->col));

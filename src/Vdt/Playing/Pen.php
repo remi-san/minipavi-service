@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Vdt\Playing;
 
-use MiniPaviService\Minitel\Position;
 use MiniPaviService\Vdt\Screen\Cursor;
 use MiniPaviService\Vdt\Screen\Zone;
 
@@ -34,12 +33,12 @@ final class Pen
         $this->last = $bytes;
         $width = $cursor->attributes()->width();
         if (!$cursor->delimits($bytes)) {
-            $this->listener->glyph(self::positionOf($cursor), $bytes, $cursor->attributes());
+            $this->listener->glyph($cursor->position(), $bytes, $cursor->attributes());
             $cursor->advance($width);
             return;
         }
         $cursor->delimit();
-        $this->listener->delimiter(self::positionOf($cursor), $cursor->attributes(), $cursor->zone());
+        $this->listener->delimiter($cursor->position(), $cursor->attributes(), $cursor->zone());
         $cursor->advance($width);
     }
 
@@ -67,7 +66,7 @@ final class Pen
     {
         $width = $cursor->attributes()->width();
         $delimiter = $this->spaceStartsZone($cursor);
-        $this->listener->priorCharacter(self::positionOf($cursor), $cursor->attributes(), $delimiter);
+        $this->listener->priorCharacter($cursor->position(), $cursor->attributes(), $delimiter);
         $cursor->advance($width);
     }
 
@@ -81,18 +80,10 @@ final class Pen
         $delimiter = $this->spaceStartsZone($cursor);
         $attributes = $cursor->attributes();
         if ($attributes->width() > 1) {
-            (new ClearedSpaces(self::positionOf($cursor), $attributes, $delimiter))->tellTo($this->listener);
+            (new ClearedSpaces($cursor->position(), $attributes, $delimiter))->tellTo($this->listener);
             return;
         }
-        $this->listener->clearLine(self::positionOf($cursor), $attributes, $delimiter);
-    }
-
-    /**
-     * Where the cursor is: always on the screen (Cursor::position() ignores a position off it)
-     */
-    private static function positionOf(Cursor $cursor): Position
-    {
-        return new Position($cursor->row(), $cursor->col());
+        $this->listener->clearLine($cursor->position(), $attributes, $delimiter);
     }
 
     /**
