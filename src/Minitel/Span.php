@@ -43,7 +43,10 @@ final readonly class Span
         );
     }
 
-    private function lastColumn(): int
+    /**
+     * Column of its last cell
+     */
+    public function lastColumn(): int
     {
         return $this->start->col + $this->length - 1;
     }
