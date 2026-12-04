@@ -19,7 +19,8 @@ use MiniPaviService\Vdt\Vdt;
 interface MiniPaviGateway
 {
     /**
-     * Reads the gateway's request (the body of the HTTP request). A background call
+     * Reads the gateway's request (the body of the HTTP request), from where the gateway
+     * gets it: MiniPaviCliGateway from PHP's globals, as MiniPaviCli does. A background call
      * (ConnectionCode::BackgroundCall) is read too: the service gives it no response
      *
      * @throws \Exception if it is not valid JSON

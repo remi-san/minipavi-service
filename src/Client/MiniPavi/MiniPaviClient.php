@@ -11,7 +11,9 @@ use Psr\Http\Message\ServerRequestInterface;
 /**
  * Client of the MiniPavi gateway, through its MiniPaviGateway (MiniPaviCliGateway, the static
  * MiniPaviCli), which reads the gateway's request and sends it the response itself: the
- * exchange (MiniPaviExchange) and the commands (MiniPaviCommandWriter) go through it.
+ * exchange (MiniPaviExchange) and the commands (MiniPaviCommandWriter) go through it. The
+ * gateway reads the request itself, not from the PSR-7 request exchange() is given:
+ * MiniPaviCliGateway reads it from PHP's globals, as MiniPaviCli does.
  */
 final readonly class MiniPaviClient implements Client
 {
@@ -23,7 +25,9 @@ final readonly class MiniPaviClient implements Client
     ) {}
 
     /**
-     * The request the gateway reads (MiniPaviGateway::read()), a background call included
+     * The request the gateway reads (MiniPaviGateway::read()), a background call included.
+     * The request given is not read: the gateway reads its own (MiniPaviCliGateway, from PHP's
+     * globals)
      *
      * @throws \Exception if it is not valid JSON
      */
