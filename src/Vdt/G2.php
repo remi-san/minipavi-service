@@ -147,10 +147,10 @@ final class G2
         $text = preg_replace('/[\x00-\x1F]/', replacement: ' ', subject: $text) ?? $text;
         $text = strtr($text, self::SUBSTITUTES);
 
-        // A character (a byte from 0xC0, and the bytes from 0x80 to 0xBF after it), or a
-        // byte from 0x80 out of one
+        // A character (a lead byte, and as many bytes from 0x80 to 0xBF as it takes), or
+        // any other byte from 0x80, which isn't UTF-8
         $shown = preg_replace_callback(
-            '/[\xC0-\xFF][\x80-\xBF]*|[\x80-\xBF]/',
+            '/[\xC2-\xDF][\x80-\xBF]|[\xE0-\xEF][\x80-\xBF]{2}|[\xF0-\xF4][\x80-\xBF]{3}|[\x80-\xFF]/',
             static fn(array $character): string => \array_key_exists($character[0], self::CHARACTERS)
                 ? $character[0]
                 : self::UNKNOWN,

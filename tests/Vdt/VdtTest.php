@@ -74,6 +74,10 @@ final class VdtTest extends TestCase
         yield 'three bytes' => ['a✓b', 'a?b'];
         yield 'four bytes' => ['a😀b', 'a?b'];
         yield 'not UTF-8' => ["a\xFFb\xC3", 'a?b?'];
+        // A byte that isn't UTF-8 after a character leaves the character as it is
+        yield 'not UTF-8, after a character the Minitel has' => ["\xC3\xA9\x80x", 'é?x'];
+        yield 'not UTF-8, after a character shown as another' => ["\xC3\xBC\x80x", 'u?x'];
+        yield 'not UTF-8, after a character it doesn\'t have' => ["\xC5\x81\xA9x", '??x'];
     }
 
     /**
