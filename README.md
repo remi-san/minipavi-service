@@ -657,7 +657,7 @@ parent.
 
 | Exception | Is a | For |
 |---|---|---|
-| `InvalidValueException` | `\InvalidArgumentException` | a value the framework can't take: a `Position` off the screen, a `Paginator` with a negative item count or no item per page, an empty `HmacContextSigner` key, a `SERVICE_URL` or `TRUSTED_PROXIES` that `RequestUrl` can't read, a font file that `KernelBuilder::withFont()` or `HtmlRenderer::style()` can't read, parameters the context can't write (text that isn't UTF-8)... |
+| `InvalidValueException` | `\InvalidArgumentException` | a value the framework can't take: a `Position` off the screen, a `Paginator` with a negative item count or no item per page, an empty `HmacContextSigner` key, a `SERVICE_URL` or `TRUSTED_PROXIES` that `RequestUrl` can't read, a font file that `KernelBuilder::withFont()` or `HtmlRenderer::style()` can't read, parameters the context can't write (text that isn't UTF-8), a context longer than the 65,000 characters the gateway gives back (`GatewayResponse`)... |
 | `Page\Building\PageXmlException` | `\RuntimeException` | a page file missing, or invalid, with its file and line (see [Page XML format](#page-xml-format)) |
 | `Page\Template\TemplateException` | `\RuntimeException` | a template that can't be displayed with its data, with its file and line |
 | `Xml\XmlException` | `\RuntimeException` | an XML file read with `XmlDocument` that isn't well-formed, or whose root is another element, with its file and line (see [XML files of a service](#xml-files-of-a-service)); the framework's parsers throw theirs instead |
