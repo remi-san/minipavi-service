@@ -11,7 +11,7 @@ use MiniPaviService\InvalidValueException;
  * (<form>). Suite and Retour move between fields; the validWith keys, and Sommaire always,
  * validate it.
  */
-final readonly class InputForm
+final readonly class InputForm implements PageInput
 {
     // Fields of a form at most, as the gateway takes them
     public const MAX_FIELDS = 30;

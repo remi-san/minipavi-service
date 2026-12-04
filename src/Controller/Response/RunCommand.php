@@ -50,7 +50,9 @@ final readonly class RunCommand extends KeepingResponse
      * Sends Videotex content and a command reading an input field or a form
      * (Page::inputCommand(); null for a page without input: only the content is sent); what
      * is typed comes back to this controller, in the state kept: ControllerState::ReadInput
-     * by default, which a controller with its own State enum replaces with one of its states
+     * by default, which a controller with its own State enum replaces with one of its states.
+     * The response of a page, whether it has an input or not; for content that reads none,
+     * without a page, new DisplayPage($vdt) sends the same
      *
      * @template T of State = ControllerState::ReadInput
      *

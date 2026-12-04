@@ -32,9 +32,9 @@ interfaces → `Html\` and `MiniPavi\`, which don't use each other).
 | `Page\` | static and template pages, their display elements, and the page XML parser; inside it, layered too: `Display\` (what is drawn) → `Building\` (what building one needs: the `ElementBuilder` of a display element, the `AttributeValues` it reads, the `Placement` it is told, the `PlacementRule` of where it may be, the `PageXmlException` it throws) → `Template\` (a template's nodes) → `Parser\` (reading the XML files into them) |
 | `Message\` | the messages shown on screen: `Message`, `FrameworkMessage`, `Messages` and their XML parser |
 | `Xml\` | reading an XML file, its errors with their file and line: `XmlDocument` and its `XmlException` (see [XML files of a service](#xml-files-of-a-service)) |
-| `Minitel\` | the user's terminal: `Terminal`, the `Key` a request comes with (its `FunctionKey`s, or a `ConnectionCode`) and the `KeyHandler` it tells what happened, its settings (`Keyboard`, `LocalEcho`, `Scroll`), its `ScreenSize` and `Color`s, the `InputField` and the `InputForm` (of `FormField`s) where the user types (a field masked by a `Mask`; the cursor and the character of the empty cells, an `InputDisplay`), and the `InputValues` typed or prefilled |
+| `Minitel\` | the user's terminal: `Terminal`, the `Key` a request comes with (its `FunctionKey`s, or a `ConnectionCode`) and the `KeyHandler` it tells what happened, its settings (`Keyboard`, `LocalEcho`, `Scroll`), its `ScreenSize` and `Color`s, the `InputField` and the `InputForm` (of `FormField`s) where the user types, each a `PageInput` checking its prefill (a field masked by a `Mask`; the cursor and the character of the empty cells, an `InputDisplay`), and the `InputValues` typed or prefilled |
 | `Vdt\` | Videotex: the content and its codes (`Vdt`, `Videotex`, `G2`), its clear screens (`ClearScreens`), and moving it (`Offset`); in `Playing\`, playing it on a simulated screen (`Parser` and its `Token`s in `Playing\Token\`, `Player`, `Pen`, `ScreenListener`); in `Writing\`, writing it again (`Writer`, `OffsetWriter`); in `Screen\`, the Minitel screen it draws (`Screen`, `Cell`) |
-| `Gateway\` | the requests and responses the service handles (`GatewayRequest`, `GatewayResponse`), and, in `Command\`, the commands a response sends (`Command`: the `WaitForKeyCommand` waiting for a key, the `ReadingCommand`s reading what the user types, `InputCommand` for a field and `FormCommand` for a form, the `ServiceCallCommand` calling a service, with its `CallMode`) and the `CommandSender` a client sends them with |
+| `Gateway\` | the requests and responses the service handles (`GatewayRequest`, `GatewayResponse`), and, in `Command\`, the commands a response sends (`Command`: the `WaitForKeyCommand` waiting for a key, the `ReadingCommand`s reading what the user types, `InputCommand` for a field and `FormCommand` for a form, both `PrefilledCommand`s, the `ServiceCallCommand` calling a service, with its `CallMode`) and the `CommandSender` a client sends them with |
 | `Client\` | the clients, translating between HTTP and the service's values (`Client`, `ClientExchange`): in `MiniPavi\`, `MiniPaviClient` for the MiniPavi gateway (through `MiniPaviCliGateway`); in `Html\`, `HtmlClient` for a browser (`?web=true`, with its page, `HtmlForm`, and the screen drawn in HTML, `HtmlRenderer`) |
 | `Http\` | the entry point for the web server, on PSR-7 / PSR-15: `Kernel` (built by `KernelBuilder`, which gives `ServiceTester` the `WiredService` it runs), `ResponseEmitter` (with its `HeaderSender`), `ServiceRunner` (and `ServiceClient`, a client with the requests it is for, giving the `Dispatcher` the case running a `ServiceRunner` through it); in `Dispatch\`, who handles the request (`Dispatcher`, `ConditionalRequestHandler`, `RequestMatcher`s); in `Url\`, the request's URLs (`RequestUrl`, `UrlAttribute`, `WithUrls`); in `Emulator\`, the emulator browsers are sent to (`EmulatorConfig`, `EmulatorRedirect`) |
 | `Testing\` | `ServiceTester`, functional tests of a service (needs PHPUnit) |
@@ -336,8 +336,8 @@ KernelBuilder::for($router, $messages)
 
   | Response | Effect | State kept by default |
   |---|---|---|
-  | `new DisplayPage($vdt)` | sends Videotex content to the gateway; the next key comes back to this controller | `ControllerState::ReadInput` |
-  | `RunCommand::readInput($vdt, $command)` | sends content and the command reading the page's input (`Page::inputCommand()`, a `ReadingCommand`: an `InputCommand` for the page's `Minitel\InputField`, where it is, its size and the keys validating it, or a `FormCommand` for its `Minitel\InputForm`; and its prefill) to the gateway | `ControllerState::ReadInput` |
+  | `new DisplayPage($vdt)` | sends Videotex content to the gateway; the next key comes back to this controller. For content that reads no input (a message, a screen drawn without a `Page`) | `ControllerState::ReadInput` |
+  | `RunCommand::readInput($vdt, $command)` | sends content and the command reading the page's input (`Page::inputCommand()`, a `ReadingCommand`: an `InputCommand` for the page's `Minitel\InputField`, where it is, its size and the keys validating it, or a `FormCommand` for its `Minitel\InputForm`; and its prefill) to the gateway. For a page, with or without an input: `inputCommand()` is `null` for a page without one, and only the content is sent, as `new DisplayPage($vdt)` does | `ControllerState::ReadInput` |
   | `new ChangePage($route, $parameters)` | switches to another controller, which runs at once: at its initial state (`Controller::initialState()`), with `$parameters` (a `Parameters` object, or none), without the user's input; this controller is reset | none: this controller is reset (its initial state, the defaults of its parameters) |
   | `RunCommand::connectTo($url, $vdt)` | sends the user to another service, as a new connection (a `ServiceCallCommand` with `CallMode::Connect`) | none (`null`): its initial state |
 
@@ -661,15 +661,15 @@ parent.
 
 A mistake in the service's code that the framework finds is a `\LogicException`, not one of
 these: it is fixed in the code, not caught. It is found at boot for two display elements of
-the same tag, or of a tag of the page format (`PageXmlParser`), a default route that isn't
-a route (`RouterBuilder::build()`), and a context neither signed with a key nor said unsigned
-(`KernelBuilder::build()`); and when run for a controller keeping a state or
-parameters of another type than it declares, too many page changes in one request, a request
-that didn't go through `WithUrls`, a response sent once output has started
-(`ResponseEmitter`), or a `ServiceTester` without PHPUnit, or asked for a response there
-isn't (before `connect()`, or to a request the service doesn't respond to). An exception of
-the service's own code (a controller, an `ElementBuilder`, a variable's `__toString()`) goes
-through as it is.
+the same tag, or of a tag of the page format (`PageXmlParser`), a route added twice
+(`RouterBuilder::addRoute()`), a default route that isn't a route (`RouterBuilder::build()`),
+and a context neither signed with a key nor said unsigned (`KernelBuilder::build()`); and
+when run for a controller keeping a state or parameters of another type than it declares,
+too many page changes in one request, a request that didn't go through `WithUrls`, a
+response sent once output has started (`ResponseEmitter`), or a `ServiceTester` without
+PHPUnit, or asked for a response there isn't (before `connect()`, or to a request the
+service doesn't respond to). An exception of the service's own code (a controller, an
+`ElementBuilder`, a variable's `__toString()`) goes through as it is.
 Serving a request, `Service` catches them all, logs them and responds with an error (see
 `Service` above); the errors of the [command line](#command-line) are shown by Symfony
 Console.

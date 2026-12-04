@@ -67,7 +67,7 @@ final class Context
     public function leaveFor(string $route, ?Parameters $parameters = null): void
     {
         // The target first: if it can't be entered, nothing changes
-        $target = $this->router->route($route)->start();
+        $target = $this->start($route);
         $target->keep(state: null, parameters: $parameters);
         // The route left keeps nothing: its controller starts again, as with no entry
         unset($this->routes[$this->route]);
@@ -108,7 +108,7 @@ final class Context
     {
         // keep() replaces both the state and the parameters: what the route kept before doesn't
         // matter. Kept only once keep() succeeds: if it throws, the route keeps what it did
-        $route = $this->router->route($this->route)->start();
+        $route = $this->start($this->route);
         $route->keep($state, $parameters);
         $this->routes[$this->route] = $route;
     }
@@ -132,6 +132,19 @@ final class Context
      */
     private function current(): RouteContext
     {
-        return $this->routes[$this->route] ??= $this->router->route($this->route)->start();
+        return $this->routes[$this->route] ??= $this->start($this->route);
+    }
+
+    /**
+     * What route keeps as it starts: its controller's initial state, the defaults of its
+     * parameters (Route::start())
+     *
+     * @return RouteContext<State, Parameters>
+     *
+     * @throws UnknownRouteException for an unknown route
+     */
+    private function start(string $route): RouteContext
+    {
+        return $this->router->route($route)->start();
     }
 }

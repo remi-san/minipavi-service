@@ -14,6 +14,7 @@ use MiniPaviService\Controller\Request;
 use MiniPaviService\Controller\Response\ChangePage;
 use MiniPaviService\Controller\Response\DisplayPage;
 use MiniPaviService\Core\Context\ContextSerializer;
+use MiniPaviService\Core\Routing\Router;
 use MiniPaviService\Core\Routing\RouterBuilder;
 use MiniPaviService\Core\Service;
 use MiniPaviService\Core\Sessions;
@@ -51,17 +52,8 @@ final class PaginatedControllerTest extends TestCase
     // Items per page of the lists, unless a test gives another number
     private const ITEMS_PER_PAGE = 2;
 
-    private RouterBuilder $routes;
-
-    protected function setUp(): void
-    {
-        $this->routes = new RouterBuilder('menu');
-        $this->routes->addRoute('menu', new CallbackController(NoParameters::class, static fn(
-            Request $request,
-        ) => $request->functionKey() === FunctionKey::Send
-            ? new ChangePage('list')
-            : new DisplayPage(new Vdt('MENU'))));
-    }
+    // Parameters the menu's Envoi goes to the list with; null: their defaults
+    private ?PageParameters $listOpensAt = null;
 
     public function testShowsTheFirstPageWithItsNumber(): void
     {
@@ -117,12 +109,11 @@ final class PaginatedControllerTest extends TestCase
             ),
             __DIR__,
         );
-        $this->routes->addRoute(
-            'list',
+        $router = $this->router(
             new PaginatedController($page, new ListItems(['a', 'b', 'c']), new ListKeys(), self::ITEMS_PER_PAGE),
         );
 
-        ServiceTester::for(KernelBuilder::for($this->routes->build(), (new MessagesXmlParser())->defaults()))
+        ServiceTester::for(KernelBuilder::for($router, (new MessagesXmlParser())->defaults()))
             ->connect()
             ->press(FunctionKey::Send)
             ->press(FunctionKey::Next)
@@ -252,8 +243,7 @@ final class PaginatedControllerTest extends TestCase
             ->assertScreenContains('Page 3/3')
             ->response()
             ->context;
-        $this->routes->addRoute(
-            'list',
+        $router = $this->router(
             new PaginatedController(
                 $this->page(),
                 new ListItems(['a', 'b', 'c']),
@@ -261,8 +251,6 @@ final class PaginatedControllerTest extends TestCase
                 self::ITEMS_PER_PAGE,
             ),
         );
-
-        $router = $this->routes->build();
         $response = (new Service(
             new Sessions(new ContextSerializer($router), $router),
             (new MessagesXmlParser())->defaults(),
@@ -340,10 +328,8 @@ final class PaginatedControllerTest extends TestCase
      */
     private function testerOf(PaginatedController $list): ServiceTester
     {
-        $this->routes->addRoute('list', $list);
-
         return ServiceTester::for(KernelBuilder::for(
-            $this->routes->build(),
+            $this->router($list),
             (new MessagesXmlParser())->defaults(),
         ))->connect()->press(FunctionKey::Send);
     }
@@ -351,11 +337,24 @@ final class PaginatedControllerTest extends TestCase
     // The menu's Envoi goes to the list with these parameters
     private function menuOpensTheListAt(PageParameters $parameters): void
     {
-        $this->routes->addRoute('menu', new CallbackController(NoParameters::class, static fn(
-            Request $request,
-        ) => $request->functionKey() === FunctionKey::Send
-            ? new ChangePage('list', $parameters)
-            : new DisplayPage(new Vdt('MENU'))));
+        $this->listOpensAt = $parameters;
+    }
+
+    /**
+     * Router of the menu, where sessions start, and of this list
+     */
+    private function router(PaginatedController $list): Router
+    {
+        $listOpensAt = $this->listOpensAt;
+
+        return (new RouterBuilder('menu'))
+            ->addRoute('menu', new CallbackController(NoParameters::class, static fn(
+                Request $request,
+            ) => $request->functionKey() === FunctionKey::Send
+                ? new ChangePage('list', $listOpensAt)
+                : new DisplayPage(new Vdt('MENU'))))
+            ->addRoute('list', $list)
+            ->build();
     }
 
     // Its messages are the service's, with welcome

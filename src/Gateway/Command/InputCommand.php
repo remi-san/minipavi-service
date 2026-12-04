@@ -14,10 +14,8 @@ use MiniPaviService\Minitel\InputValues;
  * Each client sends it its own way (MiniPaviClient, through MiniPaviCliGateway, as MiniPavi's
  * InputTxt or InputMsg, HtmlClient as form fields).
  */
-final readonly class InputCommand implements ReadingCommand
+final readonly class InputCommand extends PrefilledCommand
 {
-    public InputValues $prefill;
-
     /**
      * @param ?InputValues $prefill text of the field, one per line (InputValues::lines());
      *                              null: none
@@ -29,8 +27,7 @@ final readonly class InputCommand implements ReadingCommand
         public InputField $field,
         ?InputValues $prefill = null,
     ) {
-        $this->prefill = $prefill ?? InputValues::none();
-        $field->checkPrefill($this->prefill);
+        parent::__construct($field, $prefill);
     }
 
     public function sendWith(CommandSender $sender): mixed
