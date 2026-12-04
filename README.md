@@ -600,6 +600,13 @@ KernelBuilder::for($router, $messages)
   routes that don't run: they must not use the controller's properties, so that lazy
   controllers stay unbuilt.
 
+  **The context holds 65,000 characters at most**, signature included: what the gateway
+  gives back (`MiniPaviCli` cuts the rest, and the next request's context couldn't be read).
+  The state and parameters every route keeps are in it, so keep what finds the data again (a query, a page, an identifier), not the data itself (a list of
+  results). A longer context isn't sent: `GatewayResponse` refuses it
+  (`InvalidValueException`, naming its length), and the request is responded to as an error
+  (see `Service`).
+
 - `Minitel\ConnectionCode` names the connection codes of `Request::$key` (`CNX`,
   `DIRECTCNX`, `FIN`, and the start of background calls, `BGCALL-WM-`): `ConnectionCode::of($key)`,
   `Request::connectionCode()`, or `GatewayRequest::$key`.
