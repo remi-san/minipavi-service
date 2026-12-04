@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace MiniPaviService\Vdt;
 
 use MiniPaviService\InvalidValueException;
+use MiniPaviService\Minitel\Color;
 use MiniPaviService\Minitel\Position;
+use MiniPaviService\Vdt\Screen\Attribute\Attribute;
+use MiniPaviService\Vdt\Screen\Attribute\BackgroundColor;
+use MiniPaviService\Vdt\Screen\Attribute\TextColor;
 
 /**
  * Videotex content: what is sent to the Minitel, carried as this value until the gateway
@@ -36,6 +40,38 @@ final readonly class Vdt
     public static function position(Position $position): self
     {
         return new self(Videotex::position($position->row, $position->col));
+    }
+
+    /**
+     * Sets attributes, in this order: ESC and the byte of each (Attribute::code())
+     */
+    public static function attributes(Attribute ...$attributes): self
+    {
+        return new self(implode('', array_map(static fn(Attribute $attribute) => $attribute->code(), $attributes)));
+    }
+
+    /**
+     * Sets the text (foreground) colour
+     */
+    public static function textColor(Color $color): self
+    {
+        return self::attributes(new TextColor($color));
+    }
+
+    /**
+     * Sets the background colour, which applies from the next delimiter; nothing for none
+     */
+    public static function backgroundColor(?Color $color): self
+    {
+        return $color === null ? new self() : self::attributes(new BackgroundColor($color));
+    }
+
+    /**
+     * Clears the row from the cursor to its end (CAN), with the current background colour
+     */
+    public static function clearLine(): self
+    {
+        return new self(Videotex::CLEAR_LINE);
     }
 
     /**

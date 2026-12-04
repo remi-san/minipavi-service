@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace MiniPaviService\Tests\Vdt;
 
 use MiniPaviService\InvalidValueException;
+use MiniPaviService\Minitel\Color;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Tests\Support\VdtFixtures;
 use MiniPaviService\Vdt\G2;
+use MiniPaviService\Vdt\Screen\Attribute\Blinking;
+use MiniPaviService\Vdt\Screen\Attribute\CharacterSize;
+use MiniPaviService\Vdt\Screen\Attribute\Inversion;
 use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Vdt;
 use MiniPaviService\Vdt\Videotex;
@@ -57,6 +61,48 @@ final class VdtTest extends TestCase
         self::assertSame("\x0Cab", $a->append(Vdt::text('a'), Vdt::text('b'))->toString());
         // Immutable
         self::assertSame("\x0C", $a->toString());
+    }
+
+    public function testAttributesApplyToTheTextAfterThemInTheirOrder(): void
+    {
+        $vdt = Vdt::position(new Position(row: 3))->append(
+            Vdt::attributes(CharacterSize::DoubleWidth, Inversion::Inverse, Blinking::Blink, CharacterSize::Normal),
+            Vdt::textColor(Color::Red),
+            Vdt::text('a'),
+        );
+
+        $cell = Screen::of($vdt)->cell(3, 1);
+
+        self::assertNotNull($cell);
+        self::assertSame('a', $cell->text());
+        // The last size set wins: the sizes were set in the order given
+        self::assertFalse($cell->attributes->isDoubleWidth());
+        self::assertTrue($cell->attributes->isInverse());
+        self::assertTrue($cell->attributes->isBlinking());
+        self::assertSame(Color::Red, $cell->attributes->foreground());
+        self::assertTrue(Vdt::attributes()->isEmpty());
+    }
+
+    public function testBackgroundColorAppliesFromTheNextDelimiter(): void
+    {
+        $vdt = Vdt::position(new Position(row: 3))->append(Vdt::backgroundColor(Color::Blue), Vdt::text('a b'));
+
+        $screen = Screen::of($vdt);
+
+        self::assertSame(Color::Black, $screen->cell(3, 1)?->attributes->background());
+        self::assertSame(Color::Blue, $screen->cell(3, 2)?->attributes->background());
+        self::assertSame(Color::Blue, $screen->cell(3, 3)?->attributes->background());
+        // None: nothing written
+        self::assertTrue(Vdt::backgroundColor(null)->isEmpty());
+    }
+
+    public function testClearLineClearsTheRowFromTheCursor(): void
+    {
+        $before = Vdt::position(new Position(row: 3))->append(Vdt::text('Before'));
+
+        $screen = Screen::of($before->append(Vdt::position(new Position(row: 3, col: 3)), Vdt::clearLine()));
+
+        self::assertSame('Be', rtrim($screen->line(3)));
     }
 
     public function testClearScreenClearsTheStatusRowToo(): void
