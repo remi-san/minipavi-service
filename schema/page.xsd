@@ -16,8 +16,9 @@ rejects:
   - more than one <input> or <form>, or both;
   - two fields of a <form> sharing a cell, a {{placeholder}} as a field's name;
   - <foreach as="loop">;
-  - positions past the screen once added up (col + length past column 40, a row
-    relative to a <foreach> item, an input's lines past row 24);
+  - positions past the screen once added up (col + length past column 40, a <key>'s
+    label past column 40, an <endkey> whose labels, its own message's and Shift's, don't
+    fit on a row, a row relative to a <foreach> item, an input's lines past row 24);
   - a mask on an <input> of several lines (lines is 2 by default: a masked <input> says
     lines="1");
   - an <image> on row 0 (the status line) outside a <foreach>;
