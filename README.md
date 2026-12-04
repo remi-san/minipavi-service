@@ -1026,8 +1026,8 @@ and `Vdt::clearLine()` clears the row from the cursor (CAN).
 A `Vdt` keeps its bytes, and reads them only to play, show or move them (below).
 
 Codes to send as they are have names: `Vdt\Videotex` for Videotex (`CLEAR_LINE`,
-`CURSOR_OFF`, `INVERSE_ON`, sizes, `RESET_CHARSETS`..., and the colors of a
-`Minitel\Color`: `Videotex::textColor($color)` and `backgroundColor($color)`), and the `Minitel\Keyboard`,
+`CURSOR_OFF`, `INVERSE_ON`, sizes, `RESET_CHARSETS`...; the colors of a `Minitel\Color` are
+set with `Vdt::textColor($color)` and `Vdt::backgroundColor($color)`), and the `Minitel\Keyboard`,
 `Minitel\LocalEcho` and `Minitel\Scroll` enums for the sequences configuring the Minitel
 (`Keyboard::Lowercase->sequence()`...). A page sends them itself, from the attributes of
 `<page>` (see [Page XML format](#page-xml-format)); `Page\Setup` sends them for other content.
