@@ -7,6 +7,7 @@ namespace MiniPaviService\Vdt;
 use MiniPaviService\InvalidValueException;
 use MiniPaviService\Minitel\Color;
 use MiniPaviService\Minitel\Position;
+use MiniPaviService\Minitel\ScreenSize;
 use MiniPaviService\Vdt\Screen\Attribute\Attribute;
 use MiniPaviService\Vdt\Screen\Attribute\BackgroundColor;
 use MiniPaviService\Vdt\Screen\Attribute\TextColor;
@@ -94,11 +95,12 @@ final readonly class Vdt
      */
     public static function clearScreen(): self
     {
-        // Row 0 cleared with spaces, as FF doesn't clear it, then the rest of the screen
+        // Row 0 cleared with spaces, as FF doesn't clear it (a space, then the rest of the row,
+        // as MiniPaviCli writes it), then the rest of the screen
         return self::join(
             self::position(new Position(row: 0)),
             new self(' '),
-            self::repeat(' ', count: 39),
+            self::repeat(' ', count: ScreenSize::COLS - 1),
             self::position(new Position(row: 1)),
             new self(Videotex::CLEAR_SCREEN . Videotex::CURSOR_OFF),
         );
