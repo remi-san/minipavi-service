@@ -332,8 +332,8 @@ KernelBuilder::for($router, $messages)
 
   | Response | Effect | State kept by default |
   |---|---|---|
-  | `new DisplayPage($vdt)` | sends Videotex content to the gateway; the next key comes back to this controller | `ControllerState::ReadInput` |
-  | `RunCommand::readInput($vdt, $command)` | sends content and the command reading the page's input (`Page::inputCommand()`, a `ReadingCommand`: an `InputCommand` for the page's `Minitel\InputField`, where it is, its size and the keys validating it, or a `FormCommand` for its `Minitel\InputForm`; and its prefill) to the gateway | `ControllerState::ReadInput` |
+  | `new DisplayPage($vdt)` | sends Videotex content to the gateway; the next key comes back to this controller. For content that reads no input (a message, a screen drawn without a `Page`) | `ControllerState::ReadInput` |
+  | `RunCommand::readInput($vdt, $command)` | sends content and the command reading the page's input (`Page::inputCommand()`, a `ReadingCommand`: an `InputCommand` for the page's `Minitel\InputField`, where it is, its size and the keys validating it, or a `FormCommand` for its `Minitel\InputForm`; and its prefill) to the gateway. For a page, with or without an input: `inputCommand()` is `null` for a page without one, and only the content is sent, as `new DisplayPage($vdt)` does | `ControllerState::ReadInput` |
   | `new ChangePage($route, $parameters)` | switches to another controller, which runs at once: at its initial state (`Controller::initialState()`), with `$parameters` (a `Parameters` object, or none), without the user's input; this controller is reset | none: this controller is reset (its initial state, the defaults of its parameters) |
   | `RunCommand::connectTo($url, $vdt)` | sends the user to another service, as a new connection (a `ServiceCallCommand` with `CallMode::Connect`) | none (`null`): its initial state |
 

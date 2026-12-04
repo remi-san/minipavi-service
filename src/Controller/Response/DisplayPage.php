@@ -12,7 +12,10 @@ use MiniPaviService\Gateway\GatewayResponse;
 use MiniPaviService\Vdt\Vdt;
 
 /**
- * Sends Videotex content to the gateway; the next key comes back to this controller
+ * Sends Videotex content to the gateway; the next key comes back to this controller. For
+ * content that reads no input (e.g. a message, or a screen drawn without a Page); a page's
+ * content goes with RunCommand::readInput() and its Page::inputCommand(), which sends the
+ * same as this response for a page without input.
  *
  * @template-covariant TState of State = ControllerState::ReadInput
  *
