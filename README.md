@@ -1016,6 +1016,7 @@ Videotex can't be mixed up:
 
 ```php
 Vdt::text('Déjà vu');                       // text: its accents encoded in G2
+Vdt::textLength('Suite…');                  // 8: the characters it shows ("Suite...")
 new Vdt("\x0C");                            // raw Videotex
 Vdt::line0('Choix inconnu');               // on the status line (MiniPaviCli's writeLine0())
 $page->display($terminal)->append(Vdt::line0('Bienvenue'));  // one after the other
@@ -1048,7 +1049,10 @@ which `Vdt::text()` sends as the Minitel's; and the letters a Minitel doesn't ha
 `_` or `?`, `Vdt::text()` sends as their plain letter, in the same case: `ü` as `u`, `Ù` as
 `U`, `ñ` as `n`, `ß` as `ss`, `β` as `b`, `Æ` as `AE`, `Þ` as `TH`; `§`, which it has nothing
 like, as `?`. Every Latin-1 letter from `À` to `ÿ` is sent as something a Minitel shows;
-other symbols it doesn't have, such as `€` or `«`, are sent as they are, and shown as `?`),
+the typographic characters as the closest ASCII: `«` `»` `“` `”` as `"`, `–` `—` as `-`,
+`…` as `...`, `€` as `EUR`; and any other character it doesn't have, which `toG2()` sends as
+it is, or split in two, shown as `?` and a space, as the one `?` a Minitel shows for it. Every
+byte `Vdt::text()` sends is a 7-bit one, so that `Screen` shows what the Minitel shows),
 `Vdt::position($position)` (a `Minitel\Position`,
 `setPos()`), `Vdt::line0()` (`writeLine0()`), `Vdt::clearScreen()` and
 `Vdt::repeat($char, $count)` (`repeatChar()`, up to 64; beyond, as one REP can't count more,
