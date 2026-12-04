@@ -16,21 +16,17 @@ use Psr\Log\NullLogger;
  */
 final readonly class Dispatcher implements RequestHandlerInterface
 {
-    private LoggerInterface $logger;
-
     /**
      * @param list<ConditionalRequestHandler> $handlers tried in this order
      * @param RequestHandlerInterface $fallback handles the requests none of them matches
-     * @param ?LoggerInterface $logger where the case handling each request is logged (debug);
-     *                                 none by default
+     * @param LoggerInterface $logger where the case handling each request is logged (debug);
+     *                                none by default
      */
     public function __construct(
         private array $handlers,
         private RequestHandlerInterface $fallback,
-        ?LoggerInterface $logger = null,
-    ) {
-        $this->logger = $logger ?? new NullLogger();
-    }
+        private LoggerInterface $logger = new NullLogger(),
+    ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {

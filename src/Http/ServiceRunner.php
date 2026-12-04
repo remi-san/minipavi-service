@@ -23,19 +23,15 @@ use Psr\Log\NullLogger;
  */
 final readonly class ServiceRunner implements RequestHandlerInterface
 {
-    private LoggerInterface $logger;
-
     /**
-     * @param ?LoggerInterface $logger where responses that can't be given are logged; none by
-     *                                 default
+     * @param LoggerInterface $logger where responses that can't be given are logged; none by
+     *                                default
      */
     public function __construct(
         private Service $service,
         private Client $client,
-        ?LoggerInterface $logger = null,
-    ) {
-        $this->logger = $logger ?? new NullLogger();
-    }
+        private LoggerInterface $logger = new NullLogger(),
+    ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {

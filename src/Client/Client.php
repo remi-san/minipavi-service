@@ -15,7 +15,10 @@ use Psr\Http\Message\ServerRequestInterface;
 interface Client
 {
     /**
-     * The exchange of an HTTP request
+     * The exchange of an HTTP request. A client may read the request from elsewhere than the
+     * request given: MiniPaviClient reads the gateway's request from PHP's globals (the body
+     * and User-Agent, through MiniPaviCli::start(), which can't be given a body), so what a
+     * handler or middleware changed in it isn't what the service sees
      *
      * @param string $serviceUrl URL of the service (Http\Url\UrlAttribute::Service), e.g. the
      *                           next URL of responses without one

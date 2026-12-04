@@ -131,7 +131,8 @@ final readonly class KernelBuilder
     /**
      * The TrueType font of the HTML client's screen (HtmlRenderer), instead of the Minitel font
      * of the framework: the browsers' client (ServiceClient::web()) with this font replaces the
-     * client named web. Checked here, as HtmlRenderer only reads it for each browser's request
+     * client named web. Checked here, at startup, as HtmlRenderer only reads it when a browser's
+     * page is rendered: once per request, a Kernel serving one request, so it isn't kept
      *
      * @throws InvalidValueException if the font file can't be read
      */

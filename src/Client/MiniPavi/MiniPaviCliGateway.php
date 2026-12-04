@@ -23,7 +23,10 @@ final readonly class MiniPaviCliGateway implements MiniPaviGateway
 {
     /**
      * The request read by MiniPaviCli::start(), as it decoded it: values that aren't text
-     * become empty. A background call is read too, rather than MiniPaviCli exiting on it
+     * become empty. A background call is read too, rather than MiniPaviCli exiting on it.
+     * MiniPaviCli reads it from PHP's globals, not from a request it could be given: the body
+     * from php://input, and the User-Agent from $_SERVER (it sends any other than MiniPAVI's
+     * to its emulator and exits, which the Dispatcher's FromMiniPaviGateway prevents)
      */
     public function read(): GatewayRequest
     {

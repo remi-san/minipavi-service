@@ -8,8 +8,9 @@ use Nyholm\Psr7Server\ServerRequestCreatorInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 
 /**
- * What public/index.php runs: creates the PSR-7 request from the globals (the only place they
- * are read), has the handler (PSR-15) handle it, and sends the response it returns
+ * What public/index.php runs: creates the PSR-7 request from the globals, has the handler
+ * (PSR-15) handle it, and sends the response it returns. The only other place reading them is
+ * MiniPaviCliGateway: MiniPaviCli reads the gateway's request (body and User-Agent) itself
  */
 final readonly class Kernel
 {

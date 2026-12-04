@@ -18,18 +18,14 @@ use Psr\Log\NullLogger;
  */
 final readonly class EmulatorRedirect implements RequestHandlerInterface
 {
-    private LoggerInterface $logger;
-
     /**
-     * @param ?LoggerInterface $logger where browsers sent to the emulator are logged; none by
-     *                                 default
+     * @param LoggerInterface $logger where browsers sent to the emulator are logged; none by
+     *                                default
      */
     public function __construct(
         private EmulatorConfig $emulator,
-        ?LoggerInterface $logger = null,
-    ) {
-        $this->logger = $logger ?? new NullLogger();
-    }
+        private LoggerInterface $logger = new NullLogger(),
+    ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {

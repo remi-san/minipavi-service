@@ -22,8 +22,6 @@ use Psr\Log\NullLogger;
  */
 final class Service
 {
-    private LoggerInterface $logger;
-
     private Messages $messages;
 
     /**
@@ -31,17 +29,16 @@ final class Service
      *                           context
      * @param Messages $messages the service's, for the message of a failed request
      *                           (FrameworkMessage::Error), e.g. MessagesXmlParser::defaults()
-     * @param ?LoggerInterface $logger where connections, disconnections and errors are logged;
-     *                                 none by default
+     * @param LoggerInterface $logger where connections, disconnections and errors are logged;
+     *                                none by default
      *
      * @throws MessagesException if the messages miss some of the framework's
      */
     public function __construct(
         private Sessions $sessions,
         Messages $messages,
-        ?LoggerInterface $logger = null,
+        private LoggerInterface $logger = new NullLogger(),
     ) {
-        $this->logger = $logger ?? new NullLogger();
         $this->messages = $messages->check(...FrameworkMessage::cases());
     }
 
