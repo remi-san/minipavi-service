@@ -131,6 +131,8 @@ final class TextTest extends TestCase
             self::text('Sans', centered: true, size: CharacterSize::DoubleWidth),
             str_repeat(' ', times: 16) . 'SSaannss',
         ];
+        // 8 columns, as the Minitel shows it: from column 17
+        yield 'typographic' => [self::text('… 5€', centered: true), str_repeat(' ', times: 16) . '... 5EUR'];
     }
 
     #[DataProvider('centeredTexts')]
@@ -212,26 +214,32 @@ final class TextTest extends TestCase
 
     /**
      * Ending in the last column, the cursor is on the next row: nothing is written after the
-     * text, filled or not, so as not to clear or colour the next row
+     * text, filled or not, so as not to clear or colour the next row. A text counts the
+     * columns the Minitel shows it in: Fin… is shown as Fin..., 6 columns
      *
-     * @return iterable<string, array{bool}>
+     * @return iterable<string, array{bool, string, int, string}> filled, then the text, its
+     *                                                            column, and its row as shown
      */
     public static function fills(): iterable
     {
-        yield 'not filled' => [false];
-        yield 'filled' => [true];
+        $fin40 = str_repeat(' ', times: 35) . 'Fin40';
+        $fin = str_repeat(' ', times: 34) . 'Fin...';
+        yield 'not filled' => [false, 'Fin40', 36, $fin40];
+        yield 'filled' => [true, 'Fin40', 36, $fin40];
+        yield 'not filled, a character shown as several' => [false, 'Fin…', 35, $fin];
+        yield 'filled, a character shown as several' => [true, 'Fin…', 35, $fin];
     }
 
     #[DataProvider('fills')]
-    public function testTextUpToTheLastColumnLeavesTheNextRow(bool $fill): void
+    public function testTextUpToTheLastColumnLeavesTheNextRow(bool $fill, string $text, int $col, string $shown): void
     {
         $screen = Screen::of(Vdt::join(
             Vdt::position(new Position(self::ROW + 1)),
             Vdt::text('Next'),
-            self::text('Fin40', col: 36, fill: $fill)->toVdt(new Terminal()),
+            self::text($text, col: $col, fill: $fill)->toVdt(new Terminal()),
         ));
 
-        self::assertSame(str_repeat(' ', times: 35) . 'Fin40', $screen->line(self::ROW));
+        self::assertSame($shown, $screen->line(self::ROW));
         self::assertSame('Next', rtrim($screen->line(self::ROW + 1)));
         self::assertSame(Color::Black, $screen->cell(self::ROW + 1, col: 1)?->attributes->background());
     }

@@ -27,12 +27,22 @@ final readonly class Vdt
     ) {}
 
     /**
-     * Text (UTF-8), its accented and special characters encoded in G2; control characters
-     * become spaces
+     * Text (UTF-8), as the Minitel shows it: its accented and special characters encoded in
+     * G2, the others it doesn't have as the closest ASCII (… as ..., € as EUR), or as ?;
+     * control characters become spaces
      */
     public static function text(string $text): self
     {
         return new self(G2::encode($text));
+    }
+
+    /**
+     * Characters text() shows for text, one cell each (two in double width): … is shown as
+     * three, as ...
+     */
+    public static function textLength(string $text): int
+    {
+        return G2::length($text);
     }
 
     /**

@@ -228,8 +228,6 @@ final class CodesTest extends TestCase
         ];
         yield 'control characters' => ["a\x00b\x0Ac\x1Fd\x7Fe"];
         yield 'plain text' => ['Hello, world! 0123456789 {}~'];
-        // 0x8D, 0x81, 0x9D, 0x8F and 0x90, each in a letter
-        yield 'bytes MiniPaviCli takes as undefined (in UTF-8 letters it doesn\'t encode)' => ['čŁŝďĐ'];
     }
 
     /**
@@ -314,19 +312,49 @@ final class CodesTest extends TestCase
     }
 
     /**
+     * Characters the Minitel doesn't have, which MiniPaviCli sends as they are: the text, what
+     * the Minitel shows with MiniPaviCli, and what it shows with Vdt
+     *
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function charactersTheMinitelDoesntHave(): iterable
+    {
+        // MiniPaviCli replaces the bytes it takes as undefined (0x8D, 0x81, 0x9D, 0x8F, 0x90)
+        // in the characters it doesn't encode too, splitting them: the Minitel shows ? then
+        // a space. Vdt sends the one ? the Minitel shows for a character it doesn't have
+        yield 'č' => ['č', '? ', '?'];
+        yield 'Ł' => ['Ł', '? ', '?'];
+        yield 'ŝ' => ['ŝ', '? ', '?'];
+        yield 'ď' => ['ď', '? ', '?'];
+        yield 'Đ' => ['Đ', '? ', '?'];
+        // MiniPaviCli doesn't encode the typographic characters, sent as ? (” split in two,
+        // as ? and a space): Vdt sends the closest ASCII, € as EUR
+        yield '«' => ['«', '?', '"'];
+        yield '»' => ['»', '?', '"'];
+        yield '“' => ['“', '?', '"'];
+        yield '”' => ['”', '? ', '"'];
+        yield '–' => ['–', '?', '-'];
+        yield '—' => ['—', '?', '-'];
+        yield '…' => ['…', '?', '...'];
+        yield '€' => ['€', '?', 'EUR'];
+    }
+
+    /**
      * Where MiniPavi's emulator shows MiniPaviCli's text is wrong, Vdt deviates from it on
      * purpose: the Minitel shows one thing with what MiniPaviCli sends, another with what Vdt
      * sends. Both are sent as MiniPaviCli::send() sends them, in 7 bits: each character left
-     * out of 7 bits is sent as ?
+     * out of 7 bits is sent as ?. An x after the text shows where it ends: ? and ? then a
+     * space are told apart
      */
     #[DataProvider('deviations')]
+    #[DataProvider('charactersTheMinitelDoesntHave')]
     public function testVdtDeviatesFromMiniPaviCliWhereTheMinitelShowsItIsWrong(
         string $text,
         string $shownWithMiniPaviCli,
         string $shownWithVdt,
     ): void {
-        self::assertStringStartsWith($shownWithMiniPaviCli . ' ', self::shown(MiniPaviCli::toG2($text)));
-        self::assertStringStartsWith($shownWithVdt . ' ', self::shown(Vdt::text($text)->toString()));
+        self::assertStringStartsWith($shownWithMiniPaviCli . 'x', self::shown(MiniPaviCli::toG2($text . 'x')));
+        self::assertStringStartsWith($shownWithVdt . 'x', self::shown(Vdt::text($text . 'x')->toString()));
     }
 
     /**

@@ -82,6 +82,26 @@ final class KeyTest extends TestCase
         self::assertNull($screen->cell(row: 21, col: 1));
     }
 
+    public function testKeyCountsTheCellsTheMinitelShowsItsLabelIn(): void
+    {
+        // "Suite…" shown as "Suite...", 8 characters in columns 33 to 40: no room after it
+        $screen = Screen::of((new Key('Suite…', new Position(20, 31), Color::Green, bg: null))->toVdt(new Terminal()));
+
+        self::assertSame('Suite...', self::cells($screen, row: 20, col: 33, length: 8));
+        self::assertNull($screen->cell(row: 21, col: 1));
+    }
+
+    public function testKeyWhoseLabelShownGoesPastTheLastColumnIsRefused(): void
+    {
+        // "Suite…" shown as "Suite...", in columns 34 to 41
+        $this->expectException(InvalidValueException::class);
+        $this->expectExceptionMessage(
+            "Key 'Suite…' doesn't fit on its row: from column 32, its label would end in column 41, past column 40",
+        );
+
+        new Key('Suite…', new Position(17, 32), Color::Green, bg: null);
+    }
+
     public function testKeyFittingTheRowEndsWithASpaceInItsLastColumn(): void
     {
         $screen = Screen::of((new Key('Envoi', new Position(20, 32), Color::Green, bg: null))->toVdt(new Terminal()));
@@ -142,6 +162,36 @@ final class KeyTest extends TestCase
         )));
 
         self::assertSame($label, self::cells($screen, row: 23, col: 9, length: 32));
+    }
+
+    public function testEndKeyCountsTheCellsTheMinitelShowsItsLabelsIn(): void
+    {
+        // "Maj…" shown as "Maj..." in columns 1 to 6, the badge from column 7, its label,
+        // "a…" shown as "a" and 31 dots, in columns 9 to 40
+        $label = 'a' . str_repeat('…', times: 10) . '.';
+        $screen = Screen::of((new EndKey($label, 'Maj…', position: null, color: Color::Green))->toVdt(new Terminal(
+            '192.0.2.1',
+            'websocket',
+            'Cv5',
+        )));
+
+        self::assertSame('Maj...', self::cells($screen, row: 23, col: 1, length: 6));
+        self::assertSame('a' . str_repeat('.', times: 31), self::cells($screen, row: 23, col: 9, length: 32));
+        self::assertNull($screen->cell(row: 24, col: 1));
+    }
+
+    public function testEndKeyWhoseLabelsShownGoPastTheLastColumnIsRefused(): void
+    {
+        // "Maj…" and "a…" shown as 6 and 33 characters: 39, 38 at most
+        $this->expectException(InvalidValueException::class);
+        $this->expectExceptionMessage(
+            "End key 'a"
+            . str_repeat('…', times: 10)
+            . "..' doesn't fit on its row after 'Maj…': the two labels are "
+            . '38 characters at most, 39 given',
+        );
+
+        new EndKey('a' . str_repeat('…', times: 10) . '..', 'Maj…', position: null, color: Color::Green);
     }
 
     public function testEndKeyCountsACellPerAccentedCharacterOfItsLabel(): void

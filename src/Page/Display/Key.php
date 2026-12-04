@@ -39,7 +39,7 @@ final readonly class Key implements Element
         private ?Color $bg,
     ) {
         $max = self::maxLabelLength($position);
-        $length = mb_strlen($label);
+        $length = Vdt::textLength($label);
         if ($length > $max) {
             // As many columns past the last one as characters over the most it can have
             $end = ScreenSize::COLS + $length - $max;
@@ -70,7 +70,7 @@ final readonly class Key implements Element
      */
     private static function labelSpan(string $label, Position $start): Span
     {
-        return new Span($start, self::LEAD + mb_strlen($label));
+        return new Span($start, self::LEAD + Vdt::textLength($label));
     }
 
     public function toVdt(Terminal $terminal): Vdt

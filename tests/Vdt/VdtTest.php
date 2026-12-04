@@ -53,6 +53,53 @@ final class VdtTest extends TestCase
         self::assertStringStartsWith('? 1 ', Screen::of(Vdt::text('§ 1'))->line(1));
     }
 
+    /**
+     * Typographic characters the Minitel doesn't have are shown as the closest ASCII,
+     * € as EUR
+     */
+    public function testTextShowsTypographicCharactersAsTheirClosestAscii(): void
+    {
+        self::assertStringStartsWith(
+            '"a" "b" c-d-e... 5EUR \'c\' "d" ',
+            Screen::of(Vdt::text('«a» “b” c–d—e… 5€ ‘c’ „d“'))->line(1),
+        );
+        // The narrow no-break space (a French thousands separator, and before ; : ! ?) as a
+        // space, as the no-break space is
+        self::assertStringStartsWith('1 000 EUR ! ', Screen::of(Vdt::text("1\u{202F}000\u{A0}€\u{202F}!"))->line(1));
+    }
+
+    /**
+     * Any other character the Minitel doesn't have is shown as one ?, whatever its length
+     * in UTF-8, as are bytes that aren't UTF-8
+     *
+     * @return iterable<string, array{string, string}> the text, then what the screen shows
+     */
+    public static function charactersTheMinitelDoesntHave(): iterable
+    {
+        yield 'two bytes' => ['Łódź čas', '?od? ?as'];
+        yield 'three bytes' => ['a✓b', 'a?b'];
+        yield 'four bytes' => ['a😀b', 'a?b'];
+        yield 'not UTF-8' => ["a\xFFb\xC3", 'a?b?'];
+        // A byte that isn't UTF-8 after a character leaves the character as it is
+        yield 'not UTF-8, after a character the Minitel has' => ["\xC3\xA9\x80x", 'é?x'];
+        yield 'not UTF-8, after a character shown as another' => ["\xC3\xBC\x80x", 'u?x'];
+        yield 'not UTF-8, after a character it doesn\'t have' => ["\xC5\x81\xA9x", '??x'];
+    }
+
+    /**
+     * The screen shows what the Minitel shows with the bytes sent: MiniPaviCli::send() sends
+     * them in 7 bits, each byte left out of 7 bits as ?, which leaves Vdt's text as it is
+     */
+    #[DataProvider('charactersTheMinitelDoesntHave')]
+    public function testTextShowsACharacterTheMinitelDoesntHaveAsOneQuestionMark(string $text, string $shown): void
+    {
+        $bytes = Vdt::text($text)->toString();
+        $sent = mb_convert_encoding($bytes, to_encoding: '7bit');
+
+        self::assertSame($bytes, $sent);
+        self::assertStringStartsWith($shown . ' ', Screen::of(Vdt::text($text))->line(1));
+    }
+
     public function testJoinsContents(): void
     {
         $a = new Vdt("\x0C");
