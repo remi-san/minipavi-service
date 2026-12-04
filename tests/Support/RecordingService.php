@@ -323,6 +323,16 @@ final class RecordingService
             static fn(Request $request) => new DisplayPage(new Vdt('x'), parameters: new PageParameters(1)),
         ));
 
+        // Keeps more than the context can hold
+        $routes->addRoute('hoarding', $this->controller(
+            'hoarding',
+            QueryParameters::class,
+            static fn(Request $request) => new DisplayPage(
+                new Vdt('hoarding'),
+                parameters: new QueryParameters(str_repeat('a', times: 65_000)),
+            ),
+        ));
+
         return $routes;
     }
 }
