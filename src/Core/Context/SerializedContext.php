@@ -58,13 +58,14 @@ final readonly class SerializedContext
     }
 
     /**
-     * The state kept for route, as its value; null without one
+     * The state kept for route, as the text of its value (an enum backed by an int is written
+     * as a number); null without one
      */
     public function state(string $route): ?string
     {
         $state = $this->states()[$route] ?? null;
 
-        return \is_string($state) ? $state : null;
+        return \is_string($state) || \is_int($state) ? (string) $state : null;
     }
 
     /**
