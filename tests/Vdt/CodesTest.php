@@ -343,7 +343,8 @@ final class CodesTest extends TestCase
      * Where MiniPavi's emulator shows MiniPaviCli's text is wrong, Vdt deviates from it on
      * purpose: the Minitel shows one thing with what MiniPaviCli sends, another with what Vdt
      * sends. Both are sent as MiniPaviCli::send() sends them, in 7 bits: each character left
-     * out of 7 bits is sent as ?
+     * out of 7 bits is sent as ?. An x after the text shows where it ends: ? and ? then a
+     * space are told apart
      */
     #[DataProvider('deviations')]
     #[DataProvider('charactersTheMinitelDoesntHave')]
@@ -352,8 +353,8 @@ final class CodesTest extends TestCase
         string $shownWithMiniPaviCli,
         string $shownWithVdt,
     ): void {
-        self::assertStringStartsWith($shownWithMiniPaviCli . ' ', self::shown(MiniPaviCli::toG2($text)));
-        self::assertStringStartsWith($shownWithVdt . ' ', self::shown(Vdt::text($text)->toString()));
+        self::assertStringStartsWith($shownWithMiniPaviCli . 'x', self::shown(MiniPaviCli::toG2($text . 'x')));
+        self::assertStringStartsWith($shownWithVdt . 'x', self::shown(Vdt::text($text . 'x')->toString()));
     }
 
     /**
