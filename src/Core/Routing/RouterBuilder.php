@@ -10,7 +10,10 @@ use MiniPaviService\Controller\State;
 
 /**
  * Builds the Router of a service: its default route, then its routes, one by one (e.g. by a
- * container, with lazy controllers); build() fails if the default route isn't one of them
+ * container, with lazy controllers); build() fails if the default route isn't one of them.
+ *
+ * Unlike KernelBuilder, which gives a copy for each change, it changes itself (addRoute()):
+ * a container calling addRoute() on it (PHP-DI's method()) ignores what the call returns.
  */
 final class RouterBuilder
 {
@@ -31,9 +34,15 @@ final class RouterBuilder
      * @template TParameters of Parameters
      *
      * @param Controller<TState, TParameters> $controller
+     *
+     * @throws \LogicException for a route already added: two routes of the same name (e.g. a
+     *                         typo in the wiring) would leave one of the controllers out
      */
     public function addRoute(string $name, Controller $controller): self
     {
+        if (array_key_exists($name, $this->routes)) {
+            throw new \LogicException("Route \"{$name}\" is added twice");
+        }
         $this->routes[$name] = new Route($controller);
 
         return $this;

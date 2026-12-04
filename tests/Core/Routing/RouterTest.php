@@ -75,6 +75,18 @@ final class RouterTest extends TestCase
         $builder->build();
     }
 
+    public function testARouteIsAddedOnce(): void
+    {
+        $builder = (new RouterBuilder('home'))
+            ->addRoute('home', self::controller())
+            ->addRoute('menu', self::controller());
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('Route "home" is added twice');
+
+        $builder->addRoute('home', new StepController());
+    }
+
     public function testUnknownRouteIsNamed(): void
     {
         $router = (new RouterBuilder('home'))
