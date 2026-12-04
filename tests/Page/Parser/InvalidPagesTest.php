@@ -211,13 +211,13 @@ final class InvalidPagesTest extends TestCase
         ];
         yield 'key too wide' => [
             '<page type="static"><key row="17" col="34" bg="red">Retour</key></page>',
-            "f.xml line 1: <key>: Key 'Retour' doesn't fit on its row: Length 8 from column 34 goes past column 40",
+            "f.xml line 1: <key>: Key 'Retour' doesn't fit on its row: from column 34, its label would end in column 41, past column 40",
         ];
         yield 'end key too wide' => [
             '<page type="static"><message name="endkey">Revenir au début du service</message>'
                 . '<message name="endkey.shift">Appuyez sur Maj et</message><endkey/></page>',
             "f.xml line 1: <endkey>: End key 'Revenir au début du service' doesn't fit on its row after "
-                . "'Appuyez sur Maj et': Length 29 from column 19 goes past column 40",
+                . "'Appuyez sur Maj et': the two labels are 38 characters at most, 45 given",
         ];
         yield 'unknown alignment' => [
             '<page type="static"><text align="middle">x</text></page>',

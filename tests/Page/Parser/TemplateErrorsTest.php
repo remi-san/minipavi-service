@@ -129,7 +129,7 @@ final class TemplateErrorsTest extends TestCase
         yield 'a key whose label from the data goes past the last column' => [
             '<key row="17" col="34">{{back}}</key>',
             ['back' => 'Retour'],
-            "list.xml line 2: <key>: Key 'Retour' doesn't fit on its row: Length 8 from column 34 goes past column 40",
+            "list.xml line 2: <key>: Key 'Retour' doesn't fit on its row: from column 34, its label would end in column 41, past column 40",
         ];
         yield 'a condition on an unknown variable' => [
             '<if test="!user.name"><text row="1">Anonymous</text></if>',

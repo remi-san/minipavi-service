@@ -22,12 +22,15 @@ final readonly class Key implements Element
     /** Colour of a key badge, unless another is given: that of <key> and <endkey> */
     public const DEFAULT_COLOR = Color::Green;
 
+    /** Cells of a badge before its label: the delimiter, then a space */
+    private const LEAD = 2;
+
     /**
      * @param Position $position of the badge's first character, a space
      * @param ?Color $bg background around the badge, e.g. to draw it on a colored bar; it applies
      * from the badge's first character, a space
      *
-     * @throws InvalidValueException for a label going past the last column (labelSpan())
+     * @throws InvalidValueException for a label going past the last column (maxLabelLength())
      */
     public function __construct(
         private string $label,
@@ -35,11 +38,27 @@ final readonly class Key implements Element
         private Color $color,
         private ?Color $bg,
     ) {
-        try {
-            self::labelSpan($label, $position);
-        } catch (InvalidValueException $e) {
-            throw new InvalidValueException("Key '{$label}' doesn't fit on its row: {$e->getMessage()}", previous: $e);
+        $max = self::maxLabelLength($position);
+        $length = mb_strlen($label);
+        if ($length > $max) {
+            // As many columns past the last one as characters over the most it can have
+            $end = ScreenSize::COLS + $length - $max;
+
+            throw new InvalidValueException(
+                "Key '{$label}' doesn't fit on its row: from column {$position->col}, its label would end in "
+                . "column {$end}, past column "
+                . ScreenSize::COLS,
+            );
         }
+    }
+
+    /**
+     * Most characters a badge's label can have, the badge starting at start, for the label
+     * to end in the last column at the latest
+     */
+    public static function maxLabelLength(Position $start): int
+    {
+        return (new Span($start))->length - self::LEAD;
     }
 
     /**
@@ -47,12 +66,11 @@ final readonly class Key implements Element
      * on the row too, but not necessarily the space after the label, nor the one ending the
      * badge (badge())
      *
-     * @throws InvalidValueException if they go past the last column
+     * @throws InvalidValueException if they go past the last column (maxLabelLength())
      */
-    public static function labelSpan(string $label, Position $start): Span
+    private static function labelSpan(string $label, Position $start): Span
     {
-        // The delimiter, the space before the label, then the label
-        return new Span($start, mb_strlen($label) + 2);
+        return new Span($start, self::LEAD + mb_strlen($label));
     }
 
     public function toVdt(Terminal $terminal): Vdt

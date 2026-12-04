@@ -23,8 +23,9 @@ final readonly class EndKey implements Element
      * @param string $label label of the key
      * @param string $shiftLabel shown before it, for adapters
      *
-     * @throws InvalidValueException for labels going past the last column after that of
-     *                               Shift: the terminal is known only when it is displayed
+     * @throws InvalidValueException for labels going past the last column together, as for
+     *                               an adapter (Shift's, then the key's): the terminal is
+     *                               known only when it is displayed
      */
     public function __construct(
         private string $label,
@@ -32,12 +33,13 @@ final readonly class EndKey implements Element
         private ?Position $position,
         private Color $color,
     ) {
-        try {
-            Key::labelSpan($label, $this->badgeAfterShift($this->adapterStart()));
-        } catch (InvalidValueException $e) {
+        // Too wide to be centered, Shift's label starts in column 1, the badge right after it
+        $max = Key::maxLabelLength(new Position($this->adapterRow()));
+        $length = mb_strlen($shiftLabel) + mb_strlen($label);
+        if ($length > $max) {
             throw new InvalidValueException(
-                "End key '{$label}' doesn't fit on its row after '{$shiftLabel}': {$e->getMessage()}",
-                previous: $e,
+                "End key '{$label}' doesn't fit on its row after '{$shiftLabel}': the two labels are {$max} "
+                . "characters at most, {$length} given",
             );
         }
     }
@@ -65,10 +67,15 @@ final readonly class EndKey implements Element
      */
     private function adapterStart(): Position
     {
-        return Position::centered(
-            $this->position->row ?? (ScreenSize::ROWS - 1),
-            mb_strlen($this->shiftLabel) + $this->badgeWidth(),
-        );
+        return Position::centered($this->adapterRow(), mb_strlen($this->shiftLabel) + $this->badgeWidth());
+    }
+
+    /**
+     * Row of the key for an adapter: its own, or the one above the last
+     */
+    private function adapterRow(): int
+    {
+        return $this->position->row ?? (ScreenSize::ROWS - 1);
     }
 
     /**
