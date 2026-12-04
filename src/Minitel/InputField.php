@@ -11,7 +11,7 @@ use MiniPaviService\InvalidValueException;
  * (<input>): a text field on one line, which can be masked, or a message on several, where
  * Suite and Retour move between the lines.
  */
-final readonly class InputField
+final readonly class InputField implements PageInput
 {
     /**
      * @param Span $span first line of the field
