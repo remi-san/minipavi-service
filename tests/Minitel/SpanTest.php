@@ -26,6 +26,12 @@ final class SpanTest extends TestCase
         self::assertSame(1, (new Span(new Position(1, col: 40), length: 1))->length);
     }
 
+    public function testLastColumnIsThatOfItsLastCell(): void
+    {
+        self::assertSame(40, (new Span(new Position(1, col: 35), length: 6))->lastColumn());
+        self::assertSame(12, (new Span(new Position(1, col: 12), length: 1))->lastColumn());
+    }
+
     /**
      * @return iterable<string, array{\Closure(): mixed, string}>
      */

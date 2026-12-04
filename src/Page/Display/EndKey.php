@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Page\Display;
 
+use MiniPaviService\InvalidValueException;
 use MiniPaviService\Minitel\Color;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\ScreenSize;
@@ -21,33 +22,77 @@ final readonly class EndKey implements Element
     /**
      * @param string $label label of the key
      * @param string $shiftLabel shown before it, for adapters
+     *
+     * @throws InvalidValueException for labels going past the last column together, as for
+     *                               an adapter (Shift's, then the key's): the terminal is
+     *                               known only when it is displayed
      */
     public function __construct(
         private string $label,
         private string $shiftLabel,
         private ?Position $position,
         private Color $color,
-    ) {}
+    ) {
+        // Too wide to be centered, Shift's label starts in column 1, the badge right after it
+        $max = Key::maxLabelLength(new Position($this->adapterRow()));
+        $length = mb_strlen($shiftLabel) + mb_strlen($label);
+        if ($length > $max) {
+            throw new InvalidValueException(
+                "End key '{$label}' doesn't fit on its row after '{$shiftLabel}': the two labels are {$max} "
+                . "characters at most, {$length} given",
+            );
+        }
+    }
 
     public function toVdt(Terminal $terminal): Vdt
     {
-        // The badge is the label with two cells on each side
-        $width = mb_strlen($this->label) + 4;
-
         if ($terminal->isAdapter()) {
-            $shiftWidth = mb_strlen($this->shiftLabel);
-            $start = Position::centered($this->position->row ?? (ScreenSize::ROWS - 1), $width + $shiftWidth);
+            $start = $this->adapterStart();
 
             return Vdt::join(
                 Vdt::position($start),
                 Vdt::textColor(Color::White),
                 Vdt::text($this->shiftLabel),
-                Key::badge($this->label, $this->color, $start->col + $shiftWidth),
+                Key::badge($this->label, $this->color, $this->badgeAfterShift($start)),
             );
         }
 
-        $start = Position::centered($this->position->row ?? ScreenSize::ROWS, $width);
+        $start = Position::centered($this->position->row ?? ScreenSize::ROWS, $this->badgeWidth());
 
-        return Vdt::position($start)->append(Key::badge($this->label, $this->color, $start->col));
+        return Vdt::position($start)->append(Key::badge($this->label, $this->color, $start));
+    }
+
+    /**
+     * Where an adapter's label of Shift starts, centered with the badge after it
+     */
+    private function adapterStart(): Position
+    {
+        return Position::centered($this->adapterRow(), mb_strlen($this->shiftLabel) + $this->badgeWidth());
+    }
+
+    /**
+     * Row of the key for an adapter: its own, or the one above the last
+     */
+    private function adapterRow(): int
+    {
+        return $this->position->row ?? (ScreenSize::ROWS - 1);
+    }
+
+    /**
+     * Where the badge starts after the label of Shift, from start
+     *
+     * @throws InvalidValueException past the last column
+     */
+    private function badgeAfterShift(Position $start): Position
+    {
+        return new Position($start->row, $start->col + mb_strlen($this->shiftLabel));
+    }
+
+    /**
+     * Cells of the badge: the label with two on each side
+     */
+    private function badgeWidth(): int
+    {
+        return mb_strlen($this->label) + 4;
     }
 }

@@ -111,6 +111,8 @@ final class PageXsdTest extends TestCase
     // (listed in the comment of page.xsd): only the parser refuses them
     private const PARSER_ONLY = [
         'line too long',
+        'key too wide',
+        'end key too wide',
         'placeholder in a static page',
         'foreach in a static page',
         'if in a static page',
