@@ -658,14 +658,14 @@ parent.
 A mistake in the service's code that the framework finds is a `\LogicException`, not one of
 these: it is fixed in the code, not caught. It is found at boot for two display elements of
 the same tag, or of a tag of the page format (`PageXmlParser`), a route added twice
-(`RouterBuilder::addRoute()`), a default route that isn't a route (`RouterBuilder::build()`), and a context neither signed with a key nor said unsigned
-(`KernelBuilder::build()`); and when run for a controller keeping a state or
-parameters of another type than it declares, too many page changes in one request, a request
-that didn't go through `WithUrls`, a response sent once output has started
-(`ResponseEmitter`), or a `ServiceTester` without PHPUnit, or asked for a response there
-isn't (before `connect()`, or to a request the service doesn't respond to). An exception of
-the service's own code (a controller, an `ElementBuilder`, a variable's `__toString()`) goes
-through as it is.
+(`RouterBuilder::addRoute()`), a default route that isn't a route (`RouterBuilder::build()`),
+and a context neither signed with a key nor said unsigned (`KernelBuilder::build()`); and
+when run for a controller keeping a state or parameters of another type than it declares,
+too many page changes in one request, a request that didn't go through `WithUrls`, a
+response sent once output has started (`ResponseEmitter`), or a `ServiceTester` without
+PHPUnit, or asked for a response there isn't (before `connect()`, or to a request the
+service doesn't respond to). An exception of the service's own code (a controller, an
+`ElementBuilder`, a variable's `__toString()`) goes through as it is.
 Serving a request, `Service` catches them all, logs them and responds with an error (see
 `Service` above); the errors of the [command line](#command-line) are shown by Symfony
 Console.
