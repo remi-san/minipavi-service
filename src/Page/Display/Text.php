@@ -50,7 +50,7 @@ final readonly class Text implements Element
             Vdt::textColor($this->style->color),
             Vdt::text(str_repeat(' ', $spaces)),
             Vdt::text($this->text),
-            $this->after($start + (($spaces + mb_strlen($this->text)) * $charWidth), $charWidth),
+            $this->after($start + (($spaces + Vdt::textLength($this->text)) * $charWidth), $charWidth),
         );
     }
 
@@ -106,7 +106,7 @@ final readonly class Text implements Element
     private function column(int $charWidth): int
     {
         return $this->centered
-            ? Position::centered($this->position->row, mb_strlen($this->text) * $charWidth)->col
+            ? Position::centered($this->position->row, Vdt::textLength($this->text) * $charWidth)->col
             : $this->position->col;
     }
 }

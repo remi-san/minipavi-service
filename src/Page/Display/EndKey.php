@@ -35,7 +35,7 @@ final readonly class EndKey implements Element
     ) {
         // Too wide to be centered, Shift's label starts in column 1, the badge right after it
         $max = Key::maxLabelLength(new Position($this->adapterRow()));
-        $length = mb_strlen($shiftLabel) + mb_strlen($label);
+        $length = Vdt::textLength($shiftLabel) + Vdt::textLength($label);
         if ($length > $max) {
             throw new InvalidValueException(
                 "End key '{$label}' doesn't fit on its row after '{$shiftLabel}': the two labels are {$max} "
@@ -67,7 +67,7 @@ final readonly class EndKey implements Element
      */
     private function adapterStart(): Position
     {
-        return Position::centered($this->adapterRow(), mb_strlen($this->shiftLabel) + $this->badgeWidth());
+        return Position::centered($this->adapterRow(), Vdt::textLength($this->shiftLabel) + $this->badgeWidth());
     }
 
     /**
@@ -85,7 +85,7 @@ final readonly class EndKey implements Element
      */
     private function badgeAfterShift(Position $start): Position
     {
-        return new Position($start->row, $start->col + mb_strlen($this->shiftLabel));
+        return new Position($start->row, $start->col + Vdt::textLength($this->shiftLabel));
     }
 
     /**
@@ -93,6 +93,6 @@ final readonly class EndKey implements Element
      */
     private function badgeWidth(): int
     {
-        return mb_strlen($this->label) + 4;
+        return Vdt::textLength($this->label) + 4;
     }
 }

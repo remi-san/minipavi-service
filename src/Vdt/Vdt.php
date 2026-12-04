@@ -37,6 +37,15 @@ final readonly class Vdt
     }
 
     /**
+     * Characters text() shows for text, one cell each (two in double width): … is shown as
+     * three, as ...
+     */
+    public static function textLength(string $text): int
+    {
+        return G2::length($text);
+    }
+
+    /**
      * Positions the cursor at a cell (row 0 is the status line)
      */
     public static function position(Position $position): self
