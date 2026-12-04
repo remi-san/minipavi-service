@@ -51,8 +51,9 @@ and say so in the PR when you depart from the issue.
   comes from the services' composition root (PHP-DI `->lazy()`), not from closures or an
   injected container.
 - **Constructor order.** The collaborator a class works through comes first, the values it
-  works on next, and `?LoggerInterface $logger = null` always last. Declare a collaborator as
-  the object the class uses (the `ContextSerializer`, not the `ContextSigner` it wraps).
+  works on next, and `LoggerInterface $logger = new NullLogger()` always last. Declare a
+  collaborator as the object the class uses (the `ContextSerializer`, not the `ContextSigner`
+  it wraps).
 - **Names say what things do**, not the pattern (`CommandSender::sendWith()`, not
   `CommandVisitor::accept()`).
 - **Tests check behaviour, not implementation**: what a user, a service or the screen sees,
