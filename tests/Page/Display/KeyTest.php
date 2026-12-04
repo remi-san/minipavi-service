@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Tests\Page\Display;
 
+use MiniPaviService\InvalidValueException;
 use MiniPaviService\Minitel\Color;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Terminal;
@@ -85,11 +86,74 @@ final class KeyTest extends TestCase
         self::assertNull($screen->cell(row: 21, col: 1));
     }
 
+    public function testKeyWhoseLabelGoesPastTheLastColumnIsRefused(): void
+    {
+        // A space in column 34, then " Retour" in columns 35 to 41: its "r" would wrap
+        $this->expectException(InvalidValueException::class);
+        $this->expectExceptionMessage(
+            "Key 'Retour' doesn't fit on its row: Length 8 from column 34 goes past column 40",
+        );
+
+        new Key('Retour', new Position(17, 34), Color::Green, bg: Color::Red);
+    }
+
+    public function testKeyInTheLastColumnIsRefusedEvenWithoutALabel(): void
+    {
+        // The space before the label would wrap
+        $this->expectException(InvalidValueException::class);
+        $this->expectExceptionMessage("Key '' doesn't fit on its row: Length 2 from column 40 goes past column 40");
+
+        new Key('', new Position(17, 40), Color::Green, bg: null);
+    }
+
+    public function testEndKeyIsAsWideAsTheRowAtMost(): void
+    {
+        // "Shift" in columns 1 to 5, the badge from column 6, its label ending in column 40
+        $label = str_repeat('a', times: 33);
+        $screen = Screen::of((new EndKey($label, 'Shift', position: null, color: Color::Green))->toVdt(new Terminal(
+            '192.0.2.1',
+            'websocket',
+            'Cv5',
+        )));
+
+        self::assertSame($label, self::cells($screen, row: 23, col: 8, length: 33));
+        self::assertNull($screen->cell(row: 24, col: 1));
+    }
+
+    public function testEndKeyCountsACellPerAccentedCharacterOfTheLabelOfShift(): void
+    {
+        // "Entrée" in columns 1 to 6, the badge from column 7, its label ending in column 40
+        $label = str_repeat('a', times: 32);
+        $screen = Screen::of((new EndKey($label, 'Entrée', position: null, color: Color::Green))->toVdt(new Terminal(
+            '192.0.2.1',
+            'websocket',
+            'Cv5',
+        )));
+
+        self::assertSame($label, self::cells($screen, row: 23, col: 9, length: 32));
+    }
+
+    public function testEndKeyWhoseLabelGoesPastTheLastColumnForAnAdapterIsRefused(): void
+    {
+        // 34 characters: 38 cells fit on a Minitel, but not after "[Maj] +" on an adapter,
+        // whose terminal is only known when it is displayed
+        $this->expectException(InvalidValueException::class);
+        $this->expectExceptionMessage(
+            "End key '"
+            . str_repeat('a', times: 34)
+            . "' doesn't fit on its row after '[Maj] +': "
+            . 'Length 36 from column 8 goes past column 40',
+        );
+
+        new EndKey(str_repeat('a', times: 34), '[Maj] +', position: null, color: Color::Green);
+    }
+
     public function testEndKeyAsWideAsTheRowWritesNothingOnTheNextOne(): void
     {
-        // 37 characters: the badge, 41 cells, starts in column 1, the label ends in column 39
+        // 37 characters, without a label for Shift so that it fits an adapter: the badge,
+        // 41 cells, starts in column 1, the label ends in column 39
         $label = str_repeat('a', times: 37);
-        $screen = Screen::of((new EndKey($label, '[Maj] +', new Position(22), Color::Green))->toVdt(new Terminal(
+        $screen = Screen::of((new EndKey($label, '', new Position(22), Color::Green))->toVdt(new Terminal(
             'CALLFROM 0102030405',
             'other',
             '???',

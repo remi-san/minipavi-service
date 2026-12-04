@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Page\Display;
 
+use MiniPaviService\InvalidValueException;
 use MiniPaviService\Minitel\Color;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\ScreenSize;
+use MiniPaviService\Minitel\Span;
 use MiniPaviService\Minitel\Terminal;
 use MiniPaviService\Vdt\Screen\Attribute\Inversion;
 use MiniPaviService\Vdt\Screen\Attribute\Underlining;
@@ -21,33 +23,57 @@ final readonly class Key implements Element
     public const DEFAULT_COLOR = Color::Green;
 
     /**
+     * @param Position $position of the badge's first character, a space
      * @param ?Color $bg background around the badge, e.g. to draw it on a colored bar; it applies
      * from the badge's first character, a space
+     *
+     * @throws InvalidValueException for a label going past the last column (labelSpan())
      */
     public function __construct(
         private string $label,
         private Position $position,
         private Color $color,
         private ?Color $bg,
-    ) {}
+    ) {
+        try {
+            self::labelSpan($label, $position);
+        } catch (InvalidValueException $e) {
+            throw new InvalidValueException("Key '{$label}' doesn't fit on its row: {$e->getMessage()}", previous: $e);
+        }
+    }
+
+    /**
+     * Cells of a badge from start up to its label's last character: the space before it is
+     * on the row too, but not necessarily the space after the label, nor the one ending the
+     * badge (badge())
+     *
+     * @throws InvalidValueException if they go past the last column
+     */
+    public static function labelSpan(string $label, Position $start): Span
+    {
+        // The delimiter, the space before the label, then the label
+        return new Span($start, mb_strlen($label) + 2);
+    }
 
     public function toVdt(Terminal $terminal): Vdt
     {
         return Vdt::join(
             Vdt::position($this->position),
             Vdt::backgroundColor($this->bg),
-            self::badge($this->label, $this->color, $this->position->col),
+            self::badge($this->label, $this->color, $this->position),
         );
     }
 
     /**
-     * Badge of a key, at the cursor, in column col: the label in reverse video between
-     * spaces, after a delimiter. What would wrap past the row's last column is left out
+     * Badge of a key, at the cursor, in start: the label in reverse video between spaces,
+     * after a delimiter. The space after the label and the one ending the badge are left
+     * out where they would wrap past the row's last column
+     *
+     * @throws InvalidValueException for a label going past the last column (labelSpan())
      */
-    public static function badge(string $label, Color $color, int $col): Vdt
+    public static function badge(string $label, Color $color, Position $start): Vdt
     {
-        // Column of the label's last character, after the delimiter and the space before it
-        $end = $col + 1 + mb_strlen($label);
+        $end = self::labelSpan($label, $start)->lastColumn();
 
         return Vdt::join(
             Vdt::textColor(Color::White),
