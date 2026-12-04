@@ -513,8 +513,8 @@ KernelBuilder::for($router, $messages)
 
 - <a id="typed-state"></a>**Typed state and parameters.** What a controller keeps is typed
   from end to end, and the static analysis checks it. A controller declares:
-  - `initialState()`: a case of the string-backed enum of its states, implementing `State`
-    (`ControllerState::Init` for an `AbstractController`);
+  - `initialState()`: a case of the enum of its states, backed by text or an int,
+    implementing `State` (`ControllerState::Init` for an `AbstractController`);
   - `parametersType()`: the type of its parameters, a `ParametersType` of a class implementing
     `Parameters` (`ParametersType::of(DirectoryParameters::class)`, or `ParametersType::none()`
     for none). The class is immutable (readonly): the context keeps the object the controller

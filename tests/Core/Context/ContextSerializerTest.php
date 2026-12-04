@@ -26,6 +26,8 @@ use MiniPaviService\Tests\Support\FromParameters;
 use MiniPaviService\Tests\Support\QueryParameters;
 use MiniPaviService\Tests\Support\SearchController;
 use MiniPaviService\Tests\Support\SearchState;
+use MiniPaviService\Tests\Support\StepController;
+use MiniPaviService\Tests\Support\StepState;
 use MiniPaviService\Vdt\Vdt;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -42,7 +44,8 @@ final class ContextSerializerTest extends TestCase
     protected function setUp(): void
     {
         // home: built-in states, a page; search: states of its own, a page; menu: nothing;
-        // origin: the route it was opened from; results: what was searched, and a page
+        // origin: the route it was opened from; results: what was searched, and a page; steps:
+        // states backed by numbers
         $routes = new RouterBuilder('home');
         $routes->addRoute(
             'home',
@@ -86,6 +89,7 @@ final class ContextSerializerTest extends TestCase
                 static fn(Request $request) => new DisplayPage(new Vdt('results')),
             ),
         );
+        $routes->addRoute('steps', new StepController());
         $this->router = $routes->build();
     }
 
@@ -103,6 +107,17 @@ final class ContextSerializerTest extends TestCase
         self::assertEquals(new PageParameters(5), $restored->parameters());
         // The other route's too, typed by its controller
         self::assertEquals(new KeptRoute(ControllerState::ReadInput, new PageParameters(2)), $restored->kept()['home']);
+    }
+
+    public function testAStateBackedByANumberSurvivesSerialization(): void
+    {
+        $context = new Context($this->router, 'steps');
+        $context->keep(StepState::Second, new NoParameters());
+
+        self::assertSame(
+            StepState::Second,
+            $this->serializer()->unserialize($this->serializer()->serialize($context))->state(),
+        );
     }
 
     public function testParametersSurviveSerializationAsTheyAre(): void
