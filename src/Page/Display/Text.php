@@ -8,6 +8,8 @@ use MiniPaviService\Minitel\Color;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\ScreenSize;
 use MiniPaviService\Minitel\Terminal;
+use MiniPaviService\Vdt\Screen\Attribute\CharacterSize;
+use MiniPaviService\Vdt\Screen\Attributes;
 use MiniPaviService\Vdt\Vdt;
 
 /**
@@ -35,12 +37,15 @@ final readonly class Text implements Element
     public function toVdt(Terminal $terminal): Vdt
     {
         // Characters of double width take two columns each
-        $charWidth = $this->style->size?->width() ?? 1;
+        $size = $this->style->size;
+        $charWidth = Attributes::defaults()
+            ->with($size ?? CharacterSize::Normal)
+            ->width();
         [$start, $spaces] = $this->lead($charWidth);
 
         return Vdt::join(
             Vdt::position(new Position($this->position->row, $start)),
-            $this->style->size?->toVdt() ?? new Vdt(),
+            $size === null ? new Vdt() : Vdt::attributes($size),
             Vdt::backgroundColor($this->style->bg),
             Vdt::textColor($this->style->color),
             Vdt::text(str_repeat(' ', $spaces)),
@@ -80,9 +85,11 @@ final readonly class Text implements Element
     private function after(int $next, int $charWidth): Vdt
     {
         if ($this->fill) {
+            $size = $this->style->size;
+
             return $next > ScreenSize::COLS
                 ? new Vdt()
-                : Vdt::join($this->style->size?->narrowedToVdt() ?? new Vdt(), Vdt::clearLine());
+                : Vdt::join($size === null ? new Vdt() : Vdt::attributes($size->narrowed()), Vdt::clearLine());
         }
         if ($this->style->bg === null || ($next + $charWidth - 1) > ScreenSize::COLS) {
             return new Vdt();

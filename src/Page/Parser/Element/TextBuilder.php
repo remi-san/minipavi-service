@@ -8,16 +8,24 @@ use MiniPaviService\Page\Building\AttributeValues;
 use MiniPaviService\Page\Building\ElementBuilder;
 use MiniPaviService\Page\Building\Placement;
 use MiniPaviService\Page\Display\Element;
-use MiniPaviService\Page\Display\Size;
 use MiniPaviService\Page\Display\Text;
 use MiniPaviService\Page\Display\TextStyle;
 use MiniPaviService\Page\Parser\StandardElement;
+use MiniPaviService\Vdt\Screen\Attribute\CharacterSize;
 
 /**
  * <text row col align color bg size fill>: text at a position, or centered on its row
  */
 final readonly class TextBuilder implements ElementBuilder
 {
+    /** The sizes of size="...", by name */
+    public const SIZES = [
+        'normal' => CharacterSize::Normal,
+        'double-height' => CharacterSize::DoubleHeight,
+        'double-width' => CharacterSize::DoubleWidth,
+        'double' => CharacterSize::Double,
+    ];
+
     public function tag(): string
     {
         return StandardElement::Text->value;
@@ -33,7 +41,7 @@ final readonly class TextBuilder implements ElementBuilder
             style: new TextStyle(
                 color: $attributes->color('color'),
                 bg: $attributes->optionalColor('bg'),
-                size: $attributes->enum('size', ...Size::cases()),
+                size: $attributes->choice('size', values: self::SIZES, default: null),
             ),
             fill: $attributes->choice('fill', values: ['yes' => true, 'no' => false], default: false),
         );

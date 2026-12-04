@@ -213,6 +213,10 @@ final class InvalidPagesTest extends TestCase
             '<page type="static"><text align="middle">x</text></page>',
             'f.xml line 1: <text>: align="middle" must be left or center',
         ];
+        yield 'unknown size' => [
+            '<page type="static"><text size="huge">x</text></page>',
+            'f.xml line 1: <text>: size="huge" must be normal or double-height or double-width or double',
+        ];
         yield 'unknown fill' => [
             '<page type="static"><text fill="true">x</text></page>',
             'f.xml line 1: <text>: fill="true" must be yes or no',
