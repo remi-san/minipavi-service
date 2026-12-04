@@ -142,6 +142,22 @@ final class ServiceErrorsTest extends TestCase
         new Service(new Sessions(new ContextSerializer($router), $router), new Messages(['other' => 'x']));
     }
 
+    public function testKeepingMoreThanTheGatewayGivesBackIsAnError(): void
+    {
+        // Rather than a context the gateway would cut, and the next request couldn't read
+        $response = $this->service->goTo('hoarding');
+
+        self::assertStringContainsString(RecordingService::errorMessage(), RecordingService::line0($response));
+        self::assertStringContainsString(
+            'more than the 65000 the gateway gives back',
+            $this->service->error()->getMessage(),
+        );
+        self::assertSame(
+            'menu',
+            RecordingService::contentOf($this->service->press($response, key: FunctionKey::Summary)),
+        );
+    }
+
     public function testKeepingParametersOfAnotherClassIsAnError(): void
     {
         $response = $this->service->goTo('mistyped');

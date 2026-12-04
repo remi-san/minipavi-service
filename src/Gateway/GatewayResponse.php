@@ -6,6 +6,7 @@ namespace MiniPaviService\Gateway;
 
 use MiniPaviService\Gateway\Command\Command;
 use MiniPaviService\Gateway\Command\WaitForKeyCommand;
+use MiniPaviService\InvalidValueException;
 use MiniPaviService\Vdt\Vdt;
 
 /**
@@ -14,17 +15,33 @@ use MiniPaviService\Vdt\Vdt;
  */
 final readonly class GatewayResponse
 {
+    // The characters of the context the gateway gives back: MiniPaviCli::send() cuts the rest,
+    // and the next request's context couldn't be read (its signature wouldn't match, or its
+    // JSON would be cut)
+    private const MAX_CONTEXT_LENGTH = 65_000;
+
     /**
      * @param Vdt $vdt Videotex content, stringified by MiniPaviCliGateway only
      * @param string $context serialized and signed context (ContextSerializer::serialize()),
-     *                        given back with the next request
+     *                        given back with the next request; 65,000 characters at most
      * @param Command $command what the gateway does next (e.g. reading an input field,
      *                         Page::inputCommand()); by default, waits for a key, then calls
      *                         this service
+     *
+     * @throws InvalidValueException for a context longer than the gateway gives back
      */
     public function __construct(
         public Vdt $vdt,
         public string $context,
         public Command $command = new WaitForKeyCommand(),
-    ) {}
+    ) {
+        $length = mb_strlen($context);
+        if ($length > self::MAX_CONTEXT_LENGTH) {
+            throw new InvalidValueException(\sprintf(
+                'The context is %d characters long, more than the %d the gateway gives back: keep less in the controllers\' parameters',
+                $length,
+                self::MAX_CONTEXT_LENGTH,
+            ));
+        }
+    }
 }
