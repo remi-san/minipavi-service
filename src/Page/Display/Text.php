@@ -9,7 +9,6 @@ use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\ScreenSize;
 use MiniPaviService\Minitel\Terminal;
 use MiniPaviService\Vdt\Vdt;
-use MiniPaviService\Vdt\Videotex;
 
 /**
  * Text at a position, or centered on its row (<text> in the page XML format)
@@ -42,9 +41,9 @@ final readonly class Text implements Element
         return Vdt::join(
             Vdt::position(new Position($this->position->row, $start)),
             $this->style->size?->toVdt() ?? new Vdt(),
-            $this->style->bg === null ? new Vdt() : new Vdt(Videotex::backgroundColor($this->style->bg)),
-            new Vdt(Videotex::textColor($this->style->color)),
-            new Vdt(str_repeat(' ', $spaces)),
+            Vdt::backgroundColor($this->style->bg),
+            Vdt::textColor($this->style->color),
+            Vdt::text(str_repeat(' ', $spaces)),
             Vdt::text($this->text),
             $this->after($start + (($spaces + mb_strlen($this->text)) * $charWidth), $charWidth),
         );
@@ -83,13 +82,13 @@ final readonly class Text implements Element
         if ($this->fill) {
             return $next > ScreenSize::COLS
                 ? new Vdt()
-                : Vdt::join($this->style->size?->narrowedToVdt() ?? new Vdt(), new Vdt(Videotex::CLEAR_LINE));
+                : Vdt::join($this->style->size?->narrowedToVdt() ?? new Vdt(), Vdt::clearLine());
         }
         if ($this->style->bg === null || ($next + $charWidth - 1) > ScreenSize::COLS) {
             return new Vdt();
         }
 
-        return new Vdt(Videotex::backgroundColor(Color::Black) . ' ');
+        return Vdt::backgroundColor(Color::Black)->append(Vdt::text(' '));
     }
 
     /**

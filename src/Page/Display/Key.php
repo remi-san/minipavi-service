@@ -8,8 +8,9 @@ use MiniPaviService\Minitel\Color;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\ScreenSize;
 use MiniPaviService\Minitel\Terminal;
+use MiniPaviService\Vdt\Screen\Attribute\Inversion;
+use MiniPaviService\Vdt\Screen\Attribute\Underlining;
 use MiniPaviService\Vdt\Vdt;
-use MiniPaviService\Vdt\Videotex;
 
 /**
  * Function key badge, e.g. " Envoi " in reverse video (<key> in the page XML format)
@@ -34,7 +35,7 @@ final readonly class Key implements Element
     {
         return Vdt::join(
             Vdt::position($this->position),
-            $this->bg === null ? new Vdt() : new Vdt(Videotex::backgroundColor($this->bg)),
+            Vdt::backgroundColor($this->bg),
             self::badge($this->label, $this->color, $this->position->col),
         );
     }
@@ -49,11 +50,11 @@ final readonly class Key implements Element
         $end = $col + 1 + mb_strlen($label);
 
         return Vdt::join(
-            new Vdt(Videotex::textColor(Color::White)),
-            new Vdt(Videotex::UNDERLINE_ON),
+            Vdt::textColor(Color::White),
+            Vdt::attributes(Underlining::Underline),
             Vdt::text(' '),
-            new Vdt(Videotex::textColor($color)),
-            new Vdt(Videotex::INVERSE_ON),
+            Vdt::textColor($color),
+            Vdt::attributes(Inversion::Inverse),
             Vdt::text(' ' . $label),
             $end < ScreenSize::COLS ? Vdt::text(' ') : new Vdt(),
             ($end + 1) < ScreenSize::COLS ? self::closing() : new Vdt(),
@@ -66,9 +67,8 @@ final readonly class Key implements Element
     private static function closing(): Vdt
     {
         return Vdt::join(
-            new Vdt(Videotex::textColor(Color::White)),
-            new Vdt(Videotex::INVERSE_OFF),
-            new Vdt(Videotex::UNDERLINE_OFF),
+            Vdt::textColor(Color::White),
+            Vdt::attributes(Inversion::NoInverse, Underlining::NoUnderline),
             Vdt::text(' '),
         );
     }
