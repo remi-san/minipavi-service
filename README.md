@@ -34,7 +34,7 @@ interfaces → `Html\` and `MiniPavi\`, which don't use each other).
 | `Xml\` | reading an XML file, its errors with their file and line: `XmlDocument` and its `XmlException` (see [XML files of a service](#xml-files-of-a-service)) |
 | `Minitel\` | the user's terminal: `Terminal`, the `Key` a request comes with (its `FunctionKey`s, or a `ConnectionCode`) and the `KeyHandler` it tells what happened, its settings (`Keyboard`, `LocalEcho`, `Scroll`), its `ScreenSize` and `Color`s, the `InputField` and the `InputForm` (of `FormField`s) where the user types, each a `PageInput` checking its prefill (a field masked by a `Mask`; the cursor and the character of the empty cells, an `InputDisplay`), and the `InputValues` typed or prefilled |
 | `Vdt\` | Videotex: the content and its codes (`Vdt`, `Videotex`, `G2`), its clear screens (`ClearScreens`), and moving it (`Offset`); in `Playing\`, playing it on a simulated screen (`Parser` and its `Token`s in `Playing\Token\`, `Player`, `Pen`, `ScreenListener`); in `Writing\`, writing it again (`Writer`, `OffsetWriter`); in `Screen\`, the Minitel screen it draws (`Screen`, `Cell`) |
-| `Gateway\` | the requests and responses the service handles (`GatewayRequest`, `GatewayResponse`), and, in `Command\`, the commands a response sends (`Command`: the `WaitForKeyCommand` waiting for a key, the `ReadingCommand`s reading what the user types, `InputCommand` for a field and `FormCommand` for a form, both `PrefilledCommand`s, the `ServiceCallCommand` calling a service, with its `CallMode`) and the `CommandSender` a client sends them with |
+| `Gateway\` | the requests and responses the service handles (`GatewayRequest`, `GatewayResponse`), what responds to them (`Responder`, which `Core\Service` is), and, in `Command\`, the commands a response sends (`Command`: the `WaitForKeyCommand` waiting for a key, the `ReadingCommand`s reading what the user types, `InputCommand` for a field and `FormCommand` for a form, both `PrefilledCommand`s, the `ServiceCallCommand` calling a service, with its `CallMode`) and the `CommandSender` a client sends them with |
 | `Client\` | the clients, translating between HTTP and the service's values (`Client`, `ClientExchange`): in `MiniPavi\`, `MiniPaviClient` for the MiniPavi gateway (through `MiniPaviCliGateway`); in `Html\`, `HtmlClient` for a browser (`/web`, with its page, `HtmlForm`, and the screen drawn in HTML, `HtmlRenderer`) |
 | `Http\` | the entry point for the web server, on PSR-7 / PSR-15: `Kernel` (built by `KernelBuilder`, which gives `ServiceTester` the `WiredService` it runs), `ResponseEmitter` (with its `HeaderSender`), `ServiceRunner` (and `ServiceClient`, a client with the requests it is for, giving the `Dispatcher` the case running a `ServiceRunner` through it); in `Dispatch\`, who handles the request (`Dispatcher`, `ConditionalRequestHandler`, `RequestMatcher`s); in `Url\`, the request's URLs (`RequestUrl`, their scheme and host from an `Origin`: `ServiceUrl` or `RequestOrigin`; `UrlAttribute`, `WithUrls`); in `Emulator\`, the emulator browsers are sent to (`EmulatorConfig`, `EmulatorRedirect`) |
 | `Testing\` | `ServiceTester`, functional tests of a service (needs PHPUnit) |
@@ -205,7 +205,9 @@ KernelBuilder::for($router, $messages)
   (`Client\Client`) translating between HTTP and the service's values: the
   client reads the HTTP request into a **`Client\ClientExchange`** (`exchange()`), whose
   `request()` the service responds to, and whose `respond()` turns the `GatewayResponse` into the
-  HTTP response. What the client needs to respond, besides what the service gets (the service's
+  HTTP response; `respond()` is given the service too (a `Gateway\Responder`, which `Service`
+  is), for a client calling it again where it does what the gateway would (`HtmlClient`, a call
+  to the service at once). What the client needs to respond, besides what the service gets (the service's
   URL, the page `HtmlClient`'s browser showed), stays in the exchange. A request that can't be
   read gets an error as its response (see `Service`), through the client's `unreadable()` exchange;
   nothing to respond to (a disconnection, a background call of the
@@ -278,13 +280,23 @@ KernelBuilder::for($router, $messages)
     - hidden, the context of the response, its input (as JSON, `HtmlInputJson`), and the
       **screen so far**: a response drawing part of the
       screen (e.g. "Dernière page" on line 0) is drawn over it, as on a Minitel (kept from its
-      last clear screen). The page's screen and input come back
-      with the key as the client's state (`HtmlPageState`).
+      last clear screen, with what still shows of what came before it: row 0, and the
+      character a REP after it repeats; `ClearScreens::fromLast()`). The page's screen, input
+      and context come back with the key as the client's state (`HtmlPageState`).
 
-    A key that would **leave the service** (a response calling another service, a
-    `ServiceCallCommand`, as `RunCommand::connectTo()` gives) is blocked: the page stays as it was, with
-    `FrameworkMessage::WebLeave` on line 0 and the context it posted (the response, leaving the
-    session, has none), so that the user carries on in the service. The key labels and that error are messages
+    A response **calling this service at once** (a `ServiceCallCommand` to the service's own
+    URL) is made at once, as the gateway does, without waiting for a key (`HtmlServiceCalls`):
+    the service gets the key of the call's mode (`CallMode::key()`: `DIRECT`, which is no key,
+    `null`, for the continuation of the session, with the response's context;
+    `ConnectionCode::DirectConnect` for a new connection, `RunCommand::connectTo()` the
+    service itself, which starts a new session at the default route), and the lines typed with
+    the user's key, which the gateway sends again; the page shows its response over the one
+    before. The gateway makes 5 such calls in a row at most, then waits for a key: so does the
+    page. A key that would **leave the service** (a response calling another service, a
+    `ServiceCallCommand` in either mode, as `RunCommand::connectTo()` gives) is blocked: the
+    page stays as it was, with `FrameworkMessage::WebLeave` on line 0 and the context it posted
+    (the response, leaving the session, has none), so that the user carries on in the
+    service. The key labels and that error are messages
     (`key.send`, `key.next`…, `web.leave`). The screen is drawn in the Minitel's colours, with
     double sizes, inverse video, underlining, blinking (of the character only, on its
     background, every 1.5 s, the other way round in inverse video) and mosaic pixels, as
@@ -1207,7 +1219,9 @@ echo Screen::of($moved)->preview();              // the screen, as text
   bottom half as it shows.
 - **`ClearScreens`**: `removed($vdt)` is the same content without its clear screens (FF), to
   draw it over other content, and `fromLast($vdt)` the content from its last one, what still
-  shows.
+  shows: before that FF, what still shows on row 0 (which FF doesn't clear) is written again,
+  then the last character drawn, which a REP after the FF repeats. It draws the same screen as
+  the content, as does any content appended to it, and doesn't grow when trimmed again.
 - **`Screen::of($vdt)`**: the `Screen` drawn by the content: a `Cell` (character,
   attributes, and the `Part` of the character the cell shows) or `null` per row and column.
   `line($row)` and `text()` give the text of a row and of the screen, G2 characters decoded
