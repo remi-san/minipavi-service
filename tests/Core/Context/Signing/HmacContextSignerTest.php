@@ -188,9 +188,7 @@ final class HmacContextSignerTest extends TestCase
     public function testRefusesALifetimeUnderASecondOrOverAYear(int $lifetime): void
     {
         $this->expectException(InvalidValueException::class);
-        $this->expectExceptionMessage(
-            "The context's lifetime is not between 1 second and a year (366 days): {$lifetime} s",
-        );
+        $this->expectExceptionMessage("The context's lifetime is not between 1 and 31622400 seconds: {$lifetime}");
 
         new HmacContextSigner($this->clock, 'secret', $lifetime);
     }

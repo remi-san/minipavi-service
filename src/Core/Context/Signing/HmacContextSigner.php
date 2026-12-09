@@ -63,7 +63,7 @@ final readonly class HmacContextSigner implements ContextSigner
         }
         if ($lifetime < 1 || $lifetime > self::MAX_LIFETIME) {
             throw new InvalidValueException(
-                "The context's lifetime is not between 1 second and a year (366 days): {$lifetime} s",
+                "The context's lifetime is not between 1 and " . self::MAX_LIFETIME . " seconds: {$lifetime}",
             );
         }
     }
