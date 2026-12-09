@@ -6,6 +6,7 @@ namespace MiniPaviService\Core\Context;
 
 use MiniPaviService\Controller\Parameters\Values;
 use MiniPaviService\Core\Context\Signing\ContextSigner;
+use MiniPaviService\Core\Context\Signing\ExpiredContextException;
 use MiniPaviService\Core\Context\Signing\ForgedContextException;
 use MiniPaviService\Core\Context\Signing\UnsignedContext;
 use MiniPaviService\Core\Routing\Router;
@@ -65,6 +66,7 @@ final readonly class ContextSerializer
      *
      * @throws UnknownRouteException for a context at a route the router doesn't have
      * @throws ForgedContextException if the signer didn't sign it
+     * @throws ExpiredContextException if it is past its lifetime
      * @throws UnreadableContextException if it isn't a JSON object
      */
     public function unserialize(string $serialized): Context

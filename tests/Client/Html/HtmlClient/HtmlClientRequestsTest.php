@@ -16,6 +16,7 @@ use MiniPaviService\Controller\Response\ChangePage;
 use MiniPaviService\Controller\Response\DisplayPage;
 use MiniPaviService\Core\Context\ContextSerializer;
 use MiniPaviService\Core\Context\Signing\HmacContextSigner;
+use MiniPaviService\Core\Context\Signing\SystemClock;
 use MiniPaviService\Core\Routing\RouterBuilder;
 use MiniPaviService\Core\Service;
 use MiniPaviService\Core\Sessions;
@@ -188,7 +189,10 @@ final class HtmlClientRequestsTest extends TestCase
         $router = $routes->build();
         $runner = new ServiceRunner(
             new Service(
-                new Sessions(new ContextSerializer($router, new HmacContextSigner('secret')), $router),
+                new Sessions(
+                    new ContextSerializer($router, new HmacContextSigner(new SystemClock(), 'secret')),
+                    $router,
+                ),
                 (new MessagesXmlParser())->defaults(),
                 logger: new MemoryLogger(),
             ),

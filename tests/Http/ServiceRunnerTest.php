@@ -12,6 +12,7 @@ use MiniPaviService\Core\Context\ContextSerializer;
 use MiniPaviService\Core\Context\Signing\ContextSigner;
 use MiniPaviService\Core\Context\Signing\ForgedContextException;
 use MiniPaviService\Core\Context\Signing\HmacContextSigner;
+use MiniPaviService\Core\Context\Signing\SystemClock;
 use MiniPaviService\Core\Routing\RouterBuilder;
 use MiniPaviService\Core\Service;
 use MiniPaviService\Core\Sessions;
@@ -115,7 +116,7 @@ final class ServiceRunnerTest extends TestCase
 
     public function testTheServiceChecksTheContextOfTheRequestAndSignsTheOneOfTheResponse(): void
     {
-        $signer = new HmacContextSigner('secret');
+        $signer = new HmacContextSigner(new SystemClock(), 'secret');
         $client = new MemoryClient(
             new GatewayRequest(FunctionKey::Send, [], $signer->sign('{"route":"home","states":{},"parameters":{}}')),
         );
@@ -134,7 +135,7 @@ final class ServiceRunnerTest extends TestCase
 
     public function testTheServiceRespondsToAForgedContextWithAnErrorWithASignedContext(): void
     {
-        $signer = new HmacContextSigner('secret');
+        $signer = new HmacContextSigner(new SystemClock(), 'secret');
         $client = new MemoryClient(
             new GatewayRequest(FunctionKey::Send, [], '{"route":"home","states":{},"parameters":{}}'),
         );

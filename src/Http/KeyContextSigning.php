@@ -6,6 +6,7 @@ namespace MiniPaviService\Http;
 
 use MiniPaviService\Core\Context\Signing\ContextSigner;
 use MiniPaviService\Core\Context\Signing\HmacContextSigner;
+use MiniPaviService\Core\Context\Signing\SystemClock;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -21,10 +22,10 @@ final readonly class KeyContextSigning implements ContextSigning
     ) {}
 
     /**
-     * HmacContextSigner, with the key
+     * HmacContextSigner, with the key, on the system's clock
      */
     public function signer(LoggerInterface $logger): ContextSigner
     {
-        return new HmacContextSigner($this->key);
+        return new HmacContextSigner(new SystemClock(), $this->key);
     }
 }

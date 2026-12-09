@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace MiniPaviService\Tests;
 
 use MiniPaviService\Core\Context\ContextSerializer;
+use MiniPaviService\Core\Context\Signing\ExpiredContextException;
 use MiniPaviService\Core\Context\Signing\ForgedContextException;
 use MiniPaviService\Core\Context\Signing\HmacContextSigner;
+use MiniPaviService\Core\Context\Signing\SystemClock;
 use MiniPaviService\Core\Context\UnreadableContextException;
 use MiniPaviService\Core\Routing\RouterBuilder;
 use MiniPaviService\Core\Routing\UnknownRouteException;
@@ -18,6 +20,7 @@ use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Terminal;
 use MiniPaviService\Page\Building\PageXmlException;
 use MiniPaviService\Page\Template\TemplateException;
+use MiniPaviService\Tests\Support\Context\FixedClock;
 use MiniPaviService\Tests\Support\Page\ParsedPages;
 use MiniPaviService\Tests\Support\Service\StepController;
 use MiniPaviService\Xml\XmlDocument;
@@ -30,6 +33,7 @@ use PHPUnit\Framework\TestCase;
  * A service catches every error of the framework as a MiniPaviServiceException, each keeping
  * its own type and its SPL parent
  */
+#[CoversClass(ExpiredContextException::class)]
 #[CoversClass(ForgedContextException::class)]
 #[CoversClass(UnreadableContextException::class)]
 #[CoversClass(UnknownRouteException::class)]
@@ -81,8 +85,17 @@ final class MiniPaviServiceExceptionTest extends TestCase
             \Exception::class,
         ];
         yield 'a forged context' => [
-            static fn() => (new HmacContextSigner('secret'))->verify('{"route":"home"}'),
+            static fn() => (new HmacContextSigner(new SystemClock(), 'secret'))->verify('{"route":"home"}'),
             ForgedContextException::class,
+            \RuntimeException::class,
+        ];
+        yield 'an expired context' => [
+            static fn() => (new HmacContextSigner(
+                (new FixedClock())->later(61),
+                'secret',
+                lifetime: 60,
+            ))->verify((new HmacContextSigner(new FixedClock(), 'secret', lifetime: 60))->sign('{"route":"home"}')),
+            ExpiredContextException::class,
             \RuntimeException::class,
         ];
         yield 'a context that can\'t be read' => [

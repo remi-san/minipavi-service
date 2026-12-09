@@ -16,6 +16,7 @@ use MiniPaviService\Core\Context\KeptRoute;
 use MiniPaviService\Core\Context\SerializedContext;
 use MiniPaviService\Core\Context\Signing\ForgedContextException;
 use MiniPaviService\Core\Context\Signing\HmacContextSigner;
+use MiniPaviService\Core\Context\Signing\SystemClock;
 use MiniPaviService\Core\Context\UnreadableContextException;
 use MiniPaviService\Core\Routing\Router;
 use MiniPaviService\Core\Routing\RouterBuilder;
@@ -276,7 +277,7 @@ final class ContextSerializerTest extends TestCase
 
     public function testSignsTheContextItSendsAndChecksTheOneGivenBack(): void
     {
-        $signing = new ContextSerializer($this->router, new HmacContextSigner('secret'));
+        $signing = new ContextSerializer($this->router, new HmacContextSigner(new SystemClock(), 'secret'));
         $context = new Context($this->router, 'home');
         $context->keep(ControllerState::ReadInput, new PageParameters(2));
 
@@ -293,7 +294,7 @@ final class ContextSerializerTest extends TestCase
         $json = '{"route":"search","states":{},"parameters":{}}';
 
         yield 'unsigned' => [$json];
-        yield 'signed with another key' => [(new HmacContextSigner('other'))->sign($json)];
+        yield 'signed with another key' => [(new HmacContextSigner(new SystemClock(), 'other'))->sign($json)];
     }
 
     #[DataProvider('forgedContexts')]
@@ -301,7 +302,9 @@ final class ContextSerializerTest extends TestCase
     {
         $this->expectException(ForgedContextException::class);
 
-        (new ContextSerializer($this->router, new HmacContextSigner('secret')))->unserialize($forged);
+        (new ContextSerializer($this->router, new HmacContextSigner(new SystemClock(), 'secret')))->unserialize(
+            $forged,
+        );
     }
 
     private function serializer(): ContextSerializer

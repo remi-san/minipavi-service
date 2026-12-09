@@ -5,62 +5,100 @@ declare(strict_types=1);
 namespace MiniPaviService\Core\Context\Signing;
 
 use MiniPaviService\InvalidValueException;
+use Psr\Clock\ClockInterface;
 
 /**
- * Signs the context with an HMAC-SHA256 of a secret key: "<signature>.<context>", the
- * signature in unpadded base64url (43 characters). Only who has the key can sign a context:
- * keep it out of the repository (e.g. in the environment, CONTEXT_SECRET). Changing it makes
- * the contexts of sessions in progress forged (ForgedContextException): the next function key
- * of their users gets Service's error response (logged as an error, FrameworkMessage::Error on
- * line 0), and the one after it runs the default route.
+ * Signs the context, with its expiry, with an HMAC-SHA256 of a secret key:
+ * "<signature>.<expiry>.<context>", the signature (of "<expiry>.<context>") in unpadded
+ * base64url (43 characters), the expiry in seconds since the Unix epoch. Only who has the key
+ * can sign a context: keep it out of the repository (e.g. in the environment, CONTEXT_SECRET).
+ * Changing it makes the contexts of sessions in progress forged (ForgedContextException): the
+ * next function key of their users gets Service's error response (logged as an error,
+ * FrameworkMessage::Error on line 0), and the one after it runs the default route.
  *
  * The context can't be changed without the key, but it isn't encrypted (anyone can read it),
- * and a context it signed verifies again, whoever sends it: it can be replayed (see
- * ContextSigner).
+ * and a context it signed verifies again, whoever sends it, until its expiry: it can be
+ * replayed within its lifetime (see ContextSigner). Past it, it is refused
+ * (ExpiredContextException), with the same error response. Each response signs its context
+ * again, with a new expiry: the lifetime bounds the time between two requests of a session,
+ * and how long a context can be sent again, not the session's length.
  */
 final readonly class HmacContextSigner implements ContextSigner
 {
+    /**
+     * The lifetime of a context by default, in seconds: 4 hours. The gateway disconnects a
+     * Minitel left idle long before (MiniPavi's inactivity timeout, 600 s on the local stack),
+     * so this is for the browser's client, which has none: a page left open for a meeting or
+     * a meal still responds, while a context taken from a session can't be sent again the next
+     * day
+     */
+    public const LIFETIME = 4 * 60 * 60;
+
     private const ALGORITHM = 'sha256';
 
     private const SEPARATOR = '.';
 
     /**
+     * @param ClockInterface $clock the time a context is signed and verified at (SystemClock)
      * @param string $key secret key, e.g. 32 random bytes (`openssl rand -base64 32`)
+     * @param int $lifetime seconds a context it signs is valid for
      *
-     * @throws InvalidValueException for an empty key
+     * @throws InvalidValueException for an empty key, or a lifetime under a second
      */
     public function __construct(
+        private ClockInterface $clock,
         #[\SensitiveParameter]
         private string $key,
+        private int $lifetime = self::LIFETIME,
     ) {
         if ($key === '') {
             throw new InvalidValueException('The key signing the context is empty');
+        }
+        if ($lifetime < 1) {
+            throw new InvalidValueException("The context's lifetime is not a positive number of seconds: {$lifetime}");
         }
     }
 
     public function sign(string $context): string
     {
-        return $this->signature($context) . self::SEPARATOR . $context;
+        $signed = ($this->now() + $this->lifetime) . self::SEPARATOR . $context;
+
+        return $this->signature($signed) . self::SEPARATOR . $signed;
     }
 
+    /**
+     * @throws ExpiredContextException if it is past its expiry
+     */
     public function verify(string $signed): string
     {
-        $parts = explode(self::SEPARATOR, $signed, limit: 2);
-        if (\count($parts) !== 2) {
+        $parts = explode(self::SEPARATOR, $signed, limit: 3);
+        if (\count($parts) !== 3) {
             throw new ForgedContextException('Context without signature');
         }
-        [$signature, $context] = $parts;
-        if (!hash_equals($this->signature($context), $signature)) {
+        [$signature, $expiry, $context] = $parts;
+        if (!hash_equals($this->signature($expiry . self::SEPARATOR . $context), $signature)) {
             throw new ForgedContextException('Context with a wrong signature');
+        }
+        // Signed: the expiry is the number sign() wrote
+        if ((int) $expiry < $this->now()) {
+            throw new ExpiredContextException('Context expired on ' . gmdate('Y-m-d H:i:s', (int) $expiry) . ' UTC');
         }
 
         return $context;
     }
 
-    private function signature(string $context): string
+    /**
+     * The time, in seconds since the Unix epoch
+     */
+    private function now(): int
+    {
+        return $this->clock->now()->getTimestamp();
+    }
+
+    private function signature(string $signed): string
     {
         return rtrim(
-            strtr(base64_encode(hash_hmac(self::ALGORITHM, $context, $this->key, binary: true)), from: '+/', to: '-_'),
+            strtr(base64_encode(hash_hmac(self::ALGORITHM, $signed, $this->key, binary: true)), from: '+/', to: '-_'),
             characters: '=',
         );
     }

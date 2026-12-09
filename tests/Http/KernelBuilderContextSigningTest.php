@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MiniPaviService\Tests\Http;
 
 use MiniPaviService\Core\Context\Signing\HmacContextSigner;
+use MiniPaviService\Core\Context\Signing\SystemClock;
 use MiniPaviService\Core\Context\Signing\UnsignedContext;
 use MiniPaviService\Gateway\GatewayRequest;
 use MiniPaviService\Http\HandlerWiring;
@@ -59,7 +60,10 @@ final class KernelBuilderContextSigningTest extends TestCase
         $wired = $this->builder->withContextKey('secret')->wiredService(new UnsignedContext());
 
         $context = $wired->service->handle(new GatewayRequest(ConnectionCode::Connect))->context ?? '';
-        self::assertSame(HomeKernels::HOME_CONTEXT, (new HmacContextSigner('secret'))->verify($context));
+        self::assertSame(
+            HomeKernels::HOME_CONTEXT,
+            (new HmacContextSigner(new SystemClock(), 'secret'))->verify($context),
+        );
         // Its serializer reads the context back
         self::assertSame('home', $wired->serializer->unserialize($context)->route());
     }
@@ -110,7 +114,7 @@ final class KernelBuilderContextSigningTest extends TestCase
         preg_match('#name="context" value="([^"]*)"#', $html, $context);
         self::assertSame(
             HomeKernels::HOME_CONTEXT,
-            (new HmacContextSigner('secret'))->verify(html_entity_decode($context[1] ?? '')),
+            (new HmacContextSigner(new SystemClock(), 'secret'))->verify(html_entity_decode($context[1] ?? '')),
         );
     }
 
