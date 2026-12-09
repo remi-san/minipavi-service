@@ -18,6 +18,7 @@ use MiniPaviService\Tests\Support\Http\BrowserPages;
 use MiniPaviService\Tests\Support\Http\HtmlClients;
 use MiniPaviService\Tests\Support\Http\HttpRequests;
 use MiniPaviService\Vdt\ClearScreens;
+use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Vdt;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -123,14 +124,10 @@ final class HtmlClientPagesTest extends TestCase
             'screen' => base64_encode($before->toString()),
         ]);
 
-        self::assertSame(
-            base64_encode(
-                (new ClearScreens())
-                    ->fromLast($response)
-                    ->toString(),
-            ),
-            BrowserPages::hiddenValues($html)['screen'] ?? null,
-        );
+        $kept = (string) base64_decode(BrowserPages::hiddenValues($html)['screen'] ?? '', strict: true);
+        // Screens are values: equal when each cell shows the same character, attributes and part
+        self::assertEquals(Screen::of($response), Screen::of(new Vdt($kept)));
+        self::assertStringNotContainsString('Avant', $kept);
         self::assertStringNotContainsString('Avant', BrowserPages::shownText($html));
     }
 }

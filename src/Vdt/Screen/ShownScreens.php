@@ -64,7 +64,7 @@ final class ShownScreens implements ScreenListener
         (new ClearedSpaces($position, $attributes, $delimiter))->tellTo($this);
     }
 
-    public function clear(): void
+    public function clear(?string $last): void
     {
         $this->screen = $this->screen->cleared();
     }

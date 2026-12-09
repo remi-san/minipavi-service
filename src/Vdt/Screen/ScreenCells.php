@@ -85,7 +85,7 @@ final class ScreenCells implements ScreenListener
         (new ClearedSpaces($position, $attributes, $delimiter))->tellTo($this);
     }
 
-    public function clear(): void
+    public function clear(?string $last): void
     {
         // The status line stays
         for ($row = 1; $row <= ScreenSize::ROWS; $row++) {

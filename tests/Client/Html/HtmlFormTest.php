@@ -90,8 +90,10 @@ final class HtmlFormTest extends TestCase
             . '{&quot;row&quot;:2,&quot;col&quot;:3,&quot;length&quot;:4,&quot;text&quot;:&quot;a\&quot;b&quot;,&quot;masked&quot;:false},'
             . '{&quot;row&quot;:3,&quot;col&quot;:3,&quot;length&quot;:4,&quot;text&quot;:&quot;&quot;,&quot;masked&quot;:false}],'
             . '&quot;validWith&quot;:[&quot;ENVOI&quot;,&quot;SUITE&quot;]}">'
+            // The screen from its last clear screen, and before it, off row 0, the character a
+            // REP after it would repeat
             . '<input type="hidden" name="screen" value="'
-            . base64_encode("\x0CY")
+            . base64_encode("\x1EX\x0CY")
             . '">'
             // Envoi first, the key Enter presses; shown in the Minitel's layout (their order)
             . '<div class="keys">'

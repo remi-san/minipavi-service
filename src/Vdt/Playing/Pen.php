@@ -101,11 +101,11 @@ final class Pen
     }
 
     /**
-     * FF: the screen cleared (ScreenListener::clear())
+     * FF: the screen cleared, the last character drawn kept (ScreenListener::clear())
      */
     public function clearScreen(): void
     {
-        $this->listener->clear();
+        $this->listener->clear($this->last);
     }
 
     /**
