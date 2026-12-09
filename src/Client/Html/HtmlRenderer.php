@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Client\Html;
 
-use MiniPaviService\InvalidValueException;
-use MiniPaviService\Io\FileReader;
-use MiniPaviService\Io\Files;
 use MiniPaviService\Minitel\Color;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\ScreenSize;
@@ -15,27 +12,14 @@ use MiniPaviService\Vdt\Screen\Screen;
 
 /**
  * Draws a Screen in HTML, without JavaScript, as MiniPavi's emulator shows it: each cell in
- * the Minitel's colours, sizes and attributes, text in a Minitel font (MINITEL_FONT), mosaic
- * as its pixels, and each cell showing its part of a bigger character (Part).
+ * the Minitel's colours, sizes and attributes, text in a Minitel font (HtmlFont), mosaic as
+ * its pixels, and each cell showing its part of a bigger character (Part).
  *
  * It draws the screen only: the page around it (e.g. HtmlForm's) puts render() in its body
  * and style() in its <style>, and places its elements over the screen with place().
  */
 final readonly class HtmlRenderer
 {
-    // Minitel-Canvas's Minitel font (resources/fonts, CC0)
-    public const MINITEL_FONT = __DIR__ . '/../../../resources/fonts/Minitel.ttf';
-
-    /**
-     * @param string $fontFile TrueType font of the text, embedded in style() (e.g.
-     *                         MINITEL_FONT): its glyphs 1 em wide, 1.25 em high
-     * @param FileReader $files reads the font file
-     */
-    public function __construct(
-        private string $fontFile,
-        private FileReader $files = new Files(),
-    ) {}
-
     /**
      * The screen (a <div class="minitel">), with what overlay puts over it (e.g. input fields,
      * placed with place())
@@ -71,25 +55,33 @@ final readonly class HtmlRenderer
     }
 
     /**
-     * The CSS of render()'s screen, its font included, read now: a page shows it once, and a
-     * renderer serves one request (a Kernel's), so keeping the font would read it no less. It
-     * sets for the page --w and --h (a cell's size), --pad (the screen's padding) and --font
-     * (the Minitel font)
+     * The CSS of render()'s screen, its font loaded from fontUrl. It sets for the page --w and
+     * --h (a cell's size), --pad (the screen's padding) and --font (the Minitel font)
      *
-     * @throws InvalidValueException if the font file can't be read
+     * @param string $fontUrl URL of the TrueType font of the text (HtmlPath::Font): its
+     *                        glyphs 1 em wide, 1.25 em high
      */
-    public function style(): string
+    public function style(string $fontUrl): string
     {
-        $font = $this->files->read($this->fontFile);
-        if ($font === null) {
-            throw new InvalidValueException("Font file not found: {$this->fontFile}");
-        }
-
         return (
-            '@font-face { font-family: Minitel; src: url(data:font/ttf;base64,'
-            . base64_encode($font)
-            . ') format("truetype"); }'
+            '@font-face { font-family: Minitel; src: url("'
+            . self::cssString($fontUrl)
+            . '") format("truetype"); }'
             . self::rules()
+        );
+    }
+
+    /**
+     * Text as the content of a CSS string ("..."), in a <style>, where HTML isn't decoded:
+     * what isn't a letter, a digit or a URL's punctuation as a CSS escape (\22 for "), so that
+     * it can't end the string (" \ or a new line) nor the <style> (<)
+     */
+    private static function cssString(string $text): string
+    {
+        return (string) preg_replace_callback(
+            '/[^A-Za-z0-9\-._~:\/?#\[\]@!$&\'()*+,;=%]/',
+            static fn(array $character): string => '\\' . dechex(\ord($character[0])) . ' ',
+            $text,
         );
     }
 

@@ -15,7 +15,8 @@ use Psr\Http\Message\ServerRequestInterface;
 /**
  * The page of HtmlClient, a form, both ways: render() draws the screen with the input's fields
  * over it and the function keys under it; read() gives back what the page posted (PostedForm).
- * Self-contained: inline CSS and font, no JavaScript.
+ * Inline CSS, no JavaScript: its only other resource is its font, at its own URL (HtmlFont),
+ * which the browser keeps from one page to the next.
  */
 final readonly class HtmlForm
 {
@@ -58,9 +59,10 @@ final readonly class HtmlForm
      * The page showing the screen (from its last clear screen, what still shows), with the
      * fields of the input, the keys, and, hidden, the context and input to post back
      *
-     * @param string $title of the page, in the browser (e.g. the URL of the service)
+     * @param string $serviceUrl URL of the service's script: the page's title, in the browser,
+     *                           and where its font is (HtmlPath::Font)
      */
-    public function render(Vdt $screen, string $context, ?HtmlInput $input, string $title): string
+    public function render(Vdt $screen, string $context, ?HtmlInput $input, string $serviceUrl): string
     {
         $screen = $this->clearScreens->fromLast($screen);
         $hidden =
@@ -72,9 +74,9 @@ final readonly class HtmlForm
             '<!doctype html><html><head><meta charset="utf-8">'
             . '<meta name="viewport" content="width=device-width, initial-scale=1">'
             . '<title>'
-            . Html::escape($title)
+            . Html::escape($serviceUrl)
             . '</title><style>'
-            . $this->renderer->style()
+            . $this->renderer->style(HtmlPath::Font->url($serviceUrl))
             . self::STYLE
             . '</style></head>'
             . '<body><form method="post" class="page">'
@@ -89,15 +91,15 @@ final readonly class HtmlForm
      * The page as it was, its screen with FrameworkMessage::WebLeave on line 0: a key leaving
      * the service is blocked, the user staying where they were
      *
-     * @param string $title of the page, in the browser (e.g. the URL of the service)
+     * @param string $serviceUrl URL of the service's script (render())
      */
-    public function renderLeaving(Vdt $screen, string $context, ?HtmlInput $input, string $title): string
+    public function renderLeaving(Vdt $screen, string $context, ?HtmlInput $input, string $serviceUrl): string
     {
         return $this->render(
             $screen->append(Vdt::line0($this->messages->get(FrameworkMessage::WebLeave))),
             $context,
             $input,
-            $title,
+            $serviceUrl,
         );
     }
 

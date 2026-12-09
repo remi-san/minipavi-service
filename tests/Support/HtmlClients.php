@@ -25,7 +25,7 @@ final class HtmlClients
     {
         $messages ??= (new MessagesXmlParser())->defaults();
 
-        return new HtmlClient(new HtmlForm(new HtmlRenderer(HtmlRenderer::MINITEL_FONT), $messages));
+        return new HtmlClient(new HtmlForm(new HtmlRenderer(), $messages));
     }
 
     /**
@@ -37,7 +37,7 @@ final class HtmlClients
     public static function page(GatewayResponse $response, array $form = [], ?Messages $messages = null): string
     {
         $exchange = self::client($messages)
-            ->exchange(HttpRequests::posting('Mozilla/5.0', ['web' => 'true'], $form), self::SERVICE_URL);
+            ->exchange(HttpRequests::posting('Mozilla/5.0', [], $form), self::SERVICE_URL);
 
         return (string) $exchange->respond($response)->getBody();
     }

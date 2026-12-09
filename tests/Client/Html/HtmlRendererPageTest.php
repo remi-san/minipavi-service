@@ -6,11 +6,9 @@ namespace MiniPaviService\Tests\Client\Html;
 
 use MiniPaviService\Client\Html\HtmlGlyph;
 use MiniPaviService\Client\Html\HtmlRenderer;
-use MiniPaviService\InvalidValueException;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\ScreenSize;
 use MiniPaviService\Tests\Support\HtmlScreens;
-use MiniPaviService\Tests\Support\MemoryFiles;
 use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Vdt;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -35,14 +33,12 @@ final class HtmlRendererPageTest extends TestCase
         self::assertStringNotContainsString('<script', $html);
     }
 
-    public function testItsStyleEmbedsTheMinitelFont(): void
+    public function testItsStyleLoadsTheFontFromTheUrlGiven(): void
     {
-        $html = (new HtmlRenderer(HtmlRenderer::MINITEL_FONT))->style();
+        $html = (new HtmlRenderer())->style('http://services/Svc/fonts/Minitel.ttf');
 
         self::assertStringContainsString(
-            '@font-face { font-family: Minitel; src: url(data:font/ttf;base64,'
-            . base64_encode((string) file_get_contents(HtmlRenderer::MINITEL_FONT))
-            . ') format("truetype"); }',
+            '@font-face { font-family: Minitel; src: url("http://services/Svc/fonts/Minitel.ttf") format("truetype"); }',
             $html,
         );
         self::assertStringContainsString('--font: var(--w)/var(--h) Minitel,', $html);
@@ -52,7 +48,7 @@ final class HtmlRendererPageTest extends TestCase
     public function testItsScreenHasAColumnPerColumnOfTheMinitel(): void
     {
         // A grid of COLS cells a row: render() writes COLS cells a row, which it wraps
-        $style = (new HtmlRenderer(HtmlRenderer::MINITEL_FONT))->style();
+        $style = (new HtmlRenderer())->style('http://services/Svc/fonts/Minitel.ttf');
 
         self::assertStringContainsString(
             'display: grid; grid-template-columns: repeat('
@@ -62,38 +58,33 @@ final class HtmlRendererPageTest extends TestCase
         );
     }
 
-    public function testReadsTheFontThroughItsFileReader(): void
+    public function testTheFontsUrlCantEndItsStringNorTheStyle(): void
     {
-        $html = (new HtmlRenderer('/fonts/font.ttf', new MemoryFiles(['/fonts/font.ttf' => 'FONT'])))->style();
+        // E.g. from the request's Host: what could end the CSS string or the <style> escaped
+        // (CSS, as HTML isn't decoded in a <style>), a URL's characters as they are
+        $html = (new HtmlRenderer())->style("http://a\"b\\c</style> d\né/f-1.2_~:?#[]@!$&'()*+,;=%20");
 
-        self::assertStringContainsString('src: url(data:font/ttf;base64,' . base64_encode('FONT') . ')', $html);
-    }
-
-    public function testMissingFontIsAnErrorOfItsStyleOnly(): void
-    {
-        $renderer = new HtmlRenderer('/missing.ttf');
-        // The screen doesn't need it
-        $renderer->render(Screen::of(new Vdt()));
-
-        $this->expectException(InvalidValueException::class);
-        $this->expectExceptionMessage('Font file not found: /missing.ttf');
-
-        $renderer->style();
+        self::assertStringStartsWith(
+            '@font-face { font-family: Minitel; src: url("http://a\22 b\5c c\3c /style\3e \20 d\a \c3 \a9 /f-1.2_~:?#[]@!$&\'()*+,;=%20") format("truetype"); }',
+            $html,
+        );
     }
 
     public function testPutsTheOverlayOverTheScreen(): void
     {
-        self::assertStringEndsWith('<input class="field"></div>', (new HtmlRenderer(
-            HtmlRenderer::MINITEL_FONT,
-        ))->render(Screen::of(new Vdt()), overlay: '<input class="field">'));
+        self::assertStringEndsWith('<input class="field"></div>', (new HtmlRenderer())->render(
+            Screen::of(new Vdt()),
+            overlay: '<input class="field">',
+        ));
     }
 
     public function testPlacesAnElementOverACellWithAllOfItsGeometry(): void
     {
         self::assertSame('position: absolute; left: calc(var(--pad) + 3*var(--w) - var(--w)); top: calc(var(--pad) + 2*var(--h));'
-        . ' width: calc(4*var(--w)); height: var(--h); box-sizing: border-box; z-index: 2;', (new HtmlRenderer(
-            HtmlRenderer::MINITEL_FONT,
-        ))->place(new Position(row: 2, col: 3), length: 4));
+        . ' width: calc(4*var(--w)); height: var(--h); box-sizing: border-box; z-index: 2;', (new HtmlRenderer())->place(
+            new Position(row: 2, col: 3),
+            length: 4,
+        ));
     }
 
     public function testDrawsTheStatusLine(): void

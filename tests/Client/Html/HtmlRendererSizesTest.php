@@ -72,7 +72,7 @@ final class HtmlRendererSizesTest extends TestCase
 
     public function testEachPartShowsTheCharacterScaledFromItsCell(): void
     {
-        $style = (new HtmlRenderer(HtmlRenderer::MINITEL_FONT))->style();
+        $style = (new HtmlRenderer())->style('http://services/Svc/fonts/Minitel.ttf');
 
         self::assertStringContainsString(
             '.c { position: relative; white-space: pre; text-align: center; overflow: hidden; }',

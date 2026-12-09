@@ -7,8 +7,8 @@ namespace MiniPaviService\Http\Dispatch;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
- * A request whose query has a parameter of exactly this value (e.g. web=true: not web=1, nor
- * web=TRUE)
+ * A request whose query has a parameter of exactly this value (e.g. api=true: not api=1, nor
+ * api=TRUE)
  */
 final readonly class QueryParameterEquals implements RequestMatcher
 {

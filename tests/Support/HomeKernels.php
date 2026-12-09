@@ -43,18 +43,30 @@ final class HomeKernels
     }
 
     /**
-     * Output of the Kernel built for a GET of /Svc/ with this query, by a browser unless told:
-     * the request is set in the globals, so a test calling it runs in a separate process. From
-     * the command line, PHP keeps the status code, but sends no headers
+     * Output of the Kernel built for a GET of /Svc/ (or of path in it) with this query, by a
+     * browser unless told, the script being /Svc/index.php: the request is set in the globals,
+     * so a test calling it runs in a separate process. From the command line, PHP keeps the
+     * status code, but sends no headers
+     *
+     * @param string $path asked for in /Svc/, e.g. fonts/Minitel.ttf
+     * @param array<string, string> $server server parameters set over these (e.g. PATH_INFO)
      */
-    public static function serve(KernelBuilder $builder, string $query, string $userAgent = 'Mozilla/5.0'): string
-    {
+    public static function serve(
+        KernelBuilder $builder,
+        string $query,
+        string $userAgent = 'Mozilla/5.0',
+        string $path = '',
+        array $server = [],
+    ): string {
         $_SERVER['REQUEST_METHOD'] = 'GET';
         $_SERVER['HTTP_USER_AGENT'] = $userAgent;
         $_SERVER['HTTP_HOST'] = 'example.org';
         $_SERVER['PHP_SELF'] = '/Svc/index.php';
-        $_SERVER['REQUEST_URI'] = '/Svc/' . ($query === '' ? '' : "?{$query}");
+        $_SERVER['REQUEST_URI'] = '/Svc/' . $path . ($query === '' ? '' : "?{$query}");
         $_SERVER['QUERY_STRING'] = $query;
+        foreach ($server as $name => $value) {
+            $_SERVER[$name] = $value;
+        }
         $get = [];
         parse_str($query, $get);
         $_GET = $get;

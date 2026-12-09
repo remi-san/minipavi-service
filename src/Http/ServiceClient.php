@@ -6,34 +6,41 @@ namespace MiniPaviService\Http;
 
 use MiniPaviService\Client\Client;
 use MiniPaviService\Client\Html\HtmlClient;
+use MiniPaviService\Client\Html\HtmlFont;
 use MiniPaviService\Client\Html\HtmlForm;
+use MiniPaviService\Client\Html\HtmlPath;
 use MiniPaviService\Client\Html\HtmlRenderer;
 use MiniPaviService\Client\MiniPavi\MiniPaviClient;
 use MiniPaviService\Client\MiniPavi\MiniPaviCliGateway;
 use MiniPaviService\Core\Service;
+use MiniPaviService\Http\Dispatch\AtHtmlPath;
 use MiniPaviService\Http\Dispatch\ConditionalRequestHandler;
 use MiniPaviService\Http\Dispatch\FromMiniPaviGateway;
-use MiniPaviService\Http\Dispatch\QueryParameterEquals;
 use MiniPaviService\Http\Dispatch\RequestMatcher;
 use MiniPaviService\Message\Messages;
 use Psr\Log\LoggerInterface;
 
 /**
- * A client the service is run through (ServiceRunner), for the requests its matcher matches:
- * what KernelBuilder builds the Dispatcher's cases of the service from, once the service is
- * built. The framework's are gateway() and web(); a service may give others
- * (KernelBuilder::withClient()).
+ * A client the service is run through (ServiceRunner), for the requests its matcher matches,
+ * with what its pages load (e.g. the browsers' font): what KernelBuilder builds the
+ * Dispatcher's cases of the service from, once the service is built. The framework's are
+ * gateway() and web(); a service may give others (KernelBuilder::withClient()).
  */
 final readonly class ServiceClient
 {
     /**
      * @param string $name of the client, in the Dispatcher's log (e.g. gateway, web); a client
-     *                     given to KernelBuilder replaces the one of the same name
+     *                     given to KernelBuilder replaces the one of the same name, with its
+     *                     resources
+     * @param list<ConditionalRequestHandler> $resources what the client's pages load, each at
+     *                                                   its own URL, tried before the client
+     *                                                   (e.g. web()'s font)
      */
     public function __construct(
         private string $name,
         private RequestMatcher $matcher,
         private Client $client,
+        private array $resources = [],
     ) {}
 
     /**
@@ -45,17 +52,20 @@ final readonly class ServiceClient
     }
 
     /**
-     * Browsers asking ?web=true, through HtmlClient
+     * Browsers asking for the HTML view, web next to the service's script (HtmlPath::Page),
+     * through HtmlClient, and the font of its pages at its own URL (HtmlFont), named web-font
+     * in the Dispatcher's log
      *
      * @param Messages $messages the service's, for the HTML client's texts
-     * @param string $fontFile TrueType font of the HTML client's screen (HtmlRenderer)
+     * @param HtmlFont $font the font of the HTML client's screen
      */
-    public static function web(Messages $messages, string $fontFile): self
+    public static function web(Messages $messages, HtmlFont $font): self
     {
         return new self(
             'web',
-            new QueryParameterEquals('web', 'true'),
-            new HtmlClient(new HtmlForm(new HtmlRenderer($fontFile), $messages)),
+            new AtHtmlPath(HtmlPath::Page),
+            new HtmlClient(new HtmlForm(new HtmlRenderer(), $messages)),
+            [new ConditionalRequestHandler('web-font', new AtHtmlPath(HtmlPath::Font), $font)],
         );
     }
 
@@ -68,17 +78,22 @@ final readonly class ServiceClient
     }
 
     /**
-     * The Dispatcher's case running this service through the client, for the requests the
-     * matcher matches
+     * The Dispatcher's cases of the client: its resources, then the service run through the
+     * client, for the requests the matcher matches
      *
      * @param LoggerInterface $logger where responses that can't be given are logged
+     *
+     * @return list<ConditionalRequestHandler>
      */
-    public function handlerFor(Service $service, LoggerInterface $logger): ConditionalRequestHandler
+    public function handlersFor(Service $service, LoggerInterface $logger): array
     {
-        return new ConditionalRequestHandler(
-            $this->name,
-            $this->matcher,
-            new ServiceRunner($service, $this->client, $logger),
-        );
+        return [
+            ...$this->resources,
+            new ConditionalRequestHandler(
+                $this->name,
+                $this->matcher,
+                new ServiceRunner($service, $this->client, $logger),
+            ),
+        ];
     }
 }

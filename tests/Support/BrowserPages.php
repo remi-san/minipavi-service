@@ -130,7 +130,7 @@ final class BrowserPages
      */
     public static function place(Position $position, int $length): string
     {
-        return (new HtmlRenderer(HtmlRenderer::MINITEL_FONT))->place($position, $length);
+        return (new HtmlRenderer())->place($position, $length);
     }
 
     /**

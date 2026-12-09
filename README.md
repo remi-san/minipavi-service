@@ -35,7 +35,7 @@ interfaces → `Html\` and `MiniPavi\`, which don't use each other).
 | `Minitel\` | the user's terminal: `Terminal`, the `Key` a request comes with (its `FunctionKey`s, or a `ConnectionCode`) and the `KeyHandler` it tells what happened, its settings (`Keyboard`, `LocalEcho`, `Scroll`), its `ScreenSize` and `Color`s, the `InputField` and the `InputForm` (of `FormField`s) where the user types, each a `PageInput` checking its prefill (a field masked by a `Mask`; the cursor and the character of the empty cells, an `InputDisplay`), and the `InputValues` typed or prefilled |
 | `Vdt\` | Videotex: the content and its codes (`Vdt`, `Videotex`, `G2`), its clear screens (`ClearScreens`), and moving it (`Offset`); in `Playing\`, playing it on a simulated screen (`Parser` and its `Token`s in `Playing\Token\`, `Player`, `Pen`, `ScreenListener`); in `Writing\`, writing it again (`Writer`, `OffsetWriter`); in `Screen\`, the Minitel screen it draws (`Screen`, `Cell`) |
 | `Gateway\` | the requests and responses the service handles (`GatewayRequest`, `GatewayResponse`), and, in `Command\`, the commands a response sends (`Command`: the `WaitForKeyCommand` waiting for a key, the `ReadingCommand`s reading what the user types, `InputCommand` for a field and `FormCommand` for a form, both `PrefilledCommand`s, the `ServiceCallCommand` calling a service, with its `CallMode`) and the `CommandSender` a client sends them with |
-| `Client\` | the clients, translating between HTTP and the service's values (`Client`, `ClientExchange`): in `MiniPavi\`, `MiniPaviClient` for the MiniPavi gateway (through `MiniPaviCliGateway`); in `Html\`, `HtmlClient` for a browser (`?web=true`, with its page, `HtmlForm`, and the screen drawn in HTML, `HtmlRenderer`) |
+| `Client\` | the clients, translating between HTTP and the service's values (`Client`, `ClientExchange`): in `MiniPavi\`, `MiniPaviClient` for the MiniPavi gateway (through `MiniPaviCliGateway`); in `Html\`, `HtmlClient` for a browser (`/web`, with its page, `HtmlForm`, and the screen drawn in HTML, `HtmlRenderer`) |
 | `Http\` | the entry point for the web server, on PSR-7 / PSR-15: `Kernel` (built by `KernelBuilder`, which gives `ServiceTester` the `WiredService` it runs), `ResponseEmitter` (with its `HeaderSender`), `ServiceRunner` (and `ServiceClient`, a client with the requests it is for, giving the `Dispatcher` the case running a `ServiceRunner` through it); in `Dispatch\`, who handles the request (`Dispatcher`, `ConditionalRequestHandler`, `RequestMatcher`s); in `Url\`, the request's URLs (`RequestUrl`, `UrlAttribute`, `WithUrls`); in `Emulator\`, the emulator browsers are sent to (`EmulatorConfig`, `EmulatorRedirect`) |
 | `Testing\` | `ServiceTester`, functional tests of a service (needs PHPUnit) |
 
@@ -99,8 +99,8 @@ KernelBuilder::for($router, $messages)
 - **`Http\KernelBuilder`** builds the `Kernel` with the framework's wiring, described below:
   a `Service` for the router and messages, run through its clients (`ServiceClient`s, each a
   client with the requests it is for): the gateway's requests with `MiniPaviClient`
-  (`ServiceClient::gateway()`), browsers asking `?web=true` with `HtmlClient`
-  (`ServiceClient::web()`); the others are sent to the emulator (`EmulatorRedirect`); the URLs are computed by `WithUrls`, the request created with
+  (`ServiceClient::gateway()`), browsers asking for `/web` (next to the script) with `HtmlClient`
+  (`ServiceClient::web()`, which also serves the font of its pages at its own URL); the others are sent to the emulator (`EmulatorRedirect`); the URLs are computed by `WithUrls`, the request created with
   `nyholm/psr7-server`. It is immutable: each `with...()` gives a builder changing one thing.
   The context has no default: `build()` throws a `\LogicException` unless the service gives
   one of these two (the last one given is used):
@@ -117,12 +117,14 @@ KernelBuilder::for($router, $messages)
     check), tried before the clients, in the order they are added;
   - `withClient()`: a `ServiceClient` the service is run through (default: the framework's,
     named `gateway` and `web`), tried after them in the order they are added; one named like
-    a client already given replaces it, in its place (e.g. another gateway client);
+    a client already given replaces it, in its place (e.g. another gateway client), with the
+    resources its pages load (`ServiceClient`'s last argument, `ConditionalRequestHandler`s
+    tried before it: `web`'s font);
   - `withMaxPageChanges()`: the page changes allowed in one request (default: 10, see below;
     0 forbids them; a negative number makes `build()` throw an `InvalidValueException`);
   - `withFont()`: the TrueType font of the HTML client's screen (default: the framework's
-    Minitel font, `HtmlRenderer::MINITEL_FONT`): it replaces the `web` client with
-    `ServiceClient::web()` with this font; a file that can't be read throws an
+    Minitel font, `HtmlFont::MINITEL_FONT`): it replaces the `web` client with
+    `ServiceClient::web()` with this font, served at the same URL; a file that can't be read throws an
     `InvalidValueException` there, rather than on each browser's request.
 
   A service needing another wiring builds the `Kernel` itself, from the classes below.
@@ -156,8 +158,9 @@ KernelBuilder::for($router, $messages)
   writes headers (but `PhpHeaderSender`) or output (what `MiniPaviCli` writes for the gateway
   is captured, below).
 - **`WithUrls`** computes the service's URLs for the request once, with **`RequestUrl`**, and
-  passes it on with them in its attributes (**`UrlAttribute`**): `Service`, the script, given
-  to the gateway as the next URL to call (the client keeps it with the request it reads), and
+  passes it on with them in its attributes (**`UrlAttribute`**): `Service`, the script (without the path after it, `PATH_INFO`, which `PHP_SELF` ends with
+  under PHP's built-in server), given to the gateway as the next URL to call, and the folder
+  of the HTML client's paths (`HtmlPath`) (the client keeps it with the request it reads), and
   `Current`, the URL asked for, where the emulator sends browsers back. `RequestUrl` takes
   https when the request came over TLS (`HTTPS`, port 443), and its configuration explicitly
   (read from the environment in the service's container):
@@ -165,14 +168,18 @@ KernelBuilder::for($router, $messages)
     request's;
   - `TRUSTED_PROXIES` (e.g. `10.0.0.1, 172.16.0.0/12`): reverse proxies whose
     `X-Forwarded-Proto` is believed, when they terminate TLS. From anyone else, the header
-    is ignored.
+    is ignored. A proxy connecting over IPv4 to a server listening on IPv4 and IPv6, which
+    gives its address as IPv4-mapped (`::ffff:10.0.0.1`), is matched by its IPv4 address.
 - **`Dispatch\Dispatcher`** decides who the HTTP request is for: the first of its
   **`ConditionalRequestHandler`**s matching the request (a list, tried in its order), or else
   its fallback. A `ConditionalRequestHandler` is
   a PSR-15 handler with a name and a condition (`RequestMatcher`); the framework's matchers are
-  `FromMiniPaviGateway` (`User-Agent` with `MiniPAVI`) and `QueryParameterEquals` (e.g.
-  `web=true`, that value only). The services send the gateway's requests to a `ServiceRunner`
-  with `MiniPaviClient`, browsers asking **`?web=true`** to one with `HtmlClient`, and other
+  `FromMiniPaviGateway` (`User-Agent` with `MiniPAVI`), `QueryParameterEquals` (e.g.
+  `api=true`, that value only) and `AtHtmlPath` (a path of the HTML client, `HtmlPath`, in the
+  folder of the service's script, whatever the query). The services send the gateway's requests
+  to a `ServiceRunner` with `MiniPaviClient`, browsers asking for **`/web`** (`HtmlPath::Page`:
+  `/web` for a service at its host's root, `/<code>/web` behind the stack's prefix) to one with
+  `HtmlClient`, its font (`HtmlPath::Font`) to `HtmlFont`, and other
   browsers to the fallback, `EmulatorRedirect`. A service adds its own (e.g. an API, a health
   check) with its own matchers. The `Dispatcher` logs the handler of each request, at debug
   level.
@@ -216,8 +223,10 @@ KernelBuilder::for($router, $messages)
     `readInput()` (with the `InputCommand`), `readForm()` (with the `FormCommand`, sent as
     MiniPavi's `InputForm`) and `callService()` (with the `ServiceCallCommand`);
   - **`HtmlClient`** (in `Client\Html\`), for a browser: it shows the service's screen as an HTML page
-    (`HtmlRenderer`), and lets the user navigate it as on a Minitel. The first request is a
-    connection, at the default route, as the gateway's. The page is a form posting back to its URL,
+    (`HtmlRenderer`), and lets the user navigate it as on a Minitel. It is at `web` in the folder of
+    the service's script (`/web`, `HtmlPath::Page`), whatever its query. The first request is a
+    connection, at the default route, as the gateway's. The page is a form posting back to its URL
+    (`/web`, its query kept),
     which `HtmlForm` renders and reads back (`PostedForm`), `HtmlClient` turning it into
     a `GatewayRequest`, and a response into the page:
     - the response's **input** over the screen (an `HtmlInput`, which `HtmlCommandRenderer`
@@ -240,14 +249,22 @@ KernelBuilder::for($router, $messages)
     (`key.send`, `key.next`…, `web.leave`). The screen is drawn in the Minitel's colours, with
     double sizes, inverse video, underlining, blinking (of the character only, on its
     background, every 1.5 s, the other way round in inverse video) and mosaic pixels, as
-    MiniPavi's emulator does, in self-contained HTML (inline CSS, no JavaScript). The text is drawn with the
+    MiniPavi's emulator does, in HTML with inline CSS and no JavaScript. The text is drawn with the
     Minitel font of [Minitel-Canvas](https://github.com/Zigazou/Minitel-Canvas) (CC0, in
-    `resources/fonts`), embedded in the page (`HtmlRenderer::MINITEL_FONT`, read for each
-    page only: the gateway's requests don't need it).
+    `resources/fonts`, `HtmlFont::MINITEL_FONT`), which the page loads from its own URL rather
+    than embedding it, so that the browser keeps it from one key press to the next:
+    **`HtmlFont`** serves it at `fonts/Minitel.ttf` in the folder of the service's script
+    (`/fonts/Minitel.ttf` for a service at its host's root, as the skeleton's; `HtmlPath::Font`),
+    as `font/ttf` with `Cache-Control: public, max-age=31536000` (a year), whatever the font
+    given to `withFont()`. The web server must send that path, as `/web`, to
+    `public/index.php`, as the skeleton's nginx does every path, and PHP's built-in server
+    (`php -S`) does, with or without a router script, the path after the script then being
+    `PATH_INFO`; a font changed under the same URL shows once the browser's copy expires, or on
+    a reload that skips the cache.
 
     **`HtmlRenderer`** draws the screen: `render($screen, $overlay)` is the screen in HTML (a
-    `<div class="minitel">`, with `$overlay` over it), `style()` its CSS (the cell size in
-    `--w`, `--h`, the Minitel font in `--font`) with the font embedded, and
+    `<div class="minitel">`, with `$overlay` over it), `style($fontUrl)` its CSS (the cell size in
+    `--w`, `--h`, the Minitel font in `--font`) loading the font from `$fontUrl`, and
     `place($position, $length)` the style placing an element over a cell, with all of its geometry (position,
     size, its border included, and stacking above the screen), so the element's own style only
     says how it looks (it is inline, so it takes over the element's own `position`, `height`,
@@ -657,7 +674,7 @@ parent.
 
 | Exception | Is a | For |
 |---|---|---|
-| `InvalidValueException` | `\InvalidArgumentException` | a value the framework can't take: a `Position` off the screen, a `Paginator` with a negative item count or no item per page, an empty `HmacContextSigner` key, a `SERVICE_URL` or `TRUSTED_PROXIES` that `RequestUrl` can't read, a font file that `KernelBuilder::withFont()` or `HtmlRenderer::style()` can't read, parameters the context can't write (text that isn't UTF-8), a context longer than the 65,000 characters the gateway gives back (`GatewayResponse`)... |
+| `InvalidValueException` | `\InvalidArgumentException` | a value the framework can't take: a `Position` off the screen, a `Paginator` with a negative item count or no item per page, an empty `HmacContextSigner` key, a `SERVICE_URL` or `TRUSTED_PROXIES` that `RequestUrl` can't read, a font file that `KernelBuilder::withFont()` or `HtmlFont` can't read, parameters the context can't write (text that isn't UTF-8), a context longer than the 65,000 characters the gateway gives back (`GatewayResponse`)... |
 | `Page\Building\PageXmlException` | `\RuntimeException` | a page file missing, or invalid, with its file and line (see [Page XML format](#page-xml-format)) |
 | `Page\Template\TemplateException` | `\RuntimeException` | a template that can't be displayed with its data, with its file and line |
 | `Xml\XmlException` | `\RuntimeException` | an XML file read with `XmlDocument` that isn't well-formed, or whose root is another element, with its file and line (see [XML files of a service](#xml-files-of-a-service)); the framework's parsers throw theirs instead |
@@ -780,7 +797,7 @@ the file and line. `schema/messages.xsd` describes messages files.
 ### Reading files
 
 `PageXmlParser` (pages and their `.vdt` files, through `PageFiles`), `MessagesXmlParser`
-(messages files, the framework's included) and `HtmlRenderer` (the font of the HTML client)
+(messages files, the framework's included) and `HtmlFont` (the font of the HTML client)
 read files through an `Io\FileReader`: `read($file)` gives the content, or `null` if it can't
 be read. By default it is `Io\Files`, which reads them from disk. Give another as their last
 argument to read them from elsewhere, e.g. from memory in a test:

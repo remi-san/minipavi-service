@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Http;
 
+use MiniPaviService\Client\Html\HtmlFont;
 use MiniPaviService\Core\Context\ContextSerializer;
 use MiniPaviService\Core\Context\Signing\ContextSigner;
 use MiniPaviService\Core\Routing\Router;
@@ -54,11 +55,11 @@ final readonly class ServiceWiring
 
     /**
      * The browsers' client of the service (ServiceClient::web()), with its messages, its
-     * screen in this TrueType font
+     * screen in this font
      */
-    public function webClient(string $fontFile): ServiceClient
+    public function webClient(HtmlFont $font): ServiceClient
     {
-        return ServiceClient::web($this->messages, $fontFile);
+        return ServiceClient::web($this->messages, $font);
     }
 
     /**

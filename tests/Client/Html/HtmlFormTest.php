@@ -17,7 +17,6 @@ use MiniPaviService\Minitel\Mask;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Span;
 use MiniPaviService\Tests\Support\HttpRequests;
-use MiniPaviService\Tests\Support\MemoryFiles;
 use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Vdt;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -63,15 +62,15 @@ final class HtmlFormTest extends TestCase
                 new Vdt("X\x0CY"),
                 context: '{"route":"home"}',
                 input: HtmlInput::ofField($command),
-                title: 'Svc <1>',
+                serviceUrl: 'http://example.org/<1>/index.php',
             );
 
         self::assertSame(
             '<!doctype html><html><head><meta charset="utf-8">'
             . '<meta name="viewport" content="width=device-width, initial-scale=1">'
-            . '<title>Svc &lt;1&gt;</title>'
+            . '<title>http://example.org/&lt;1&gt;/index.php</title>'
             . '<style>'
-            . $renderer->style()
+            . $renderer->style('http://example.org/<1>/fonts/Minitel.ttf')
             . self::STYLE
             . '</style></head>'
             . '<body><form method="post" class="page">'
@@ -115,7 +114,13 @@ final class HtmlFormTest extends TestCase
         $renderer = self::renderer();
         $command = new InputCommand(new InputField(new Span(new Position(2, 3), 4), mask: new Mask('*')));
 
-        $html = self::form()->render(new Vdt(''), context: '{}', input: HtmlInput::ofField($command), title: 'Svc');
+        $html = self::form()
+            ->render(
+                new Vdt(''),
+                context: '{}',
+                input: HtmlInput::ofField($command),
+                serviceUrl: 'http://services/Svc/index.php',
+            );
 
         // The browser shows its own dots for what is typed
         self::assertStringContainsString(
@@ -148,7 +153,7 @@ final class HtmlFormTest extends TestCase
         $posted = self::form()
             ->read(HttpRequests::posting(
                 'Mozilla/5.0',
-                ['web' => 'true'],
+                [],
                 [
                     'key' => 'ENVOI',
                     'content' => $content,
@@ -175,7 +180,7 @@ final class HtmlFormTest extends TestCase
     #[DataProvider('postedWithoutAKey')]
     public function testReadsNothingWithoutAFunctionKey(array $form): void
     {
-        self::assertNull(self::form()->read(HttpRequests::posting('Mozilla/5.0', ['web' => 'true'], $form)));
+        self::assertNull(self::form()->read(HttpRequests::posting('Mozilla/5.0', [], $form)));
     }
 
     private static function form(): HtmlForm
@@ -185,6 +190,6 @@ final class HtmlFormTest extends TestCase
 
     private static function renderer(): HtmlRenderer
     {
-        return new HtmlRenderer('/font.ttf', new MemoryFiles(['/font.ttf' => 'FONT']));
+        return new HtmlRenderer();
     }
 }

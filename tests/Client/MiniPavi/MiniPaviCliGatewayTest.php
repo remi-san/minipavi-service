@@ -317,6 +317,29 @@ final class MiniPaviCliGatewayTest extends TestCase
         self::assertArrayNotHasKey('COMMAND', $connect);
     }
 
+    /**
+     * In a separate process: MiniPaviCli is replaced by one whose send() fails, before the real
+     * one is loaded
+     */
+    #[RunInSeparateProcess]
+    public function testClosesItsBufferWhenTheSendFails(): void
+    {
+        require \dirname(__DIR__, levels: 2) . '/fixtures/minipavi-cli/MiniPaviCli.inc';
+        $level = ob_get_level();
+
+        try {
+            (new MiniPaviCliGateway())->waitForKey(new Vdt('Hello'), 'http://services/Svc/index.php', '{}');
+            self::fail('The send failed');
+        } catch (\RuntimeException $error) {
+            self::assertSame('MiniPaviCli::send() failed', $error->getMessage());
+        }
+
+        // What is written next (e.g. the error page) is output, not caught in the gateway's
+        // buffer; what the failed send wrote is not
+        self::assertSame($level, ob_get_level());
+        $this->expectOutputString('');
+    }
+
     public function testIsTheOnlyFacadeOfMiniPaviCli(): void
     {
         $src = \dirname(__DIR__, levels: 3) . '/src/';

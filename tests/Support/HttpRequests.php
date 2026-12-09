@@ -27,6 +27,22 @@ final class HttpRequests
     }
 
     /**
+     * A browser's GET of path, in the folder of the service's script (e.g. fonts/Minitel.ttf),
+     * with the URLs WithUrls would have computed
+     *
+     * @param array<string, string> $query
+     */
+    public static function at(string $path, array $query = []): ServerRequestInterface
+    {
+        $current = 'http://services/Svc/' . $path . ($query === [] ? '' : '?' . http_build_query($query));
+
+        return (new ServerRequest('GET', $current, ['User-Agent' => 'Mozilla/5.0']))
+            ->withQueryParams($query)
+            ->withAttribute(UrlAttribute::Service->value, 'http://services/Svc/index.php')
+            ->withAttribute(UrlAttribute::Current->value, $current);
+    }
+
+    /**
      * A request posting a form (e.g. a key pressed in the HTML view), with the URLs WithUrls
      * would have computed
      *
