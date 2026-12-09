@@ -131,7 +131,15 @@ final class KernelBuilderContextSigningTest extends TestCase
     {
         $logger = new MemoryLogger();
 
-        HomeKernels::serve($this->builder->withLogger($logger)->withContextKey('secret'), query: '', path: 'web');
+        // With the service's URL given, which doesn't warn either
+        HomeKernels::serve(
+            HomeKernels::builderWithNothingGiven()
+                ->withServiceUrl('https://minitel.example.org')
+                ->withLogger($logger)
+                ->withContextKey('secret'),
+            query: '',
+            path: 'web',
+        );
 
         self::assertSame(
             [],

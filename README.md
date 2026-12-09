@@ -36,7 +36,7 @@ interfaces → `Html\` and `MiniPavi\`, which don't use each other).
 | `Vdt\` | Videotex: the content and its codes (`Vdt`, `Videotex`, `G2`), its clear screens (`ClearScreens`), and moving it (`Offset`); in `Playing\`, playing it on a simulated screen (`Parser` and its `Token`s in `Playing\Token\`, `Player`, `Pen`, `ScreenListener`); in `Writing\`, writing it again (`Writer`, `OffsetWriter`); in `Screen\`, the Minitel screen it draws (`Screen`, `Cell`) |
 | `Gateway\` | the requests and responses the service handles (`GatewayRequest`, `GatewayResponse`), and, in `Command\`, the commands a response sends (`Command`: the `WaitForKeyCommand` waiting for a key, the `ReadingCommand`s reading what the user types, `InputCommand` for a field and `FormCommand` for a form, both `PrefilledCommand`s, the `ServiceCallCommand` calling a service, with its `CallMode`) and the `CommandSender` a client sends them with |
 | `Client\` | the clients, translating between HTTP and the service's values (`Client`, `ClientExchange`): in `MiniPavi\`, `MiniPaviClient` for the MiniPavi gateway (through `MiniPaviCliGateway`); in `Html\`, `HtmlClient` for a browser (`/web`, with its page, `HtmlForm`, and the screen drawn in HTML, `HtmlRenderer`) |
-| `Http\` | the entry point for the web server, on PSR-7 / PSR-15: `Kernel` (built by `KernelBuilder`, which gives `ServiceTester` the `WiredService` it runs), `ResponseEmitter` (with its `HeaderSender`), `ServiceRunner` (and `ServiceClient`, a client with the requests it is for, giving the `Dispatcher` the case running a `ServiceRunner` through it); in `Dispatch\`, who handles the request (`Dispatcher`, `ConditionalRequestHandler`, `RequestMatcher`s); in `Url\`, the request's URLs (`RequestUrl`, `UrlAttribute`, `WithUrls`); in `Emulator\`, the emulator browsers are sent to (`EmulatorConfig`, `EmulatorRedirect`) |
+| `Http\` | the entry point for the web server, on PSR-7 / PSR-15: `Kernel` (built by `KernelBuilder`, which gives `ServiceTester` the `WiredService` it runs), `ResponseEmitter` (with its `HeaderSender`), `ServiceRunner` (and `ServiceClient`, a client with the requests it is for, giving the `Dispatcher` the case running a `ServiceRunner` through it); in `Dispatch\`, who handles the request (`Dispatcher`, `ConditionalRequestHandler`, `RequestMatcher`s); in `Url\`, the request's URLs (`RequestUrl`, their scheme and host from an `Origin`: `ServiceUrl` or `RequestOrigin`; `UrlAttribute`, `WithUrls`); in `Emulator\`, the emulator browsers are sent to (`EmulatorConfig`, `EmulatorRedirect`) |
 | `Testing\` | `ServiceTester`, functional tests of a service (needs PHPUnit) |
 
 ## Installing
@@ -72,7 +72,6 @@ use Monolog\Logger;
 use MiniPaviService\Core\Routing\RouterBuilder;
 use MiniPaviService\Http\Emulator\EmulatorConfig;
 use MiniPaviService\Http\KernelBuilder;
-use MiniPaviService\Http\Url\RequestUrl;
 use MiniPaviService\Message\MessagesXmlParser;
 use MiniPaviService\Page\Parser\PageXmlParser;
 
@@ -90,7 +89,7 @@ $router = (new RouterBuilder(HomeController::NAME))
 KernelBuilder::for($router, $messages)
     ->withLogger(new Logger('my-service', [new ErrorLogHandler()]))   // Monolog
     ->withContextKey(getenv('CONTEXT_SECRET') ?: '')   // build() throws without a key
-    ->withRequestUrl(new RequestUrl(getenv('SERVICE_URL') ?: null, getenv('TRUSTED_PROXIES') ?: ''))
+    ->withServiceUrl(getenv('SERVICE_URL') ?: '')   // build() throws without it
     ->withEmulator(EmulatorConfig::fromValues(getenv('EMULATOR_URL') ?: null, getenv('GATEWAY_URL') ?: null, getenv('SERVICES_INTERNAL_HOST') ?: null))
     ->build()
     ->run();
@@ -109,9 +108,19 @@ KernelBuilder::for($router, $messages)
     request. A user can then forge it (go to any route's state, with any parameters): for
     local development.
 
+  Nor has the service's URL, the scheme and host of the URLs it gives (see `WithUrls`
+  below): `build()` throws a `\LogicException` unless the service gives one of these two (the
+  last one given is used):
+  - `withServiceUrl()`: the service's public URL (`ServiceUrl`, `SERVICE_URL`); `''` is no
+    URL;
+  - `withServiceUrlFromRequest()`: the scheme and host are taken from each request
+    (`RequestOrigin`), with the reverse proxies whose `X-Forwarded-Proto` is believed
+    (`TRUSTED_PROXIES`), and a warning is logged on each request (to set `SERVICE_URL`). The
+    host is then the request's `Host` header, which any client can set: for local
+    development, where the gateway and browsers reach the service at different hosts.
+
   What else a service doesn't give has a default:
   - `withLogger()`: where every part logs (default: nowhere);
-  - `withRequestUrl()`: how the service's URLs are computed (default: the request's);
   - `withEmulator()`: where browsers are sent (default: the minipavi.fr emulator and gateway);
   - `withHandler()`: a `ConditionalRequestHandler` of the service (e.g. an API, a health
     check), tried before the clients, in the order they are added;
@@ -162,14 +171,19 @@ KernelBuilder::for($router, $messages)
   under PHP's built-in server), given to the gateway as the next URL to call, and the folder
   of the HTML client's paths (`HtmlPath`) (the client keeps it with the request it reads), and
   `Current`, the URL asked for, where the emulator sends browsers back. `RequestUrl` takes
-  https when the request came over TLS (`HTTPS`, port 443), and its configuration explicitly
-  (read from the environment in the service's container):
-  - `SERVICE_URL` (e.g. `https://minitel.example.org`): scheme and host to use instead of the
-    request's;
-  - `TRUSTED_PROXIES` (e.g. `10.0.0.1, 172.16.0.0/12`): reverse proxies whose
-    `X-Forwarded-Proto` is believed, when they terminate TLS. From anyone else, the header
-    is ignored. A proxy connecting over IPv4 to a server listening on IPv4 and IPv6, which
-    gives its address as IPv4-mapped (`::ffff:10.0.0.1`), is matched by its IPv4 address.
+  their scheme and host from an **`Origin`**, given explicitly (read from the environment in
+  the service's container), which `KernelBuilder` requires (above):
+  - **`ServiceUrl`**, `SERVICE_URL` (e.g. `https://minitel.example.org`): the scheme and host
+    of the service, whatever the request says. A value that isn't a scheme (`http` or
+    `https`) and a host, with a port or not, is refused;
+  - **`RequestOrigin`**, for local development: the request's, the host from its `Host` header,
+    which any client can set to another host (so that the gateway is sent elsewhere). It
+    takes https when the request came over TLS (`HTTPS`, port 443), or with
+    `X-Forwarded-Proto: https` from one of the `TRUSTED_PROXIES` (e.g.
+    `10.0.0.1, 172.16.0.0/12`), the reverse proxies terminating TLS. From anyone else, the
+    header is ignored. A proxy connecting over IPv4 to a server listening on IPv4 and IPv6,
+    which gives its address as IPv4-mapped (`::ffff:10.0.0.1`), is matched by its IPv4
+    address.
 - **`Dispatch\Dispatcher`** decides who the HTTP request is for: the first of its
   **`ConditionalRequestHandler`**s matching the request (a list, tried in its order), or else
   its fallback. A `ConditionalRequestHandler` is
@@ -694,7 +708,7 @@ parent.
 
 | Exception | Is a | For |
 |---|---|---|
-| `InvalidValueException` | `\InvalidArgumentException` | a value the framework can't take: a `Position` off the screen, a `Paginator` with a negative item count or no item per page, an empty `HmacContextSigner` key, a `SERVICE_URL` or `TRUSTED_PROXIES` that `RequestUrl` can't read, a font file that `KernelBuilder::withFont()` or `HtmlFont` can't read, parameters the context can't write (text that isn't UTF-8), a context longer than the 65,000 characters the gateway gives back (`GatewayResponse`)... |
+| `InvalidValueException` | `\InvalidArgumentException` | a value the framework can't take: a `Position` off the screen, a `Paginator` with a negative item count or no item per page, an empty `HmacContextSigner` key, a `SERVICE_URL` that `ServiceUrl` can't read or `TRUSTED_PROXIES` that `RequestOrigin` can't read, a font file that `KernelBuilder::withFont()` or `HtmlFont` can't read, parameters the context can't write (text that isn't UTF-8), a context longer than the 65,000 characters the gateway gives back (`GatewayResponse`)... |
 | `Page\Building\PageXmlException` | `\RuntimeException` | a page file missing, or invalid, with its file and line (see [Page XML format](#page-xml-format)) |
 | `Page\Template\TemplateException` | `\RuntimeException` | a template that can't be displayed with its data, with its file and line |
 | `Xml\XmlException` | `\RuntimeException` | an XML file read with `XmlDocument` that isn't well-formed, or whose root is another element, with its file and line (see [XML files of a service](#xml-files-of-a-service)); the framework's parsers throw theirs instead |

@@ -7,7 +7,7 @@ namespace MiniPaviService\Http\Url;
 use MiniPaviService\InvalidValueException;
 
 /**
- * The reverse proxies RequestUrl takes X-Forwarded-Proto from (TRUSTED_PROXIES), by their IP
+ * The reverse proxies RequestOrigin takes X-Forwarded-Proto from (TRUSTED_PROXIES), by their IP
  * addresses or ranges. Immutable.
  *
  * @internal
