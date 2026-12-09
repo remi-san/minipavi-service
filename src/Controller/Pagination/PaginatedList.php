@@ -17,7 +17,9 @@ interface PaginatedList
 
     /**
      * Data of the template showing a page, besides the paginator's variables
-     * (Paginator::toArray(): {{page}}, {{pageCount}}, {{itemCount}}...)
+     * (Paginator::toArray()). Its keys can't be those of the paginator's variables: page,
+     * pageCount, itemCount, perPage, firstItem and lastItem (ShownPage::display() throws a
+     * LogicException naming them)
      *
      * @return array<string, mixed>
      */

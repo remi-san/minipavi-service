@@ -15,7 +15,8 @@ use MiniPaviService\Page;
 /**
  * Controller showing a PaginatedList one page at a time, its page index kept in the context
  * (PageParameters): Suite and Retour change page, Répétition redraws it, and OtherKeys handle
- * the other keys. The template gets the list's pageData() and Paginator::toArray().
+ * the other keys. The template gets the list's pageData() and Paginator::toArray(), whose
+ * keys (page, pageCount, itemCount, perPage, firstItem, lastItem) the list's can't give.
  *
  * @extends AbstractController<PageParameters>
  */

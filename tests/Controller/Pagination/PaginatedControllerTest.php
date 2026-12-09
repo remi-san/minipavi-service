@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Tests\Controller\Pagination;
 
+use MiniPaviService\Controller\ControllerState;
 use MiniPaviService\Controller\Pagination\OpeningPage;
 use MiniPaviService\Controller\Pagination\PageParameters;
 use MiniPaviService\Controller\Pagination\PaginatedController;
@@ -26,6 +27,7 @@ use MiniPaviService\Page;
 use MiniPaviService\Page\Parser\PageXmlParser;
 use MiniPaviService\Testing\ServiceTester;
 use MiniPaviService\Tests\Support\CallbackController;
+use MiniPaviService\Tests\Support\ListGivingPaginatorVariables;
 use MiniPaviService\Tests\Support\ListItems;
 use MiniPaviService\Tests\Support\ListKeys;
 use MiniPaviService\Vdt\Screen\Screen;
@@ -297,6 +299,22 @@ final class PaginatedControllerTest extends TestCase
             ->assertScreenContains('Page 2/3')
             ->press(FunctionKey::Next)
             ->assertScreenContains('Page 3/3');
+    }
+
+    public function testListGivingAPaginatorVariableFailsWithTheirNames(): void
+    {
+        $list = new PaginatedController(
+            $this->page(),
+            new ListGivingPaginatorVariables(),
+            new ListKeys(),
+            self::ITEMS_PER_PAGE,
+        );
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage(ListGivingPaginatorVariables::class
+        . '::pageData() gives variables the paginator gives too: page, itemCount');
+
+        $list->run(new Request(ControllerState::Init, new PageParameters(0)));
     }
 
     public function testEmptyListHasOnePage(): void

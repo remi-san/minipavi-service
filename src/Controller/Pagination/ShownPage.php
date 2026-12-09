@@ -30,15 +30,28 @@ final readonly class ShownPage
     ) {}
 
     /**
-     * Shows the page, and reads the next input on it
+     * Shows the page, its template getting the paginator's variables and the list's page
+     * data, and reads the next input on it
      *
      * @return Response<ControllerState>
+     *
+     * @throws \LogicException if the list's page data gives a variable the paginator gives
+     *                         (Paginator::toArray()), naming them
      */
     public function display(): Response
     {
-        $data = $this->paginator->toArray() + $this->list->pageData($this->paginator);
+        $variables = $this->paginator->toArray();
+        $pageData = $this->list->pageData($this->paginator);
+        $conflicts = array_keys(array_intersect_key($pageData, $variables));
+        if ($conflicts !== []) {
+            throw new \LogicException(\sprintf(
+                '%s::pageData() gives variables the paginator gives too: %s',
+                $this->list::class,
+                implode(', ', $conflicts),
+            ));
+        }
 
-        return $this->stay($this->page->display($this->request->terminal, $data));
+        return $this->stay($this->page->display($this->request->terminal, $variables + $pageData));
     }
 
     /**

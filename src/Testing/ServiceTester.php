@@ -83,7 +83,7 @@ final class ServiceTester
      */
     public static function for(KernelBuilder $builder, Terminal $terminal = new Terminal()): self
     {
-        $wired = $builder->wiredService(new UnsignedContext());
+        $wired = $builder->wiredService(fallbackSigner: new UnsignedContext());
 
         return new self($wired->service, $wired->serializer, $terminal);
     }

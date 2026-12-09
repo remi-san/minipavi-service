@@ -166,18 +166,23 @@ final readonly class KernelBuilder
 
     /**
      * The Service the Kernel runs, wired as build() does, and the serializer of its contexts:
-     * for ServiceTester, which runs it without HTTP. Without a key signing the context, nor
-     * withUnsignedContext(), it signs the context with $signer instead of throwing
+     * for ServiceTester, which runs it without HTTP. Where build() throws, without a key
+     * signing the context nor withUnsignedContext(), it signs the context with fallbackSigner
      *
-     * @param ContextSigner $signer signs the context when the service gives neither, e.g.
-     *                              UnsignedContext
+     * @param ContextSigner $fallbackSigner signs the context only when this builder has
+     *                                      neither withContextKey() nor
+     *                                      withUnsignedContext() (ignored otherwise), e.g.
+     *                                      UnsignedContext
      *
      * @throws MessagesException if the messages miss some of the framework's
      * @throws InvalidValueException if the max page changes are negative (Sessions)
      */
-    public function wiredService(ContextSigner $signer): WiredService
+    public function wiredService(ContextSigner $fallbackSigner): WiredService
     {
-        return $this->serviceWiring->wired($this->serviceWiring->chosenSigner($this->logger) ?? $signer, $this->logger);
+        return $this->serviceWiring->wired(
+            $this->serviceWiring->chosenSigner($this->logger) ?? $fallbackSigner,
+            $this->logger,
+        );
     }
 
     /**
