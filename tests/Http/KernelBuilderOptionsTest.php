@@ -140,6 +140,21 @@ final class KernelBuilderOptionsTest extends TestCase
         self::assertSame(file_get_contents(HtmlFont::MINITEL_FONT), $font);
     }
 
+    /**
+     * A page asked for at a path after the script, as php -S gives it: its font's URL is the
+     * one served, next to the script (testTheHtmlClientServesItsFontAsAPathAfterTheScript())
+     */
+    #[RunInSeparateProcess]
+    public function testTheHtmlClientsPageAskedAsAPathAfterTheScriptLinksTheFontServed(): void
+    {
+        $html = HomeKernels::serve($this->builder->withContextKey('secret'), query: 'web=true', path: 'foo', server: [
+            'PHP_SELF' => '/Svc/index.php/foo',
+            'PATH_INFO' => '/foo',
+        ]);
+
+        self::assertStringContainsString('src: url("http://example.org/Svc/fonts/Minitel.ttf")', $html);
+    }
+
     #[RunInSeparateProcess]
     public function testTheHtmlClientsPageLinksItsFontRatherThanEmbeddingIt(): void
     {

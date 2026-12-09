@@ -34,11 +34,20 @@ final readonly class RequestUrl
     }
 
     /**
-     * URL of the script serving the request, without query: the next URL for the gateway
+     * URL of the script serving the request, without query: the next URL for the gateway, and
+     * the folder of what the service serves next to it (e.g. the HTML client's font). Without
+     * the path after the script (PATH_INFO), which PHP_SELF ends with when a server sends
+     * every path to the script (PHP's built-in server, php -S: /index.php/fonts/Minitel.ttf)
      */
     public function script(ServerRequestInterface $request): string
     {
-        return $this->requestOrigin($request) . self::server($request, name: 'PHP_SELF');
+        $script = self::server($request, name: 'PHP_SELF');
+        $pathInfo = self::server($request, name: 'PATH_INFO');
+        if ($pathInfo !== '' && str_ends_with($script, $pathInfo)) {
+            $script = substr($script, offset: 0, length: -\strlen($pathInfo));
+        }
+
+        return $this->requestOrigin($request) . $script;
     }
 
     /**

@@ -46,30 +46,4 @@ final class RequestMatcherTest extends TestCase
         self::assertFalse($matcher->matches(HttpRequests::at('')));
         self::assertFalse($matcher->matches(HttpRequests::at('fonts/Other.ttf')));
     }
-
-    public function testAtHtmlFontUrlMatchesTheFontAsAPathAfterTheScript(): void
-    {
-        $matcher = new AtHtmlFontUrl();
-
-        // As php -S gives it: the path after the script, in PHP_SELF and as PATH_INFO
-        self::assertTrue($matcher->matches(HttpRequests::at(
-            'fonts/Minitel.ttf',
-            serviceUrl: 'http://services/Svc/index.php/fonts/Minitel.ttf',
-            server: ['PATH_INFO' => '/fonts/Minitel.ttf'],
-        )));
-        // The font's path after the script, not the folder's
-        self::assertFalse($matcher->matches(HttpRequests::at(
-            'index.php/fonts/Minitel.ttf',
-            serviceUrl: 'http://services/Svc/index.php/fonts/Minitel.ttf',
-            server: ['PATH_INFO' => '/fonts/Minitel.ttf'],
-        )));
-        // A PATH_INFO the script's URL doesn't end with, empty, or not text, is not cut
-        self::assertTrue($matcher->matches(HttpRequests::at('fonts/Minitel.ttf', server: ['PATH_INFO' => '/other'])));
-        self::assertTrue($matcher->matches(HttpRequests::at('fonts/Minitel.ttf', server: ['PATH_INFO' => ''])));
-        self::assertFalse($matcher->matches(HttpRequests::at(
-            'fonts/Minitel.ttf',
-            serviceUrl: 'http://services/Svc/index.php/fonts/Minitel.ttf',
-            server: ['PATH_INFO' => ['/fonts/Minitel.ttf']],
-        )));
-    }
 }

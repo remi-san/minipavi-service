@@ -47,6 +47,30 @@ final class RequestUrlTest extends TestCase
     /**
      * @return iterable<string, array{array<string, string>, string}>
      */
+    public static function pathsAfterTheScript(): iterable
+    {
+        // As PHP's built-in server (php -S) gives a path it sends to the script
+        yield 'a path after the script' => [
+            ['PHP_SELF' => '/Svc/index.php/fonts/Minitel.ttf', 'PATH_INFO' => '/fonts/Minitel.ttf'],
+            'http://example.org/Svc/index.php',
+        ];
+        yield 'none' => [['PATH_INFO' => ''], 'http://example.org/Svc/index.php'];
+        // Not the end of PHP_SELF: kept
+        yield 'another path' => [['PATH_INFO' => '/other'], 'http://example.org/Svc/index.php'];
+    }
+
+    /**
+     * @param array<string, string> $server
+     */
+    #[DataProvider('pathsAfterTheScript')]
+    public function testTheScriptsUrlIsWithoutThePathAfterIt(array $server, string $script): void
+    {
+        self::assertSame($script, (new RequestUrl())->script(self::request($server)));
+    }
+
+    /**
+     * @return iterable<string, array{array<string, string>, string}>
+     */
     public static function schemes(): iterable
     {
         yield 'plain' => [[], 'http'];
