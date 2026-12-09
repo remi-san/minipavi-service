@@ -108,6 +108,16 @@ final class HmacContextSignerTest extends TestCase
         );
     }
 
+    public function testAContextLivesAYearAtMost(): void
+    {
+        $signed = (new HmacContextSigner($this->clock, 'secret', lifetime: 366 * 24 * 60 * 60))->sign(self::CONTEXT);
+
+        $signer = new HmacContextSigner($this->clock->later(366 * 24 * 60 * 60), 'secret');
+        self::assertSame(self::CONTEXT, $signer->verify($signed));
+        $this->expectException(ExpiredContextException::class);
+        (new HmacContextSigner($this->clock->later((366 * 24 * 60 * 60) + 1), 'secret'))->verify($signed);
+    }
+
     /**
      * @return iterable<string, array{string}>
      */
@@ -147,17 +157,22 @@ final class HmacContextSignerTest extends TestCase
     /**
      * @return iterable<string, array{int}>
      */
-    public static function lifetimesUnderASecond(): iterable
+    public static function lifetimesRefused(): iterable
     {
         yield 'none' => [0];
         yield 'negative' => [-60];
+        yield 'over a year' => [HmacContextSigner::MAX_LIFETIME + 1];
+        // Its expiry would overflow into a float
+        yield 'the largest integer' => [PHP_INT_MAX];
     }
 
-    #[DataProvider('lifetimesUnderASecond')]
-    public function testRefusesALifetimeUnderASecond(int $lifetime): void
+    #[DataProvider('lifetimesRefused')]
+    public function testRefusesALifetimeUnderASecondOrOverAYear(int $lifetime): void
     {
         $this->expectException(InvalidValueException::class);
-        $this->expectExceptionMessage("The context's lifetime is not a positive number of seconds: {$lifetime}");
+        $this->expectExceptionMessage(
+            "The context's lifetime is not between 1 second and a year (366 days): {$lifetime} s",
+        );
 
         new HmacContextSigner($this->clock, 'secret', $lifetime);
     }

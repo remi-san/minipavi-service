@@ -113,7 +113,7 @@ final class KernelBuilderContextSigningTest extends TestCase
     public function testBuildingWithAKeyAndALifetimeUnderASecondIsAMistake(): void
     {
         $this->expectException(InvalidValueException::class);
-        $this->expectExceptionMessage("The context's lifetime is not a positive number of seconds: 0");
+        $this->expectExceptionMessage("The context's lifetime is not between 1 second and a year (366 days): 0 s");
 
         $this->builder->withContextKey('secret')->withContextLifetime(0)->build();
     }

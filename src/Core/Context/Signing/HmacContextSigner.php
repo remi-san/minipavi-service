@@ -34,6 +34,12 @@ final readonly class HmacContextSigner implements ContextSigner
      */
     public const LIFETIME = 4 * 60 * 60;
 
+    /**
+     * The longest lifetime of a context, in seconds: a year (of 366 days), so that its expiry
+     * stays an integer (a longer one could overflow it into a float)
+     */
+    public const MAX_LIFETIME = 366 * 24 * 60 * 60;
+
     private const ALGORITHM = 'sha256';
 
     private const SEPARATOR = '.';
@@ -41,9 +47,10 @@ final readonly class HmacContextSigner implements ContextSigner
     /**
      * @param ClockInterface $clock the time a context is signed and verified at (SystemClock)
      * @param string $key secret key, e.g. 32 random bytes (`openssl rand -base64 32`)
-     * @param int $lifetime seconds a context it signs is valid for
+     * @param int $lifetime seconds a context it signs is valid for, from 1 to MAX_LIFETIME
      *
-     * @throws InvalidValueException for an empty key, or a lifetime under a second
+     * @throws InvalidValueException for an empty key, or a lifetime under a second or over
+     *                               MAX_LIFETIME
      */
     public function __construct(
         private ClockInterface $clock,
@@ -54,8 +61,10 @@ final readonly class HmacContextSigner implements ContextSigner
         if ($key === '') {
             throw new InvalidValueException('The key signing the context is empty');
         }
-        if ($lifetime < 1) {
-            throw new InvalidValueException("The context's lifetime is not a positive number of seconds: {$lifetime}");
+        if ($lifetime < 1 || $lifetime > self::MAX_LIFETIME) {
+            throw new InvalidValueException(
+                "The context's lifetime is not between 1 second and a year (366 days): {$lifetime} s",
+            );
         }
     }
 
@@ -79,7 +88,7 @@ final readonly class HmacContextSigner implements ContextSigner
         if (!hash_equals($this->signature($expiry . self::SEPARATOR . $context), $signature)) {
             throw new ForgedContextException('Context with a wrong signature');
         }
-        // Signed: the expiry is the number sign() wrote
+        // Signed: the expiry is the number sign() wrote, an integer (MAX_LIFETIME)
         $expires = (int) $expiry;
         if ($expires < $this->now()) {
             throw new ExpiredContextException('Context expired on ' . gmdate('Y-m-d H:i:s', $expires) . ' UTC');
