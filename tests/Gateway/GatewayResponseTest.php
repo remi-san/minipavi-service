@@ -8,6 +8,7 @@ use MiniPaviService\Gateway\GatewayResponse;
 use MiniPaviService\InvalidValueException;
 use MiniPaviService\Vdt\Vdt;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(GatewayResponse::class)]
@@ -26,6 +27,23 @@ final class GatewayResponseTest extends TestCase
         $context = str_repeat('é', times: 65_000);
 
         self::assertSame($context, (new GatewayResponse(new Vdt(), $context))->context);
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function contextsKept(): iterable
+    {
+        yield 'a context' => ['{"route":"next"}', '{"route":"next"}'];
+        // Any character is a context: the gateway checks the length only
+        yield 'a zero' => ['0', '0'];
+        yield 'none: the one kept before' => ['', '{"route":"before"}'];
+    }
+
+    #[DataProvider('contextsKept')]
+    public function testTheGatewayKeepsTheContextOfAResponseWithOne(string $context, string $kept): void
+    {
+        self::assertSame($kept, (new GatewayResponse(new Vdt(), $context))->contextKept('{"route":"before"}'));
     }
 
     public function testAContextLongerThanTheGatewayGivesBackIsRejected(): void

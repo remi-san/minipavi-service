@@ -27,8 +27,9 @@ final readonly class HtmlClient implements Client
     ) {}
 
     /**
-     * The key posted, with the lines typed and the context of the last response, and the page
-     * they were posted from; without a key, a connection
+     * The key posted, with the lines typed and the context of the last response that had one
+     * (HtmlPageState::after()), and the page they were posted from; without a key, a
+     * connection
      */
     public function exchange(ServerRequestInterface $request, string $serviceUrl): HtmlExchange
     {

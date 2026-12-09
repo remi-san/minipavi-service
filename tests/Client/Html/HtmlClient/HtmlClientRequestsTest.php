@@ -14,6 +14,7 @@ use MiniPaviService\Controller\Parameters\NoParameters;
 use MiniPaviService\Controller\Request;
 use MiniPaviService\Controller\Response\ChangePage;
 use MiniPaviService\Controller\Response\DisplayPage;
+use MiniPaviService\Controller\Response\RunCommand;
 use MiniPaviService\Core\Context\ContextSerializer;
 use MiniPaviService\Core\Context\Signing\HmacContextSigner;
 use MiniPaviService\Core\Context\Signing\SystemClock;
@@ -137,6 +138,25 @@ final class HtmlClientRequestsTest extends TestCase
         self::assertSame(BrowserPages::hiddenValues($page)['input'], BrowserPages::hiddenValues($html)['input']);
     }
 
+    public function testAKeyAfterAResponseWithoutAContextSendsThePreviousOne(): void
+    {
+        // As the gateway, which keeps its context when a response's is empty (MiniPavi 1.6.1,
+        // MiniPavi::processResponseFromService())
+        $page = HtmlClients::page(new GatewayResponse(Vdt::text('Ici'), ''), [
+            'key' => 'ENVOI',
+            'context' => '{"route":"before"}',
+        ]);
+
+        $form = ['key' => 'SUITE'] + BrowserPages::hiddenValues($page);
+
+        $exchange = HtmlClients::client()->exchange(
+            HttpRequests::posting('Mozilla/5.0', [], $form),
+            HtmlClients::SERVICE_URL,
+        );
+
+        self::assertEquals(new GatewayRequest(FunctionKey::Next, [], '{"route":"before"}'), $exchange->request());
+    }
+
     public function testUnknownKeyIsAConnection(): void
     {
         self::assertSame(
@@ -213,5 +233,49 @@ final class HtmlClientRequestsTest extends TestCase
 
         self::assertStringContainsString('GAMES', BrowserPages::shownText($games));
         self::assertStringNotContainsString('HOME', BrowserPages::shownText($games));
+    }
+
+    public function testAKeyAfterConnectionsToTheServiceItselfPastTheLimitContinuesTheSession(): void
+    {
+        // Home connects to the service itself on Envoi, and again on each new connection that
+        // makes: past the gateway's five calls in a row, the page waits for a key
+        $routes = new RouterBuilder('home');
+        $routes->addRoute('home', new CallbackController(NoParameters::class, static function (Request $request) {
+            if ($request->connectionCode() === ConnectionCode::Connect) {
+                return new DisplayPage(Vdt::text('HOME'));
+            }
+            if ($request->functionKey() === FunctionKey::Next) {
+                return new DisplayPage(Vdt::text('NEXT'));
+            }
+
+            return RunCommand::connectTo(HtmlClients::SERVICE_URL, Vdt::text('BYE'));
+        }));
+        $router = $routes->build();
+        $logger = new MemoryLogger();
+        $runner = new ServiceRunner(
+            new Service(
+                new Sessions(
+                    new ContextSerializer($router, new HmacContextSigner(new SystemClock(), 'secret')),
+                    $router,
+                ),
+                (new MessagesXmlParser())->defaults(),
+                logger: $logger,
+            ),
+            HtmlClients::client(),
+        );
+        $home = (string) $runner->handle(HttpRequests::to('Mozilla/5.0', []))->getBody();
+        $calls = (string) $runner->handle(HttpRequests::posting('Mozilla/5.0', [], [
+            'key' => 'ENVOI',
+        ] + BrowserPages::hiddenValues($home)))->getBody();
+        self::assertSame('HOME' . str_repeat('BYE', times: 6), trim(BrowserPages::shownText($calls)));
+
+        // Suite with the context the gateway kept, home's: no error
+        $next = (string) $runner->handle(HttpRequests::posting('Mozilla/5.0', [], [
+            'key' => 'SUITE',
+        ] + BrowserPages::hiddenValues($calls)))->getBody();
+
+        // Drawn over the screen, as no response clears it
+        self::assertSame('HOME' . str_repeat('BYE', times: 6) . 'NEXT', trim(BrowserPages::shownText($next)));
+        self::assertSame([], array_filter($logger->records, static fn(array $record) => $record[0] !== 'info'));
     }
 }

@@ -44,4 +44,16 @@ final readonly class GatewayResponse
             ));
         }
     }
+
+    /**
+     * The context the gateway keeps after this response, and sends with the next request: this
+     * response's, or, when it is empty, the one it kept before (MiniPavi 1.6.1,
+     * MiniPavi::processResponseFromService())
+     *
+     * @param string $kept the context the gateway kept before this response
+     */
+    public function contextKept(string $kept): string
+    {
+        return $this->context === '' ? $kept : $this->context;
+    }
 }

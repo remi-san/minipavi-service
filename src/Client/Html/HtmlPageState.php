@@ -4,22 +4,33 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Client\Html;
 
+use MiniPaviService\Gateway\GatewayResponse;
 use MiniPaviService\Vdt\Vdt;
 
 /**
  * A page of HtmlClient, as it posts it back with a key: the screen it showed (the response is
- * drawn over it), its input, and the context of the response it showed (all restored when
+ * drawn over it), its input, and the context the gateway would have kept (all restored when
  * leaving the service is blocked)
  */
 final readonly class HtmlPageState
 {
     /**
      * @param ?HtmlInput $input input of the page; null: none
-     * @param string $context context of the response the page showed, as it was given
+     * @param string $context context of the last response with one, as the gateway keeps it
      */
     public function __construct(
         public Vdt $screen = new Vdt(),
         public ?HtmlInput $input = null,
         public string $context = '',
     ) {}
+
+    /**
+     * The page showing a response, its input not set yet: the response's screen drawn over
+     * this one, and the context the gateway keeps after it (GatewayResponse::contextKept()),
+     * this page's when the response has none
+     */
+    public function after(GatewayResponse $response): self
+    {
+        return new self($this->screen->append($response->vdt), context: $response->contextKept($this->context));
+    }
 }
