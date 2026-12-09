@@ -100,7 +100,7 @@ KernelBuilder::for($router, $messages)
   a `Service` for the router and messages, run through its clients (`ServiceClient`s, each a
   client with the requests it is for): the gateway's requests with `MiniPaviClient`
   (`ServiceClient::gateway()`), browsers asking `?web=true` with `HtmlClient`
-  (`ServiceClient::web()`); the others are sent to the emulator (`EmulatorRedirect`); the URLs are computed by `WithUrls`, the request created with
+  (`ServiceClient::web()`, which also serves the font of its pages at its own URL); the others are sent to the emulator (`EmulatorRedirect`); the URLs are computed by `WithUrls`, the request created with
   `nyholm/psr7-server`. It is immutable: each `with...()` gives a builder changing one thing.
   The context has no default: `build()` throws a `\LogicException` unless the service gives
   one of these two (the last one given is used):
@@ -117,12 +117,14 @@ KernelBuilder::for($router, $messages)
     check), tried before the clients, in the order they are added;
   - `withClient()`: a `ServiceClient` the service is run through (default: the framework's,
     named `gateway` and `web`), tried after them in the order they are added; one named like
-    a client already given replaces it, in its place (e.g. another gateway client);
+    a client already given replaces it, in its place (e.g. another gateway client), with the
+    resources its pages load (`ServiceClient`'s last argument, `ConditionalRequestHandler`s
+    tried before it: `web`'s font);
   - `withMaxPageChanges()`: the page changes allowed in one request (default: 10, see below;
     0 forbids them; a negative number makes `build()` throw an `InvalidValueException`);
   - `withFont()`: the TrueType font of the HTML client's screen (default: the framework's
-    Minitel font, `HtmlRenderer::MINITEL_FONT`): it replaces the `web` client with
-    `ServiceClient::web()` with this font; a file that can't be read throws an
+    Minitel font, `HtmlFont::MINITEL_FONT`): it replaces the `web` client with
+    `ServiceClient::web()` with this font, served at the same URL; a file that can't be read throws an
     `InvalidValueException` there, rather than on each browser's request.
 
   A service needing another wiring builds the `Kernel` itself, from the classes below.
@@ -241,14 +243,20 @@ KernelBuilder::for($router, $messages)
     (`key.send`, `key.next`…, `web.leave`). The screen is drawn in the Minitel's colours, with
     double sizes, inverse video, underlining, blinking (of the character only, on its
     background, every 1.5 s, the other way round in inverse video) and mosaic pixels, as
-    MiniPavi's emulator does, in self-contained HTML (inline CSS, no JavaScript). The text is drawn with the
+    MiniPavi's emulator does, in HTML with inline CSS and no JavaScript. The text is drawn with the
     Minitel font of [Minitel-Canvas](https://github.com/Zigazou/Minitel-Canvas) (CC0, in
-    `resources/fonts`), embedded in the page (`HtmlRenderer::MINITEL_FONT`, read for each
-    page only: the gateway's requests don't need it).
+    `resources/fonts`, `HtmlFont::MINITEL_FONT`), which the page loads from its own URL rather
+    than embedding it, so that the browser keeps it from one key press to the next:
+    **`HtmlFont`** serves it at `fonts/Minitel.ttf` in the folder of the service's script
+    (`/fonts/Minitel.ttf` for a service at its host's root, as the skeleton's; `HtmlFont::url()`),
+    as `font/ttf` with `Cache-Control: public, max-age=31536000` (a year), whatever the font
+    given to `withFont()`. The web server must send that path to `public/index.php`, as it does
+    every path in the skeleton; a font changed under the same URL shows once the browser's copy
+    expires, or on a reload that skips the cache.
 
     **`HtmlRenderer`** draws the screen: `render($screen, $overlay)` is the screen in HTML (a
-    `<div class="minitel">`, with `$overlay` over it), `style()` its CSS (the cell size in
-    `--w`, `--h`, the Minitel font in `--font`) with the font embedded, and
+    `<div class="minitel">`, with `$overlay` over it), `style($fontUrl)` its CSS (the cell size in
+    `--w`, `--h`, the Minitel font in `--font`) loading the font from `$fontUrl`, and
     `place($position, $length)` the style placing an element over a cell, with all of its geometry (position,
     size, its border included, and stacking above the screen), so the element's own style only
     says how it looks (it is inline, so it takes over the element's own `position`, `height`,
@@ -658,7 +666,7 @@ parent.
 
 | Exception | Is a | For |
 |---|---|---|
-| `InvalidValueException` | `\InvalidArgumentException` | a value the framework can't take: a `Position` off the screen, a `Paginator` with a negative item count or no item per page, an empty `HmacContextSigner` key, a `SERVICE_URL` or `TRUSTED_PROXIES` that `RequestUrl` can't read, a font file that `KernelBuilder::withFont()` or `HtmlRenderer::style()` can't read, parameters the context can't write (text that isn't UTF-8), a context longer than the 65,000 characters the gateway gives back (`GatewayResponse`)... |
+| `InvalidValueException` | `\InvalidArgumentException` | a value the framework can't take: a `Position` off the screen, a `Paginator` with a negative item count or no item per page, an empty `HmacContextSigner` key, a `SERVICE_URL` or `TRUSTED_PROXIES` that `RequestUrl` can't read, a font file that `KernelBuilder::withFont()` or `HtmlFont` can't read, parameters the context can't write (text that isn't UTF-8), a context longer than the 65,000 characters the gateway gives back (`GatewayResponse`)... |
 | `Page\Building\PageXmlException` | `\RuntimeException` | a page file missing, or invalid, with its file and line (see [Page XML format](#page-xml-format)) |
 | `Page\Template\TemplateException` | `\RuntimeException` | a template that can't be displayed with its data, with its file and line |
 | `Xml\XmlException` | `\RuntimeException` | an XML file read with `XmlDocument` that isn't well-formed, or whose root is another element, with its file and line (see [XML files of a service](#xml-files-of-a-service)); the framework's parsers throw theirs instead |
@@ -781,7 +789,7 @@ the file and line. `schema/messages.xsd` describes messages files.
 ### Reading files
 
 `PageXmlParser` (pages and their `.vdt` files, through `PageFiles`), `MessagesXmlParser`
-(messages files, the framework's included) and `HtmlRenderer` (the font of the HTML client)
+(messages files, the framework's included) and `HtmlFont` (the font of the HTML client)
 read files through an `Io\FileReader`: `read($file)` gives the content, or `null` if it can't
 be read. By default it is `Io\Files`, which reads them from disk. Give another as their last
 argument to read them from elsewhere, e.g. from memory in a test:
