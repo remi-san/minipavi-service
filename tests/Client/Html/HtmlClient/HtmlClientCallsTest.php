@@ -18,6 +18,7 @@ use MiniPaviService\Gateway\GatewayRequest;
 use MiniPaviService\Gateway\GatewayResponse;
 use MiniPaviService\Message\FrameworkMessage;
 use MiniPaviService\Message\MessagesXmlParser;
+use MiniPaviService\Minitel\ConnectionCode;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\InputField;
 use MiniPaviService\Minitel\Position;
@@ -71,6 +72,27 @@ final class HtmlClientCallsTest extends TestCase
         self::assertStringContainsString('Suite', $shown);
         self::assertSame('{"route":"next"}', BrowserPages::hiddenValues($html)['context'] ?? null);
         self::assertCount(1, BrowserPages::fields($html));
+    }
+
+    public function testAConnectionToTheServiceItselfIsANewConnectionAtOnce(): void
+    {
+        $service = new QueuedResponder(new GatewayResponse(Vdt::text('Accueil'), '{"route":"home"}'));
+
+        $html = HtmlClients::page(
+            // Without a context, as a call as a new connection is sent (CallMode::contextSent())
+            new GatewayResponse(
+                Vdt::text('Au revoir'),
+                '',
+                new ServiceCallCommand(HtmlClients::SERVICE_URL, CallMode::Connect),
+            ),
+            ['key' => 'ENVOI', 'content' => ['abc'], 'context' => '{"route":"before"}'],
+            service: $service,
+        );
+
+        // Called as by the gateway: fctn DIRECTCNX, a new connection
+        self::assertEquals([new GatewayRequest(ConnectionCode::DirectConnect, ['abc'], '')], $service->requests);
+        self::assertSame('Au revoirAccueil', trim(BrowserPages::shownText($html)));
+        self::assertSame('{"route":"home"}', BrowserPages::hiddenValues($html)['context'] ?? null);
     }
 
     public function testTheGatewayMakesFiveCallsInARowAtMost(): void
