@@ -208,6 +208,40 @@ final class ComposedElementsTest extends TestCase
         self::parse($elements, '<page type="static"><image>images/logo.vdt</image></page>');
     }
 
+    public function testServiceBuildsASetLeavingFrameworkElementsOut(): void
+    {
+        $elements = new StandardElements(StandardElement::Background, StandardElement::Image);
+        $page = self::parse($elements, '<page type="static"><text row="3">Hello</text></page>');
+
+        self::assertSame(
+            [' 3|Hello                                   |'],
+            ScreenRows::drawn($page->display(new Terminal())),
+        );
+        $this->expectException(PageXmlException::class);
+        $this->expectExceptionMessage('f.xml line 1: <background>: unknown element');
+
+        self::parse($elements, '<page type="static"><background>images/logo.vdt</background></page>');
+    }
+
+    /**
+     * The elements given by name are left out as those given in order, even when those left out
+     * after them are given by the same name
+     */
+    public function testServiceNamesTheFrameworkElementsItLeavesOut(): void
+    {
+        $elements = (new StandardElements(removed: StandardElement::Image))->without(removed: StandardElement::Text);
+        $page = self::parse($elements, '<page type="static"><line row="3"/></page>');
+
+        self::assertSame(
+            [' 3|────────────────────────────────────────|'],
+            ScreenRows::drawn($page->display(new Terminal())),
+        );
+        $this->expectException(PageXmlException::class);
+        $this->expectExceptionMessage('f.xml line 1: <image>: unknown element');
+
+        self::parse($elements, '<page type="static"><image>images/logo.vdt</image></page>');
+    }
+
     public function testElementsAreLeftOutOfANewSet(): void
     {
         $all = new StandardElements();
