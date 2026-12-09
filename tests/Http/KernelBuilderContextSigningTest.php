@@ -43,7 +43,7 @@ final class KernelBuilderContextSigningTest extends TestCase
         $this->builder = HomeKernels::builder();
     }
 
-    public function testTheWiredServiceSignsWithTheSignerGivenWithoutAKey(): void
+    public function testTheWiredServiceSignsWithTheFallbackSignerWithoutAKey(): void
     {
         // As ServiceTester runs it, without HTTP
         $wired = $this->builder->wiredService(new UnsignedContext());
