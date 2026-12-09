@@ -58,7 +58,7 @@ final readonly class HtmlRenderer
      * The CSS of render()'s screen, its font loaded from fontUrl. It sets for the page --w and
      * --h (a cell's size), --pad (the screen's padding) and --font (the Minitel font)
      *
-     * @param string $fontUrl URL of the TrueType font of the text (HtmlFont::url()): its
+     * @param string $fontUrl URL of the TrueType font of the text (HtmlPath::Font): its
      *                        glyphs 1 em wide, 1.25 em high
      */
     public function style(string $fontUrl): string

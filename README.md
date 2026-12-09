@@ -248,7 +248,7 @@ KernelBuilder::for($router, $messages)
     `resources/fonts`, `HtmlFont::MINITEL_FONT`), which the page loads from its own URL rather
     than embedding it, so that the browser keeps it from one key press to the next:
     **`HtmlFont`** serves it at `fonts/Minitel.ttf` in the folder of the service's script
-    (`/fonts/Minitel.ttf` for a service at its host's root, as the skeleton's; `HtmlFont::url()`),
+    (`/fonts/Minitel.ttf` for a service at its host's root, as the skeleton's; `HtmlPath::Font`),
     as `font/ttf` with `Cache-Control: public, max-age=31536000` (a year), whatever the font
     given to `withFont()`. The web server must send that path to `public/index.php`, as the
     skeleton's nginx does every path, and PHP's built-in server (`php -S`) does, with or

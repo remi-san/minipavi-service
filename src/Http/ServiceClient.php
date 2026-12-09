@@ -8,11 +8,12 @@ use MiniPaviService\Client\Client;
 use MiniPaviService\Client\Html\HtmlClient;
 use MiniPaviService\Client\Html\HtmlFont;
 use MiniPaviService\Client\Html\HtmlForm;
+use MiniPaviService\Client\Html\HtmlPath;
 use MiniPaviService\Client\Html\HtmlRenderer;
 use MiniPaviService\Client\MiniPavi\MiniPaviClient;
 use MiniPaviService\Client\MiniPavi\MiniPaviCliGateway;
 use MiniPaviService\Core\Service;
-use MiniPaviService\Http\Dispatch\AtHtmlFontUrl;
+use MiniPaviService\Http\Dispatch\AtHtmlPath;
 use MiniPaviService\Http\Dispatch\ConditionalRequestHandler;
 use MiniPaviService\Http\Dispatch\FromMiniPaviGateway;
 use MiniPaviService\Http\Dispatch\QueryParameterEquals;
@@ -64,7 +65,7 @@ final readonly class ServiceClient
             'web',
             new QueryParameterEquals('web', 'true'),
             new HtmlClient(new HtmlForm(new HtmlRenderer(), $messages)),
-            [new ConditionalRequestHandler('web-font', new AtHtmlFontUrl(), $font)],
+            [new ConditionalRequestHandler('web-font', new AtHtmlPath(HtmlPath::Font), $font)],
         );
     }
 

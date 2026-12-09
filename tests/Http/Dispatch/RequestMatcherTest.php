@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Tests\Http\Dispatch;
 
-use MiniPaviService\Http\Dispatch\AtHtmlFontUrl;
+use MiniPaviService\Client\Html\HtmlPath;
+use MiniPaviService\Http\Dispatch\AtHtmlPath;
 use MiniPaviService\Http\Dispatch\FromMiniPaviGateway;
 use MiniPaviService\Http\Dispatch\QueryParameterEquals;
 use MiniPaviService\Tests\Support\HttpRequests;
@@ -12,7 +13,7 @@ use Nyholm\Psr7\ServerRequest;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-#[CoversClass(AtHtmlFontUrl::class)]
+#[CoversClass(AtHtmlPath::class)]
 #[CoversClass(FromMiniPaviGateway::class)]
 #[CoversClass(QueryParameterEquals::class)]
 final class RequestMatcherTest extends TestCase
@@ -37,9 +38,9 @@ final class RequestMatcherTest extends TestCase
         self::assertFalse($matcher->matches((new ServerRequest('GET', '/'))->withQueryParams(['web' => ['true']])));
     }
 
-    public function testAtHtmlFontUrlMatchesTheFontNextToTheScript(): void
+    public function testAtHtmlPathMatchesItsPathNextToTheScript(): void
     {
-        $matcher = new AtHtmlFontUrl();
+        $matcher = new AtHtmlPath(HtmlPath::Font);
 
         self::assertTrue($matcher->matches(HttpRequests::at('fonts/Minitel.ttf')));
         self::assertTrue($matcher->matches(HttpRequests::at('fonts/Minitel.ttf', ['v' => '1'])));

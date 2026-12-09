@@ -60,7 +60,7 @@ final readonly class HtmlForm
      * fields of the input, the keys, and, hidden, the context and input to post back
      *
      * @param string $serviceUrl URL of the service's script: the page's title, in the browser,
-     *                           and where its font is (HtmlFont::url())
+     *                           and where its font is (HtmlPath::Font)
      */
     public function render(Vdt $screen, string $context, ?HtmlInput $input, string $serviceUrl): string
     {
@@ -76,7 +76,7 @@ final readonly class HtmlForm
             . '<title>'
             . Html::escape($serviceUrl)
             . '</title><style>'
-            . $this->renderer->style(HtmlFont::url($serviceUrl))
+            . $this->renderer->style(HtmlPath::Font->url($serviceUrl))
             . self::STYLE
             . '</style></head>'
             . '<body><form method="post" class="page">'

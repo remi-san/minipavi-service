@@ -13,7 +13,7 @@ use MiniPaviService\Core\Routing\RouterBuilder;
 use MiniPaviService\Core\Service;
 use MiniPaviService\Core\Sessions;
 use MiniPaviService\Gateway\GatewayRequest;
-use MiniPaviService\Http\Dispatch\AtHtmlFontUrl;
+use MiniPaviService\Http\Dispatch\AtHtmlPath;
 use MiniPaviService\Http\Dispatch\ConditionalRequestHandler;
 use MiniPaviService\Http\Dispatch\QueryParameterEquals;
 use MiniPaviService\Http\ServiceClient;
@@ -35,7 +35,7 @@ use Psr\Log\LogLevel;
  * The handler a client of the service gives, for the Dispatcher: the requests it is for, and
  * the service run through the client for them
  */
-#[CoversClass(AtHtmlFontUrl::class)]
+#[CoversClass(AtHtmlPath::class)]
 #[CoversClass(ServiceClient::class)]
 final class ServiceClientTest extends TestCase
 {

@@ -9,53 +9,14 @@ use MiniPaviService\InvalidValueException;
 use MiniPaviService\Tests\Support\HttpRequests;
 use MiniPaviService\Tests\Support\MemoryFiles;
 use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The HTML client's font: where it is, next to the service's script, and what a browser asking
- * for it gets
+ * The HTML client's font: what a browser asking for it gets
  */
 #[CoversClass(HtmlFont::class)]
 final class HtmlFontTest extends TestCase
 {
-    /**
-     * @return iterable<string, array{string, string}>
-     */
-    public static function services(): iterable
-    {
-        yield 'a service in a folder' => [
-            'http://example.org/Svc/index.php',
-            'http://example.org/Svc/fonts/Minitel.ttf',
-        ];
-        yield 'a service at the root' => [
-            'https://example.org:8443/index.php',
-            'https://example.org:8443/fonts/Minitel.ttf',
-        ];
-        yield 'a script by another name' => [
-            'http://services/a/b/service.php',
-            'http://services/a/b/fonts/Minitel.ttf',
-        ];
-    }
-
-    #[DataProvider('services')]
-    public function testIsInTheFolderOfTheServicesScript(string $serviceUrl, string $fontUrl): void
-    {
-        self::assertSame($fontUrl, HtmlFont::url($serviceUrl));
-        self::assertTrue(HtmlFont::isAt($fontUrl, $serviceUrl));
-    }
-
-    public function testIsAtItsUrlWhateverTheQuery(): void
-    {
-        $service = 'http://example.org/Svc/index.php';
-
-        self::assertTrue(HtmlFont::isAt('http://example.org/Svc/fonts/Minitel.ttf?v=1?2', $service));
-        self::assertTrue(HtmlFont::isAt('http://example.org/Svc/fonts/Minitel.ttf?', $service));
-        self::assertFalse(HtmlFont::isAt('http://example.org/Svc/fonts/Minitel.ttfx', $service));
-        self::assertFalse(HtmlFont::isAt('http://example.org/fonts/Minitel.ttf', $service));
-        self::assertFalse(HtmlFont::isAt('http://example.org/Svc/index.php?web=true', $service));
-    }
-
     public function testIsServedForBrowsersToKeep(): void
     {
         $response = (new HtmlFont('/fonts/font.ttf', new MemoryFiles([
