@@ -13,8 +13,8 @@ use MiniPaviService\Gateway\GatewayResponse;
 
 /**
  * Renders a response as HtmlClient's next page (HtmlExchange): its screen drawn over the one
- * the page showed, with its input's fields. A call to another service is blocked; one to this
- * service waits for a key.
+ * the page showed, with its input's fields. A call to this service runs at once, as the gateway
+ * does it, the page showing its response; one to another service is blocked.
  *
  * @implements CommandSender<string>
  *
@@ -24,12 +24,15 @@ final readonly class HtmlCommandRenderer implements CommandSender
 {
     /**
      * @param HtmlForm $form the page's, drawing the next one
-     * @param HtmlPageState $page what the page showed, with its context: kept when the response
-     *                            is blocked
+     * @param HtmlServiceCalls $calls the calls to the service at once, as the gateway makes
+     *                                them
+     * @param GatewayResponse $response the response to render
+     * @param HtmlPageState $page the page it is drawn over, restored when it is blocked
      * @param string $serviceUrl URL of the service: the page's title, and where it stays
      */
     public function __construct(
         private HtmlForm $form,
+        private HtmlServiceCalls $calls,
         private GatewayResponse $response,
         private HtmlPageState $page,
         private string $serviceUrl,
@@ -68,22 +71,28 @@ final readonly class HtmlCommandRenderer implements CommandSender
     }
 
     /**
-     * This service again: the response, as when waiting for a key (the page doesn't call it
-     * by itself, at once, unlike the gateway: the next key posted does); another one: blocked,
-     * the user stays where they were
+     * This service again: called at once, as the gateway does (HtmlServiceCalls), the page
+     * showing its response over this one; past the gateway's limit of calls in a row, this
+     * response, as when waiting for a key. Another one: blocked, the user stays where they
+     * were
      */
     public function callService(ServiceCallCommand $command): string
     {
-        if ($command->url === $this->serviceUrl) {
+        if ($command->url !== $this->serviceUrl) {
+            return $this->form->renderLeaving(
+                $this->page->screen,
+                $this->page->context,
+                $this->page->input,
+                $this->serviceUrl,
+            );
+        }
+        $response = $this->calls->call($command->mode, $this->response->context);
+        if ($response === null) {
             return $this->shown(input: null);
         }
+        $page = new HtmlPageState($this->page->screen->append($this->response->vdt), context: $this->response->context);
 
-        return $this->form->renderLeaving(
-            $this->page->screen,
-            $this->page->context,
-            $this->page->input,
-            $this->serviceUrl,
-        );
+        return (new self($this->form, $this->calls, $response, $page, $this->serviceUrl))->html();
     }
 
     /**

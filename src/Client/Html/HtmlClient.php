@@ -11,8 +11,9 @@ use Psr\Http\Message\ServerRequestInterface;
 
 /**
  * Client of a browser instead of the gateway: shows the service's screen as an HTML form
- * posting back to its URL (HtmlForm), to navigate it as on a Minitel. A key leaving the
- * service is blocked, with FrameworkMessage::WebLeave on line 0.
+ * posting back to its URL (HtmlForm), to navigate it as on a Minitel. A call to the service at
+ * once is made at once, as the gateway makes it (HtmlServiceCalls); a key leaving the service is
+ * blocked, with FrameworkMessage::WebLeave on line 0.
  *
  * The first request (no key posted) is a connection, as the gateway's: at the default route.
  */

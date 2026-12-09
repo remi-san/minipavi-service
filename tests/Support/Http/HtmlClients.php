@@ -10,6 +10,7 @@ use MiniPaviService\Client\Html\HtmlRenderer;
 use MiniPaviService\Gateway\Command\CallMode;
 use MiniPaviService\Gateway\Command\ServiceCallCommand;
 use MiniPaviService\Gateway\GatewayResponse;
+use MiniPaviService\Gateway\Responder;
 use MiniPaviService\Message\Messages;
 use MiniPaviService\Message\MessagesXmlParser;
 
@@ -33,13 +34,18 @@ final class HtmlClients
      * by the client, with its state, as ServiceRunner does
      *
      * @param array<string, mixed> $form
+     * @param Responder $service called again by a call to the service at once
      */
-    public static function page(GatewayResponse $response, array $form = [], ?Messages $messages = null): string
-    {
+    public static function page(
+        GatewayResponse $response,
+        array $form = [],
+        ?Messages $messages = null,
+        Responder $service = new QueuedResponder(),
+    ): string {
         $exchange = self::client($messages)
             ->exchange(HttpRequests::posting('Mozilla/5.0', [], $form), self::SERVICE_URL);
 
-        return (string) $exchange->respond($response, new QueuedResponder())->getBody();
+        return (string) $exchange->respond($response, $service)->getBody();
     }
 
     /**

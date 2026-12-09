@@ -11,10 +11,8 @@ use MiniPaviService\Client\Html\HtmlField;
 use MiniPaviService\Client\Html\HtmlForm;
 use MiniPaviService\Client\Html\HtmlPageState;
 use MiniPaviService\Client\Html\PostedForm;
-use MiniPaviService\Gateway\Command\CallMode;
 use MiniPaviService\Gateway\Command\FormCommand;
 use MiniPaviService\Gateway\Command\InputCommand;
-use MiniPaviService\Gateway\Command\ServiceCallCommand;
 use MiniPaviService\Gateway\GatewayResponse;
 use MiniPaviService\Message\FrameworkMessage;
 use MiniPaviService\Message\MessagesXmlParser;
@@ -79,23 +77,6 @@ final class HtmlClientLeavingTest extends TestCase
             BrowserPages::fields($html),
         );
         self::assertSame(['ENVOI'], BrowserPages::enabledKeys($html));
-    }
-
-    public function testCallingTheServiceIsntLeaving(): void
-    {
-        $html = HtmlClients::page(
-            new GatewayResponse(
-                Vdt::position(new Position(row: 1))->append(Vdt::text('Ici')),
-                '{}',
-                new ServiceCallCommand(HtmlClients::SERVICE_URL, CallMode::Direct),
-            ),
-        );
-
-        self::assertStringContainsString('Ici', BrowserPages::shownText($html));
-        self::assertStringNotContainsString(
-            (new MessagesXmlParser())->defaults()->get(FrameworkMessage::WebLeave),
-            BrowserPages::shownText($html),
-        );
     }
 
     public function testFormIsShownAgainWhenLeavingIsBlocked(): void

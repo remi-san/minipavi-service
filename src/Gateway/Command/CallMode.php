@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Gateway\Command;
 
+use MiniPaviService\Minitel\ConnectionCode;
+
 /**
  * How the gateway calls another service, right away (ServiceCallCommand)
  */
@@ -25,6 +27,19 @@ enum CallMode: string
         return match ($this) {
             self::Connect => '',
             self::Direct => $context,
+        };
+    }
+
+    /**
+     * The key of the request the gateway calls the service with in this mode:
+     * ConnectionCode::DirectConnect (DIRECTCNX) for a new connection; for the continuation of
+     * the session, DIRECT, which is no Key (GatewayRequest::keyOf()): null
+     */
+    public function key(): ?ConnectionCode
+    {
+        return match ($this) {
+            self::Connect => ConnectionCode::DirectConnect,
+            self::Direct => null,
         };
     }
 }
