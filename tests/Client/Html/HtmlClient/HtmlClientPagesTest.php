@@ -61,7 +61,7 @@ final class HtmlClientPagesTest extends TestCase
     public function testPageIsAnHtmlResponse(): void
     {
         $response = HtmlClients::client()
-            ->exchange(HttpRequests::to('Mozilla/5.0', ['web' => 'true']), HtmlClients::SERVICE_URL)
+            ->exchange(HttpRequests::to('Mozilla/5.0', []), HtmlClients::SERVICE_URL)
             ->respond(new GatewayResponse(new Vdt(), '{}'));
 
         self::assertSame(200, $response->getStatusCode());

@@ -153,7 +153,7 @@ final class HtmlFormTest extends TestCase
         $posted = self::form()
             ->read(HttpRequests::posting(
                 'Mozilla/5.0',
-                ['web' => 'true'],
+                [],
                 [
                     'key' => 'ENVOI',
                     'content' => $content,
@@ -180,7 +180,7 @@ final class HtmlFormTest extends TestCase
     #[DataProvider('postedWithoutAKey')]
     public function testReadsNothingWithoutAFunctionKey(array $form): void
     {
-        self::assertNull(self::form()->read(HttpRequests::posting('Mozilla/5.0', ['web' => 'true'], $form)));
+        self::assertNull(self::form()->read(HttpRequests::posting('Mozilla/5.0', [], $form)));
     }
 
     private static function form(): HtmlForm

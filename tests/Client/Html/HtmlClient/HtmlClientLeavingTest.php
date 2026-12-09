@@ -111,7 +111,7 @@ final class HtmlClientLeavingTest extends TestCase
         $form = ['key' => 'ENVOI', 'content' => ['Rémi', 'Lyon']] + BrowserPages::hiddenValues($page);
 
         $exchange = HtmlClients::client()->exchange(
-            HttpRequests::posting('Mozilla/5.0', ['web' => 'true'], $form),
+            HttpRequests::posting('Mozilla/5.0', [], $form),
             HtmlClients::SERVICE_URL,
         );
         $html = (string) $exchange->respond(new GatewayResponse(new Vdt(), '{}', HtmlClients::leaving()))->getBody();
@@ -138,7 +138,7 @@ final class HtmlClientLeavingTest extends TestCase
         $form = ['key' => 'ENVOI', 'input' => $input];
 
         $exchange = HtmlClients::client()->exchange(
-            HttpRequests::posting('Mozilla/5.0', ['web' => 'true'], $form),
+            HttpRequests::posting('Mozilla/5.0', [], $form),
             HtmlClients::SERVICE_URL,
         );
 

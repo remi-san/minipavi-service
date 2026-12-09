@@ -37,7 +37,7 @@ final class HtmlClients
     public static function page(GatewayResponse $response, array $form = [], ?Messages $messages = null): string
     {
         $exchange = self::client($messages)
-            ->exchange(HttpRequests::posting('Mozilla/5.0', ['web' => 'true'], $form), self::SERVICE_URL);
+            ->exchange(HttpRequests::posting('Mozilla/5.0', [], $form), self::SERVICE_URL);
 
         return (string) $exchange->respond($response)->getBody();
     }

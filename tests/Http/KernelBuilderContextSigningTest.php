@@ -86,7 +86,7 @@ final class KernelBuilderContextSigningTest extends TestCase
     {
         $logger = new MemoryLogger();
 
-        $html = HomeKernels::serve($this->builder->withLogger($logger)->withUnsignedContext(), query: 'web=true');
+        $html = HomeKernels::serve($this->builder->withLogger($logger)->withUnsignedContext(), query: '', path: 'web');
 
         self::assertStringContainsString('value="' . htmlspecialchars(HomeKernels::HOME_CONTEXT) . '"', $html);
         self::assertSame([LogLevel::WARNING, 'The context is not signed: it can be forged'], [
@@ -100,7 +100,11 @@ final class KernelBuilderContextSigningTest extends TestCase
     #[RunInSeparateProcess]
     public function testTheKeyGivenAfterAnUnsignedContextSignsIt(): void
     {
-        $html = HomeKernels::serve($this->builder->withUnsignedContext()->withContextKey('secret'), query: 'web=true');
+        $html = HomeKernels::serve(
+            $this->builder->withUnsignedContext()->withContextKey('secret'),
+            query: '',
+            path: 'web',
+        );
 
         $context = [];
         preg_match('#name="context" value="([^"]*)"#', $html, $context);
@@ -113,7 +117,11 @@ final class KernelBuilderContextSigningTest extends TestCase
     #[RunInSeparateProcess]
     public function testAnUnsignedContextAfterTheKeyIsNotSigned(): void
     {
-        $html = HomeKernels::serve($this->builder->withContextKey('secret')->withUnsignedContext(), query: 'web=true');
+        $html = HomeKernels::serve(
+            $this->builder->withContextKey('secret')->withUnsignedContext(),
+            query: '',
+            path: 'web',
+        );
 
         self::assertStringContainsString('value="' . htmlspecialchars(HomeKernels::HOME_CONTEXT) . '"', $html);
     }
@@ -123,7 +131,7 @@ final class KernelBuilderContextSigningTest extends TestCase
     {
         $logger = new MemoryLogger();
 
-        HomeKernels::serve($this->builder->withLogger($logger)->withContextKey('secret'), query: 'web=true');
+        HomeKernels::serve($this->builder->withLogger($logger)->withContextKey('secret'), query: '', path: 'web');
 
         self::assertSame(
             [],

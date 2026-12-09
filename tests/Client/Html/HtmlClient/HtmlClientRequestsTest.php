@@ -58,9 +58,9 @@ final class HtmlClientRequestsTest extends TestCase
      */
     public static function connections(): iterable
     {
-        yield 'web' => [['web' => 'true']];
+        yield 'no query' => [[]];
         // No other route than the default one: anything else is in the context
-        yield 'a route' => [['web' => 'true', 'route' => 'games']];
+        yield 'a route' => [['route' => 'games']];
     }
 
     /**
@@ -98,7 +98,7 @@ final class HtmlClientRequestsTest extends TestCase
         $form = ['key' => 'ENVOI', 'content' => ['36', '15']] + BrowserPages::hiddenValues($page);
 
         $exchange = HtmlClients::client()->exchange(
-            HttpRequests::posting('Mozilla/5.0', ['web' => 'true', 'route' => 'games'], $form),
+            HttpRequests::posting('Mozilla/5.0', ['route' => 'games'], $form),
             HtmlClients::SERVICE_URL,
         );
 
@@ -138,10 +138,7 @@ final class HtmlClientRequestsTest extends TestCase
         self::assertSame(
             ConnectionCode::Connect,
             HtmlClients::client()
-                ->exchange(
-                    HttpRequests::posting('Mozilla/5.0', ['web' => 'true'], ['key' => 'CNX']),
-                    HtmlClients::SERVICE_URL,
-                )
+                ->exchange(HttpRequests::posting('Mozilla/5.0', [], ['key' => 'CNX']), HtmlClients::SERVICE_URL)
                 ->request()
                 ->key,
         );
@@ -163,9 +160,7 @@ final class HtmlClientRequestsTest extends TestCase
     public function testConnectionIsRespondedToAtTheUrlItWasSentTo(): void
     {
         $html = (string) HtmlClients::client()
-            ->exchange(HttpRequests::to('Mozilla/5.0', [
-                'web' => 'true',
-            ]), serviceUrl: 'http://services/Other/index.php')
+            ->exchange(HttpRequests::to('Mozilla/5.0', []), serviceUrl: 'http://services/Other/index.php')
             ->respond(new GatewayResponse(new Vdt(), '{}'))
             ->getBody();
 
@@ -200,11 +195,11 @@ final class HtmlClientRequestsTest extends TestCase
             HtmlClients::client(),
         );
 
-        $home = (string) $runner->handle(HttpRequests::to('Mozilla/5.0', ['web' => 'true']))->getBody();
+        $home = (string) $runner->handle(HttpRequests::to('Mozilla/5.0', []))->getBody();
         self::assertStringContainsString('HOME', BrowserPages::shownText($home));
 
         // Envoi on the home page, with its hidden values
-        $games = (string) $runner->handle(HttpRequests::posting('Mozilla/5.0', ['web' => 'true'], [
+        $games = (string) $runner->handle(HttpRequests::posting('Mozilla/5.0', [], [
             'key' => 'ENVOI',
             'content' => ['2'],
         ] + BrowserPages::hiddenValues($home)))->getBody();

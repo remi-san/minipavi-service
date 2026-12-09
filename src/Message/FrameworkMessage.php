@@ -21,7 +21,7 @@ enum FrameworkMessage: string implements Message
     case EndKey = 'endkey';
     // Before it, for ESP32/Minimit adapters, which need Shift with the key
     case EndKeyShift = 'endkey.shift';
-    // Labels of the function keys, on the buttons of the HTML view (?web=true)
+    // Labels of the function keys, on the buttons of the HTML view (/web)
     case KeySummary = 'key.summary';
     case KeyCancel = 'key.cancel';
     case KeyPrevious = 'key.previous';

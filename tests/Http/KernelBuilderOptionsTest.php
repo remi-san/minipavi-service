@@ -61,7 +61,8 @@ final class KernelBuilderOptionsTest extends TestCase
                 ->withContextKey('secret')
                 ->withClient(new ServiceClient('web', new QueryParameterEquals('web', 'true'), $replaced))
                 ->withFont(HtmlFont::MINITEL_FONT),
-            query: 'web=true',
+            query: '',
+            path: 'web',
         );
 
         self::assertSame([], $replaced->responded);
@@ -73,7 +74,8 @@ final class KernelBuilderOptionsTest extends TestCase
     {
         $html = HomeKernels::serve(
             $this->builder->withContextKey('secret')->withRequestUrl(new RequestUrl('https://minitel.example.org')),
-            query: 'web=true',
+            query: '',
+            path: 'web',
         );
 
         self::assertStringContainsString('<title>https://minitel.example.org/Svc/index.php', $html);
@@ -95,7 +97,8 @@ final class KernelBuilderOptionsTest extends TestCase
                 ->withLogger($logger)
                 ->withContextKey('secret')
                 ->withMaxPageChanges(2),
-            query: 'web=true',
+            query: '',
+            path: 'web',
         );
 
         self::assertContains(
@@ -147,9 +150,9 @@ final class KernelBuilderOptionsTest extends TestCase
     #[RunInSeparateProcess]
     public function testTheHtmlClientsPageAskedAsAPathAfterTheScriptLinksTheFontServed(): void
     {
-        $html = HomeKernels::serve($this->builder->withContextKey('secret'), query: 'web=true', path: 'foo', server: [
-            'PHP_SELF' => '/Svc/index.php/foo',
-            'PATH_INFO' => '/foo',
+        $html = HomeKernels::serve($this->builder->withContextKey('secret'), query: '', path: 'web', server: [
+            'PHP_SELF' => '/Svc/index.php/web',
+            'PATH_INFO' => '/web',
         ]);
 
         self::assertStringContainsString('src: url("http://example.org/Svc/fonts/Minitel.ttf")', $html);
@@ -158,7 +161,7 @@ final class KernelBuilderOptionsTest extends TestCase
     #[RunInSeparateProcess]
     public function testTheHtmlClientsPageLinksItsFontRatherThanEmbeddingIt(): void
     {
-        $html = HomeKernels::serve($this->builder->withContextKey('secret'), query: 'web=true');
+        $html = HomeKernels::serve($this->builder->withContextKey('secret'), query: '', path: 'web');
 
         self::assertStringContainsString('src: url("http://example.org/Svc/fonts/Minitel.ttf")', $html);
         self::assertStringNotContainsString('base64,', $html);

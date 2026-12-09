@@ -9,8 +9,8 @@ use MiniPaviService\Http\Url\UrlAttribute;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
- * A request for a path of the HTML client (HtmlPath: its pages' font), in the folder of the
- * service's script, whatever its query
+ * A request for a path of the HTML client (HtmlPath: its pages, or their font), in the
+ * folder of the service's script, whatever its query
  */
 final readonly class AtHtmlPath implements RequestMatcher
 {

@@ -24,6 +24,7 @@ use MiniPaviService\Tests\Support\MemoryClient;
 use MiniPaviService\Tests\Support\MemoryLogger;
 use MiniPaviService\Tests\Support\RecordingHandler;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LogLevel;
@@ -52,7 +53,7 @@ final class KernelBuilderDispatchTest extends TestCase
     #[RunInSeparateProcess]
     public function testBrowsersAskingWebGetTheServiceWithASignedContext(): void
     {
-        $html = HomeKernels::serve($this->builder->withContextKey('secret'), query: 'web=true');
+        $html = HomeKernels::serve($this->builder->withContextKey('secret'), query: '', path: 'web');
 
         $context = [];
         preg_match('#name="context" value="([^"]*)"#', $html, $context);
@@ -62,6 +63,50 @@ final class KernelBuilderDispatchTest extends TestCase
         );
         // The page's title is the service's URL, from the request
         self::assertStringContainsString('<title>http://example.org/Svc/index.php', $html);
+    }
+
+    /**
+     * As PHP's built-in server (php -S) gives it: the path after the script, as PATH_INFO, and
+     * in PHP_SELF
+     */
+    #[RunInSeparateProcess]
+    public function testBrowsersAskingWebAsAPathAfterTheScriptGetTheService(): void
+    {
+        $html = HomeKernels::serve(
+            $this->builder->withContextKey('secret'),
+            query: 'route=games',
+            path: 'web',
+            server: [
+                'PHP_SELF' => '/Svc/index.php/web',
+                'PATH_INFO' => '/web',
+            ],
+        );
+
+        self::assertSame(200, http_response_code());
+        self::assertStringContainsString('<title>http://example.org/Svc/index.php</title>', $html);
+        // The page posts back where it is: /Svc/web, its query kept
+        self::assertStringContainsString('<form method="post" class="page">', $html);
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function notTheHtmlView(): iterable
+    {
+        // The query of the HTML view before /web
+        yield 'web=true' => ['', 'web=true'];
+        yield 'web in another folder' => ['a/web', ''];
+        yield 'web after the script' => ['index.php/web', ''];
+        yield 'a page of web' => ['web/page', ''];
+    }
+
+    #[DataProvider('notTheHtmlView')]
+    #[RunInSeparateProcess]
+    public function testOtherPathsAreNotTheHtmlView(string $path, string $query): void
+    {
+        HomeKernels::serve($this->builder->withContextKey('secret'), query: $query, path: $path);
+
+        self::assertSame(302, http_response_code());
     }
 
     #[RunInSeparateProcess]

@@ -16,7 +16,6 @@ use MiniPaviService\Core\Service;
 use MiniPaviService\Http\Dispatch\AtHtmlPath;
 use MiniPaviService\Http\Dispatch\ConditionalRequestHandler;
 use MiniPaviService\Http\Dispatch\FromMiniPaviGateway;
-use MiniPaviService\Http\Dispatch\QueryParameterEquals;
 use MiniPaviService\Http\Dispatch\RequestMatcher;
 use MiniPaviService\Message\Messages;
 use Psr\Log\LoggerInterface;
@@ -53,8 +52,9 @@ final readonly class ServiceClient
     }
 
     /**
-     * Browsers asking ?web=true, through HtmlClient, and the font of its pages at its own URL
-     * (HtmlFont), named web-font in the Dispatcher's log
+     * Browsers asking for the HTML view, web next to the service's script (HtmlPath::Page),
+     * through HtmlClient, and the font of its pages at its own URL (HtmlFont), named web-font
+     * in the Dispatcher's log
      *
      * @param Messages $messages the service's, for the HTML client's texts
      * @param HtmlFont $font the font of the HTML client's screen
@@ -63,7 +63,7 @@ final readonly class ServiceClient
     {
         return new self(
             'web',
-            new QueryParameterEquals('web', 'true'),
+            new AtHtmlPath(HtmlPath::Page),
             new HtmlClient(new HtmlForm(new HtmlRenderer(), $messages)),
             [new ConditionalRequestHandler('web-font', new AtHtmlPath(HtmlPath::Font), $font)],
         );

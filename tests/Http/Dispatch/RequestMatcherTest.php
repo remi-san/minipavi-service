@@ -46,5 +46,12 @@ final class RequestMatcherTest extends TestCase
         self::assertTrue($matcher->matches(HttpRequests::at('fonts/Minitel.ttf', ['v' => '1'])));
         self::assertFalse($matcher->matches(HttpRequests::at('')));
         self::assertFalse($matcher->matches(HttpRequests::at('fonts/Other.ttf')));
+
+        $pages = new AtHtmlPath(HtmlPath::Page);
+        self::assertTrue($pages->matches(HttpRequests::at('web')));
+        self::assertTrue($pages->matches(HttpRequests::at('web', ['route' => 'games'])));
+        self::assertFalse($pages->matches(HttpRequests::at('fonts/Minitel.ttf')));
+        // The HTML view's query before /web
+        self::assertFalse($pages->matches(HttpRequests::to('Mozilla/5.0', ['web' => 'true'])));
     }
 }

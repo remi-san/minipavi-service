@@ -51,4 +51,15 @@ final class HtmlPathTest extends TestCase
         self::assertFalse(HtmlPath::Font->isAt('http://example.org/fonts/Minitel.ttf', $service));
         self::assertFalse(HtmlPath::Font->isAt('http://example.org/Svc/index.php?web=true', $service));
     }
+
+    public function testThePagesAreWebInTheFolderOfTheServicesScript(): void
+    {
+        self::assertSame('http://example.org/Svc/web', HtmlPath::Page->url('http://example.org/Svc/index.php'));
+        self::assertSame('http://example.org/web', HtmlPath::Page->url('http://example.org/index.php'));
+        self::assertTrue(HtmlPath::Page->isAt(
+            'http://example.org/Svc/web?route=games',
+            'http://example.org/Svc/index.php',
+        ));
+        self::assertFalse(HtmlPath::Page->isAt('http://example.org/Svc/?web=true', 'http://example.org/Svc/index.php'));
+    }
 }

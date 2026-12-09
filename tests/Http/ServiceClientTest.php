@@ -109,7 +109,7 @@ final class ServiceClientTest extends TestCase
         self::assertSame('gateway', $client->name());
         self::assertSame('gateway', $handler->name());
         self::assertTrue($handler->matches(HttpRequests::to('MiniPAVI')));
-        self::assertFalse($handler->matches(HttpRequests::to('Mozilla/5.0', ['web' => 'true'])));
+        self::assertFalse($handler->matches(HttpRequests::at('web')));
     }
 
     public function testTheBrowsersClientIsForBrowsersAskingWebAndLinksItsFont(): void
@@ -117,7 +117,7 @@ final class ServiceClientTest extends TestCase
         $client = ServiceClient::web($this->messages, new HtmlFont('/font.ttf', new MemoryFiles([
             '/font.ttf' => 'FONT',
         ])));
-        $page = HttpRequests::to('Mozilla/5.0', ['web' => 'true']);
+        $page = HttpRequests::at('web');
 
         $handler = self::handlerOf($client->handlersFor($this->service, new MemoryLogger()), $page) ?? self::fail(
             'No handler',
@@ -128,7 +128,7 @@ final class ServiceClientTest extends TestCase
         self::assertSame('web', $handler->name());
         self::assertNull(self::handlerOf(
             $client->handlersFor($this->service, new MemoryLogger()),
-            HttpRequests::to('Mozilla/5.0'),
+            HttpRequests::to('Mozilla/5.0', ['web' => 'true']),
         ));
         self::assertStringContainsString('src: url("http://services/Svc/fonts/Minitel.ttf")', $html);
         self::assertStringNotContainsString(base64_encode('FONT'), $html);
@@ -140,8 +140,8 @@ final class ServiceClientTest extends TestCase
         $client = ServiceClient::web($this->messages, new HtmlFont('/font.ttf', new MemoryFiles([
             '/font.ttf' => 'FONT',
         ])));
-        // Whatever its query, even web=true
-        $font = HttpRequests::at('fonts/Minitel.ttf', ['web' => 'true']);
+        // Whatever its query
+        $font = HttpRequests::at('fonts/Minitel.ttf', ['v' => '1']);
 
         $handler = self::handlerOf($client->handlersFor($this->service, new MemoryLogger()), $font) ?? self::fail(
             'No handler',
