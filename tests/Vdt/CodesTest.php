@@ -368,10 +368,14 @@ final class CodesTest extends TestCase
         return Screen::of(new Vdt($sent))->line(1);
     }
 
+    /**
+     * Vdt repeats a character as MiniPaviCli does, but for a single one, which it writes alone,
+     * without MiniPaviCli's REP of 0 (VdtTest)
+     */
     public function testVdtEncodesSequencesAsMiniPaviCli(): void
     {
         self::assertSame(MiniPaviCli::clearScreen(), Vdt::clearScreen()->toString());
-        foreach ([1, 2, 40, 64] as $count) {
+        foreach ([2, 40, 64] as $count) {
             self::assertSame(MiniPaviCli::repeatChar('-', $count), Vdt::repeat('-', $count)->toString());
         }
     }
@@ -409,5 +413,16 @@ final class CodesTest extends TestCase
         foreach ([1, 2, 39, Videotex::MAX_REPEAT] as $count) {
             self::assertSame(MiniPaviCli::repeatChar('-', $count + 1), '-' . Videotex::repeat($count));
         }
+    }
+
+    /**
+     * No REP when there is nothing more to repeat, and one more REP for each MAX_REPEAT beyond
+     * the first, each count a 7-bit byte
+     */
+    public function testVideotexSplitsRepeatsBeyondWhatOneRepGives(): void
+    {
+        self::assertSame('', Videotex::repeat(0));
+        self::assertSame("\x12\x7F\x12\x41", Videotex::repeat(Videotex::MAX_REPEAT + 1));
+        self::assertSame("\x12\x7F\x12\x7F", Videotex::repeat(2 * Videotex::MAX_REPEAT));
     }
 }

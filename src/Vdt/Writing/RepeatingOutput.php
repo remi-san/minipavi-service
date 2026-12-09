@@ -25,8 +25,7 @@ final class RepeatingOutput
     private int $priors = 0;
 
     /**
-     * A character, or one more repetition of the last one sent. Writer stops them at the end
-     * of the row, within what a REP gives (Videotex::MAX_REPEAT)
+     * A character, or one more repetition of the last one sent
      */
     public function put(string $bytes): void
     {
@@ -73,9 +72,7 @@ final class RepeatingOutput
         $this->vdt .= \strlen($repeated) <= 2 ? $repeated : Videotex::repeat($this->repeat);
         $this->pending = null;
         $this->repeat = 0;
-        if ($this->priors > 0) {
-            $this->vdt .= Videotex::repeat($this->priors);
-            $this->priors = 0;
-        }
+        $this->vdt .= Videotex::repeat($this->priors);
+        $this->priors = 0;
     }
 }

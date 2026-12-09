@@ -214,6 +214,8 @@ final class VdtTest extends TestCase
                 "{$count} times",
             );
         }
+        // The character alone: no REP when there is nothing more to repeat
+        self::assertSame('-', Vdt::repeat('-', count: 1)->toString());
         // The character and 63 more, in one REP
         self::assertSame("-\x12\x7F", Vdt::repeat('-', count: 64)->toString());
         // The character, 63 more, then 1 more

@@ -88,12 +88,20 @@ final class Videotex
     }
 
     /**
-     * Repeats the last character printed count more times (0 to MAX_REPEAT): REPEAT, then the
-     * count, 0x40 + n
+     * Repeats the last character printed count more times: REPEAT, then the count, 0x40 + n,
+     * MAX_REPEAT at most for it to stay a 7-bit byte; beyond, more REPs follow, as the MiniPavi
+     * emulator's own encoder writes them. Nothing when there is nothing more to repeat.
+     *
+     * @param non-negative-int $count
      */
     public static function repeat(int $count): string
     {
-        return self::REPEAT . \chr(0x40 + $count);
+        $bytes = '';
+        for ($more = $count; $more > 0; $more -= self::MAX_REPEAT) {
+            $bytes .= self::REPEAT . \chr(0x40 + min($more, self::MAX_REPEAT));
+        }
+
+        return $bytes;
     }
 
     /**
