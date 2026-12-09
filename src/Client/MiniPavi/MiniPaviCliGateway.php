@@ -105,9 +105,9 @@ final readonly class MiniPaviCliGateway implements MiniPaviGateway
     }
 
     /**
-     * What MiniPaviCli::send() writes, captured. Its command is built before: MiniPaviCli::send()
-     * can't fail (only its json_encode() could, which it writes as false), so the buffer is
-     * always closed
+     * What MiniPaviCli::send() writes, captured. Its command is built before. Should the send
+     * fail, its buffer is closed all the same, and what it wrote dropped: what is written next
+     * (e.g. an error page) is output, not caught in it
      *
      * @param ?array<string, mixed> $cmd MiniPavi's command, if any
      * @param ?CallMode $directCall how the next URL is called at once, if it is
@@ -120,18 +120,22 @@ final readonly class MiniPaviCliGateway implements MiniPaviGateway
         ?CallMode $directCall = null,
     ): string {
         ob_start();
-        MiniPaviCli::send(
-            $vdt->toString(),
-            $next,
-            $context,
-            // The gateway echoes what the user types: no response turns it off
-            echo: true,
-            cmd: $cmd,
-            directCall: $directCall->value ?? false,
-        );
+        try {
+            MiniPaviCli::send(
+                $vdt->toString(),
+                $next,
+                $context,
+                // The gateway echoes what the user types: no response turns it off
+                echo: true,
+                cmd: $cmd,
+                directCall: $directCall->value ?? false,
+            );
 
-        // A string here (false only without a buffer)
-        return (string) ob_get_clean();
+            // A string here (false only without a buffer)
+            return (string) ob_get_contents();
+        } finally {
+            ob_end_clean();
+        }
     }
 
     /**
