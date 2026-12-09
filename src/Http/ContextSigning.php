@@ -21,7 +21,8 @@ interface ContextSigning
      *
      * @param int $lifetime seconds a context it signs is valid for, if it signs it
      *
-     * @throws InvalidValueException for a lifetime under a second, if it signs it
+     * @throws InvalidValueException for a lifetime under a second or over a year
+     *                               (HmacContextSigner::MAX_LIFETIME), if it signs it
      */
     public function signer(int $lifetime, LoggerInterface $logger): ContextSigner;
 }

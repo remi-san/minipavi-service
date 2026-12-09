@@ -77,7 +77,8 @@ final readonly class ServiceWiring
      * The signer the service chose (ContextSigning::signer(), with the context's lifetime,
      * logging to logger); null if it chose none
      *
-     * @throws InvalidValueException if the context's lifetime is under a second, with a key
+     * @throws InvalidValueException if the context's lifetime is under a second or over a year,
+     *                               with a key
      *                               (HmacContextSigner)
      */
     public function chosenSigner(LoggerInterface $logger): ?ContextSigner

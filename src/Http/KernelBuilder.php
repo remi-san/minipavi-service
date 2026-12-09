@@ -90,7 +90,8 @@ final readonly class KernelBuilder
      * HmacContextSigner::LIFETIME (4 hours): past it, a context sent back gets the error
      * response. Each response signs its context again, so it bounds the time between two
      * requests of a session, and how long a context can be sent again. An unsigned context
-     * (withUnsignedContext()) doesn't expire. Under a second, with a key, makes build() throw
+     * (withUnsignedContext()) doesn't expire. Under a second or over a year
+     * (HmacContextSigner::MAX_LIFETIME), with a key, makes build() throw
      */
     public function withContextLifetime(int $seconds): self
     {
@@ -193,7 +194,7 @@ final readonly class KernelBuilder
      *                         without the service's URL, nor withServiceUrlFromRequest()
      * @throws MessagesException if the messages miss some of the framework's
      * @throws InvalidValueException if the max page changes are negative (Sessions), or the
-     *                               context's lifetime under a second with a key
+     *                               context's lifetime under a second or over a year with a key
      */
     public function build(): Kernel
     {
@@ -228,7 +229,7 @@ final readonly class KernelBuilder
      *
      * @throws MessagesException if the messages miss some of the framework's
      * @throws InvalidValueException if the max page changes are negative (Sessions), or the
-     *                               context's lifetime under a second with a key
+     *                               context's lifetime under a second or over a year with a key
      */
     public function wiredService(ContextSigner $fallbackSigner): WiredService
     {

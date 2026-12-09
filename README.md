@@ -25,7 +25,7 @@ interfaces → `Html\` and `MiniPavi\`, which don't use each other).
 | Namespace | Holds |
 |---|---|
 | `MiniPaviService` | the `Controller` and `Page` interfaces, the `MiniPaviServiceException` every error of the framework implements (see [Errors](#errors)), and the `InvalidValueException` of a value the framework can't take (e.g. a `Position` off the screen) |
-| `Core\` | the runtime: `Service` and its `Sessions`, `RequestFlow`, `RequestServer`; in `Routing\`, the `Router` (built by `RouterBuilder`), its `Route`s and the `RouteContext` each keeps, `UnknownRouteException`; in `Context\`, the user's `Context`, its `KeptRoute`s and its `ContextSerializer`, which signs it with a `Signing\ContextSigner` (`HmacContextSigner`, `UnsignedContext`), and the `UnreadableContextException` and `Signing\ForgedContextException` of a context it can't restore |
+| `Core\` | the runtime: `Service` and its `Sessions`, `RequestFlow`, `RequestServer`; in `Routing\`, the `Router` (built by `RouterBuilder`), its `Route`s and the `RouteContext` each keeps, `UnknownRouteException`; in `Context\`, the user's `Context`, its `KeptRoute`s and its `ContextSerializer`, which signs it with a `Signing\ContextSigner` (`HmacContextSigner`, `UnsignedContext`), and the `UnreadableContextException`, `Signing\ForgedContextException` and `Signing\ExpiredContextException` of a context it can't restore; `Signing\SystemClock`, the PSR-20 clock `HmacContextSigner` reads the time from |
 | `Controller\` | `AbstractController`, `Request`, `Response` and the response types, `Flow`, the states (`State`, `ControllerState`) |
 | `Controller\Parameters\` | what a controller keeps: `Parameters`, `NoParameters`, their `ParametersType` (what `Controller::parametersType()` returns), and the raw `Values` they are read from |
 | `Controller\Pagination\` | `PaginatedController`, the `PaginatedList` it shows, the `OtherKeys` handling the keys it doesn't (`StayOnPage`), and its `ShownPage`, `Paginator`, `PageParameters`, `OpeningPage` |
@@ -130,8 +130,9 @@ KernelBuilder::for($router, $messages)
     resources its pages load (`ServiceClient`'s last argument, `ConditionalRequestHandler`s
     tried before it: `web`'s font);
   - `withContextLifetime()`: the seconds a signed context is valid for (default: 4 hours,
-    `HmacContextSigner::LIFETIME`, see below); under a second, with a key, makes `build()`
-    throw an `InvalidValueException`;
+    `HmacContextSigner::LIFETIME`, see below); under a second or over a year
+    (`HmacContextSigner::MAX_LIFETIME`, 366 days), with a key, makes `build()` throw an
+    `InvalidValueException`;
   - `withMaxPageChanges()`: the page changes allowed in one request (default: 10, see below;
     0 forbids them; a negative number makes `build()` throw an `InvalidValueException`);
   - `withFont()`: the TrueType font of the HTML client's screen (default: the framework's
@@ -729,7 +730,7 @@ parent.
 
 | Exception | Is a | For |
 |---|---|---|
-| `InvalidValueException` | `\InvalidArgumentException` | a value the framework can't take: a `Position` off the screen, a `Paginator` with a negative item count or no item per page, an empty `HmacContextSigner` key, a `SERVICE_URL` that `ServiceUrl` can't read or `TRUSTED_PROXIES` that `RequestOrigin` can't read, a font file that `KernelBuilder::withFont()` or `HtmlFont` can't read, parameters the context can't write (text that isn't UTF-8), a context longer than the 65,000 characters the gateway gives back (`GatewayResponse`)... |
+| `InvalidValueException` | `\InvalidArgumentException` | a value the framework can't take: a `Position` off the screen, a `Paginator` with a negative item count or no item per page, an empty `HmacContextSigner` key or a context lifetime under a second or over a year (`HmacContextSigner::MAX_LIFETIME`), a `SERVICE_URL` that `ServiceUrl` can't read or `TRUSTED_PROXIES` that `RequestOrigin` can't read, a font file that `KernelBuilder::withFont()` or `HtmlFont` can't read, parameters the context can't write (text that isn't UTF-8), a context longer than the 65,000 characters the gateway gives back (`GatewayResponse`)... |
 | `Page\Building\PageXmlException` | `\RuntimeException` | a page file missing, or invalid, with its file and line (see [Page XML format](#page-xml-format)) |
 | `Page\Template\TemplateException` | `\RuntimeException` | a template that can't be displayed with its data, with its file and line |
 | `Xml\XmlException` | `\RuntimeException` | an XML file read with `XmlDocument` that isn't well-formed, or whose root is another element, with its file and line (see [XML files of a service](#xml-files-of-a-service)); the framework's parsers throw theirs instead |
@@ -737,6 +738,7 @@ parent.
 | `Core\Routing\UnknownRouteException` | `\Exception` | a route the router doesn't have: a context at a route removed, or a controller going to it |
 | `Core\Context\UnreadableContextException` | `\RuntimeException` | a context that isn't a JSON object |
 | `Core\Context\Signing\ForgedContextException` | `\RuntimeException` | a context the signer didn't sign |
+| `Core\Context\Signing\ExpiredContextException` | `\RuntimeException` | a context the signer signed, past its lifetime |
 
 A mistake in the service's code that the framework finds is a `\LogicException`, not one of
 these: it is fixed in the code, not caught. It is found at boot for two display elements of
