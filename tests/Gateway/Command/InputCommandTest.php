@@ -43,4 +43,11 @@ final class InputCommandTest extends TestCase
 
         self::assertSame(['Bonjour', 'Rémi'], (new InputCommand($message))->valuesOf(['Bonjour', 'Rémi'])->texts());
     }
+
+    public function testReadsWhatWasTypedBoundedByTheField(): void
+    {
+        $field = new InputField(new Span(new Position(5, 10), 4));
+
+        self::assertSame(['abcd'], (new InputCommand($field))->valuesOf(['abcdef', 'gh'])->texts());
+    }
 }

@@ -32,6 +32,22 @@ final class SpanTest extends TestCase
         self::assertSame(12, (new Span(new Position(1, col: 12), length: 1))->lastColumn());
     }
 
+    public function testCutsATextToItsCells(): void
+    {
+        $span = new Span(new Position(1, col: 10), length: 4);
+
+        self::assertSame('abcd', $span->cut('abcdef'));
+        self::assertSame('abcd', $span->cut('abcd'));
+        self::assertSame('ab', $span->cut('ab'));
+        self::assertSame('', $span->cut(''));
+    }
+
+    public function testCutsATextInCharactersNotBytes(): void
+    {
+        // As the gateway counts what is typed: é is one character, two bytes in UTF-8
+        self::assertSame('éàçô', (new Span(new Position(1, col: 10), length: 4))->cut('éàçôù'));
+    }
+
     /**
      * @return iterable<string, array{\Closure(): mixed, string}>
      */

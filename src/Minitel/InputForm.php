@@ -60,8 +60,9 @@ final readonly class InputForm implements PageInput
     }
 
     /**
-     * What the gateway sent back (one text per field, in order), by the name of each field; a
-     * field without text is empty
+     * What the gateway sent back (one text per field, in order), by the name of each field,
+     * each cut to its field's length, what the Minitel can send at most; a field without
+     * text is empty, a text past the last field is left out
      *
      * @param list<string> $content
      */
@@ -69,7 +70,7 @@ final readonly class InputForm implements PageInput
     {
         $texts = [];
         foreach ($this->fields as $index => $field) {
-            $texts[$field->name] = $content[$index] ?? '';
+            $texts[$field->name] = $field->span->cut($content[$index] ?? '');
         }
 
         return InputValues::fields($texts);

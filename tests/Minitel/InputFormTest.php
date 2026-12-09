@@ -192,6 +192,26 @@ final class InputFormTest extends TestCase
         self::assertSame(['Rémi', 'Paris', ''], $values->texts());
     }
 
+    public function testCutsEachValueToTheLengthOfItsField(): void
+    {
+        // What the Minitel can't send, e.g. a request posted directly; in characters, as the
+        // gateway counts them: é is one, two bytes in UTF-8
+        $form = new InputForm([
+            new FormField('name', new Span(new Position(1, 10), 4)),
+            new FormField('city', new Span(new Position(2, 10), 6)),
+        ]);
+
+        self::assertSame(['éabc', 'Paris'], $form->valuesOf(['éabcd', 'Paris'])->texts());
+    }
+
+    public function testDropsTheValuesPastItsLastField(): void
+    {
+        $values = self::form(['name'])->valuesOf(['Rémi', 'Paris']);
+
+        self::assertSame(['name'], $values->names());
+        self::assertSame(['Rémi'], $values->texts());
+    }
+
     public function testGivesTheTextOfEachFieldInTheirOrder(): void
     {
         $form = self::form(['name', 'city', 'code']);
