@@ -16,7 +16,7 @@ use MiniPaviService\Minitel\InputValues;
 use MiniPaviService\Minitel\Mask;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Span;
-use MiniPaviService\Tests\Support\HttpRequests;
+use MiniPaviService\Tests\Support\Http\HttpRequests;
 use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Vdt;
 use PHPUnit\Framework\Attributes\CoversClass;

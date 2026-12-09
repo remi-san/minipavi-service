@@ -8,7 +8,7 @@ use MiniPaviService\Client\Html\HtmlPath;
 use MiniPaviService\Http\Dispatch\AtHtmlPath;
 use MiniPaviService\Http\Dispatch\FromMiniPaviGateway;
 use MiniPaviService\Http\Dispatch\QueryParameterEquals;
-use MiniPaviService\Tests\Support\HttpRequests;
+use MiniPaviService\Tests\Support\Http\HttpRequests;
 use Nyholm\Psr7\ServerRequest;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;

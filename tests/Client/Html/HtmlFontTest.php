@@ -6,8 +6,8 @@ namespace MiniPaviService\Tests\Client\Html;
 
 use MiniPaviService\Client\Html\HtmlFont;
 use MiniPaviService\InvalidValueException;
-use MiniPaviService\Tests\Support\HttpRequests;
-use MiniPaviService\Tests\Support\MemoryFiles;
+use MiniPaviService\Tests\Support\Http\HttpRequests;
+use MiniPaviService\Tests\Support\Page\MemoryFiles;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 

@@ -7,7 +7,7 @@ namespace MiniPaviService\Tests\Minitel;
 use MiniPaviService\Minitel\ConnectionCode;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\Key;
-use MiniPaviService\Tests\Support\DescribedKey;
+use MiniPaviService\Tests\Support\Service\DescribedKey;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;

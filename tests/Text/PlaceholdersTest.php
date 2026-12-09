@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace MiniPaviService\Tests\Text;
 
 use MiniPaviService\InvalidValueException;
-use MiniPaviService\Tests\Support\ExhaustedBacktrackLimit;
+use MiniPaviService\Tests\Support\Page\ExhaustedBacktrackLimit;
 use MiniPaviService\Text\Member;
 use MiniPaviService\Text\Placeholders;
 use PHPUnit\Framework\Attributes\CoversClass;

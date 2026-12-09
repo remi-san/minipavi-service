@@ -11,11 +11,11 @@ use MiniPaviService\Message\Messages;
 use MiniPaviService\Message\MessagesException;
 use MiniPaviService\Message\MessagesXmlParser;
 use MiniPaviService\Message\MessageTexts;
-use MiniPaviService\Tests\Support\FailingProperties;
-use MiniPaviService\Tests\Support\MemoryFiles;
-use MiniPaviService\Tests\Support\PrivateProperties;
-use MiniPaviService\Tests\Support\SharingMessage;
-use MiniPaviService\Tests\Support\TestMessage;
+use MiniPaviService\Tests\Support\Page\FailingProperties;
+use MiniPaviService\Tests\Support\Page\MemoryFiles;
+use MiniPaviService\Tests\Support\Page\PrivateProperties;
+use MiniPaviService\Tests\Support\Page\SharingMessage;
+use MiniPaviService\Tests\Support\Page\TestMessage;
 use MiniPaviService\Xml\XmlElements;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -244,9 +244,9 @@ final class MessagesTest extends TestCase
         $this->expectExceptionMessage(
             'Messages of different enums with the same name: '
             . 'MiniPaviService\Message\FrameworkMessage::Error and '
-            . 'MiniPaviService\Tests\Support\SharingMessage::Oops are both "error", '
-            . 'MiniPaviService\Tests\Support\TestMessage::Welcome and '
-            . 'MiniPaviService\Tests\Support\SharingMessage::Hello are both "welcome"',
+            . 'MiniPaviService\Tests\Support\Page\SharingMessage::Oops are both "error", '
+            . 'MiniPaviService\Tests\Support\Page\TestMessage::Welcome and '
+            . 'MiniPaviService\Tests\Support\Page\SharingMessage::Hello are both "welcome"',
         );
 
         (new MessagesXmlParser())
@@ -260,7 +260,7 @@ final class MessagesTest extends TestCase
         $this->expectException(MessagesException::class);
         $this->expectExceptionMessage(
             'Messages of different enums with the same name: '
-            . 'MiniPaviService\Tests\Support\SharingMessage::Oops and '
+            . 'MiniPaviService\Tests\Support\Page\SharingMessage::Oops and '
             . 'MiniPaviService\Message\FrameworkMessage::Error are both "error"',
         );
 

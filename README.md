@@ -979,19 +979,19 @@ return new ElementSets(new StandardElements(), new GameElements());
 PageXmlParser::class => create()->constructor(get(Messages::class), require __DIR__ . '/elements.php'),
 ```
 
-`ElementSets` takes any number of sets. A service leaves out framework elements with
-`StandardElements::without()`, naming them with the `StandardElement` enum: their tags are then
-unknown elements in its pages. It replaces one by leaving it out and giving its own element of
-that tag:
+`ElementSets` takes any number of sets. A service leaves out framework elements by giving them
+to `StandardElements`' constructor, or to its `without()` (a new set leaving those out too),
+naming them with the `StandardElement` enum: their tags are then unknown elements in its pages.
+It replaces one by leaving it out and giving its own element of that tag:
 
 ```php
 $elements = new ElementSets(
-    (new StandardElements())->without(StandardElement::Image),   // no framework <image>
-    new GameElements(),                                          // with its own element of tag 'image'
+    new StandardElements(StandardElement::Image),   // no framework <image>
+    new GameElements(),                             // with its own element of tag 'image'
 );
 ```
 
-Without `without()`, its `<image>` would take the tag of the framework's, which is refused:
+Without leaving it out, its `<image>` would take the tag of the framework's, which is refused:
 nothing is replaced silently. Given alone, a service's `PageElements` (or an empty
 `new ElementSets()`) has none of the framework's elements.
 

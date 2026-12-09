@@ -38,7 +38,7 @@ minimum-fail-level = "Note"
 [linter.rules]
 # A test makes PCRE fail (no JIT, a backtrack limit of 0), which only ini_set() can do at run
 # time: only that test helper changes a setting, and it puts it back
-no-ini-set = { exclude = ["tests/Support/ExhaustedBacktrackLimit.php"] }
+no-ini-set = { exclude = ["tests/Support/Page/ExhaustedBacktrackLimit.php"] }
 
 # The size and complexity metrics are all on, at Mago's default thresholds.
 # too-many-methods is enforced only where it doesn't hurt the design: a class over its

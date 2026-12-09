@@ -6,8 +6,8 @@ namespace MiniPaviService\Tests\Cli;
 
 use MiniPaviService\Cli\VdtOffsetCommand;
 use MiniPaviService\Io\FileWriter;
-use MiniPaviService\Tests\Support\MemoryFiles;
-use MiniPaviService\Tests\Support\VdtFixtures;
+use MiniPaviService\Tests\Support\Page\MemoryFiles;
+use MiniPaviService\Tests\Support\Vdt\VdtFixtures;
 use MiniPaviService\Vdt\Offset;
 use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Vdt;

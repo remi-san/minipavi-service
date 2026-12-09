@@ -8,7 +8,7 @@ use MiniPaviService\Client\Html\HtmlGlyph;
 use MiniPaviService\Client\Html\HtmlRenderer;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\ScreenSize;
-use MiniPaviService\Tests\Support\HtmlScreens;
+use MiniPaviService\Tests\Support\Http\HtmlScreens;
 use MiniPaviService\Vdt\Vdt;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;

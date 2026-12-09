@@ -8,27 +8,30 @@ use MiniPaviService\Message\Messages;
 
 /**
  * The framework's display elements, those of StandardElement: <background>, <image>, <text>,
- * <line>, <key>, <endkey>, or those of them a service keeps (without()). Immutable: not
- * readonly only because without() sets the elements left out on a clone, its constructor
- * building all of them (e.g. PageXmlParser's default).
+ * <line>, <key>, <endkey>, or those of them a service keeps
  */
-final class StandardElements implements PageElements
+final readonly class StandardElements implements PageElements
 {
     /** @var list<StandardElement> the elements left out */
-    private array $removed = [];
+    private array $removed;
 
     /**
-     * The same elements, but those given, e.g. to replace one with a service's: its tag is then
-     * free for an element of the service (ElementSets)
+     * @param StandardElement ...$removed the elements left out, e.g. one a service replaces with
+     *                                    its own (its tag is then free for an element of the
+     *                                    service, ElementSets); none by default, as
+     *                                    PageXmlParser's
+     */
+    public function __construct(StandardElement ...$removed)
+    {
+        $this->removed = array_values($removed);
+    }
+
+    /**
+     * The same elements, but those given too
      */
     public function without(StandardElement ...$elements): self
     {
-        $without = clone $this;
-        foreach ($elements as $element) {
-            $without->removed[] = $element;
-        }
-
-        return $without;
+        return new self(...$this->removed, ...$elements);
     }
 
     public function builders(PageFiles $files, Messages $messages): array

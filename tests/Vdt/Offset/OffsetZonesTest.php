@@ -6,7 +6,7 @@ namespace MiniPaviService\Tests\Vdt\Offset;
 
 use MiniPaviService\Minitel\Color;
 use MiniPaviService\Minitel\Position;
-use MiniPaviService\Tests\Support\MovedScreens;
+use MiniPaviService\Tests\Support\Vdt\MovedScreens;
 use MiniPaviService\Tests\Vdt\Screen\BackgroundAndMaskingZonesTest;
 use MiniPaviService\Tests\Vdt\Screen\TallZonesTest;
 use MiniPaviService\Tests\Vdt\Screen\UnderlineZonesTest;

@@ -12,7 +12,7 @@ use MiniPaviService\Controller\Parameters\ParametersType;
 use MiniPaviService\Controller\Request;
 use MiniPaviService\Controller\Response;
 use MiniPaviService\Controller\Response\DisplayPage;
-use MiniPaviService\Tests\Support\RespondingFlow;
+use MiniPaviService\Tests\Support\Service\RespondingFlow;
 use MiniPaviService\Vdt\Vdt;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;

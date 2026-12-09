@@ -17,7 +17,7 @@ use MiniPaviService\Core\Service;
 use MiniPaviService\Core\Sessions;
 use MiniPaviService\Gateway\GatewayResponse;
 use MiniPaviService\Minitel\FunctionKey;
-use MiniPaviService\Tests\Support\RecordingService;
+use MiniPaviService\Tests\Support\Service\RecordingService;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 

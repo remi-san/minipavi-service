@@ -6,6 +6,6 @@ declare(strict_types=1);
 
 use MiniPaviService\Page\Parser\ElementSets;
 use MiniPaviService\Page\Parser\StandardElements;
-use MiniPaviService\Tests\Support\StarsElements;
+use MiniPaviService\Tests\Support\Page\StarsElements;
 
 return new ElementSets(new StandardElements(), new StarsElements('text'));
