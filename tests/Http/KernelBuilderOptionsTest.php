@@ -19,6 +19,7 @@ use MiniPaviService\Http\PhpHeaderSender;
 use MiniPaviService\Http\ServiceClient;
 use MiniPaviService\Http\ServiceWiring;
 use MiniPaviService\Http\Url\RequestUrl;
+use MiniPaviService\Http\Url\ServiceUrl;
 use MiniPaviService\Http\WiredService;
 use MiniPaviService\InvalidValueException;
 use MiniPaviService\Message\MessagesXmlParser;
@@ -73,7 +74,9 @@ final class KernelBuilderOptionsTest extends TestCase
     public function testComputesTheUrlsWithTheRequestUrl(): void
     {
         $html = HomeKernels::serve(
-            $this->builder->withContextKey('secret')->withRequestUrl(new RequestUrl('https://minitel.example.org')),
+            $this->builder
+                ->withContextKey('secret')
+                ->withRequestUrl(new RequestUrl(new ServiceUrl('https://minitel.example.org'))),
             query: '',
             path: 'web',
         );

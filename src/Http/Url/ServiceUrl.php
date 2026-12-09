@@ -5,24 +5,25 @@ declare(strict_types=1);
 namespace MiniPaviService\Http\Url;
 
 use MiniPaviService\InvalidValueException;
+use Psr\Http\Message\ServerRequestInterface;
 
 /**
- * The public URL of the service (SERVICE_URL), which RequestUrl takes the scheme and host of
- * instead of the request's
- *
- * @internal
+ * The public URL of the service (SERVICE_URL), whose scheme and host RequestUrl takes, whatever
+ * the request says. Immutable.
  */
-final readonly class ServiceUrl
+final readonly class ServiceUrl implements Origin
 {
-    private function __construct() {}
+    // scheme://host[:port] of the URL, its scheme in lower case
+    private string $origin;
 
     /**
-     * scheme://host[:port] of the URL, its scheme in lower case
+     * @param string $serviceUrl public URL of the service, without path, e.g.
+     *                           https://minitel.example.org
      *
      * @throws InvalidValueException for a URL that isn't a scheme (http or https) and a host,
      *                               with a port or not
      */
-    public static function origin(string $serviceUrl): string
+    public function __construct(string $serviceUrl)
     {
         $parts = parse_url($serviceUrl);
         $scheme = strtolower($parts['scheme'] ?? '');
@@ -40,6 +41,15 @@ final readonly class ServiceUrl
             );
         }
 
-        return $scheme . '://' . $parts['host'] . (array_key_exists('port', $parts) ? ':' . $parts['port'] : '');
+        $this->origin =
+            $scheme . '://' . $parts['host'] . (array_key_exists('port', $parts) ? ':' . $parts['port'] : '');
+    }
+
+    /**
+     * scheme://host[:port] of the service's URL, whatever the request
+     */
+    public function forRequest(ServerRequestInterface $request): string
+    {
+        return $this->origin;
     }
 }

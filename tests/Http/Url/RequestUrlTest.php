@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace MiniPaviService\Tests\Http\Url;
 
 use MiniPaviService\Http\Url\IpRange;
+use MiniPaviService\Http\Url\RequestOrigin;
 use MiniPaviService\Http\Url\RequestUrl;
+use MiniPaviService\Http\Url\ServerParam;
 use MiniPaviService\Http\Url\ServiceUrl;
 use MiniPaviService\Http\Url\TrustedProxies;
 use MiniPaviService\InvalidValueException;
@@ -16,6 +18,8 @@ use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ServerRequestInterface;
 
 #[CoversClass(RequestUrl::class)]
+#[CoversClass(RequestOrigin::class)]
+#[CoversClass(ServerParam::class)]
 #[CoversClass(ServiceUrl::class)]
 #[CoversClass(TrustedProxies::class)]
 #[CoversClass(IpRange::class)]
@@ -38,7 +42,7 @@ final class RequestUrlTest extends TestCase
 
     public function testBuildsTheUrlsOfTheRequest(): void
     {
-        $url = new RequestUrl();
+        $url = new RequestUrl(new RequestOrigin());
 
         self::assertSame('http://example.org/Svc/index.php', $url->script(self::request()));
         self::assertSame('http://example.org/Svc/?code=1', $url->current(self::request()));
@@ -65,7 +69,7 @@ final class RequestUrlTest extends TestCase
     #[DataProvider('pathsAfterTheScript')]
     public function testTheScriptsUrlIsWithoutThePathAfterIt(array $server, string $script): void
     {
-        self::assertSame($script, (new RequestUrl())->script(self::request($server)));
+        self::assertSame($script, (new RequestUrl(new RequestOrigin()))->script(self::request($server)));
     }
 
     /**
@@ -92,7 +96,10 @@ final class RequestUrlTest extends TestCase
     #[DataProvider('schemes')]
     public function testSchemeComesFromTheServer(array $server, string $scheme): void
     {
-        self::assertSame($scheme . '://example.org/Svc/index.php', (new RequestUrl())->script(self::request($server)));
+        self::assertSame(
+            $scheme . '://example.org/Svc/index.php',
+            (new RequestUrl(new RequestOrigin()))->script(self::request($server)),
+        );
     }
 
     /**
@@ -145,7 +152,7 @@ final class RequestUrlTest extends TestCase
 
         self::assertSame(
             $scheme . '://example.org/Svc/index.php',
-            (new RequestUrl(trustedProxies: $trusted))->script($request),
+            (new RequestUrl(new RequestOrigin($trusted)))->script($request),
         );
     }
 
@@ -155,14 +162,14 @@ final class RequestUrlTest extends TestCase
 
         self::assertSame(
             'https://example.org/Svc/index.php',
-            (new RequestUrl(trustedProxies: '10.0.0.5'))->script($request),
+            (new RequestUrl(new RequestOrigin('10.0.0.5')))->script($request),
         );
     }
 
     public function testServiceUrlReplacesTheSchemeAndHost(): void
     {
         $request = self::request(['HTTP_HOST' => 'attacker.example', 'HTTP_X_FORWARDED_PROTO' => 'http']);
-        $url = new RequestUrl('https://minitel.example.org:8443/');
+        $url = new RequestUrl(new ServiceUrl('https://minitel.example.org:8443/'));
 
         self::assertSame('https://minitel.example.org:8443/Svc/index.php', $url->script($request));
         self::assertSame('https://minitel.example.org:8443/Svc/?code=1', $url->current($request));
@@ -172,7 +179,7 @@ final class RequestUrlTest extends TestCase
     {
         self::assertSame(
             'https://minitel.example.org/Svc/index.php',
-            (new RequestUrl('HTTPS://minitel.example.org'))->script(self::request()),
+            (new RequestUrl(new ServiceUrl('HTTPS://minitel.example.org')))->script(self::request()),
         );
     }
 
@@ -198,7 +205,7 @@ final class RequestUrlTest extends TestCase
         $this->expectException(InvalidValueException::class);
         $this->expectExceptionMessage('SERVICE_URL');
 
-        new RequestUrl($serviceUrl);
+        new ServiceUrl($serviceUrl);
     }
 
     /**
@@ -225,6 +232,6 @@ final class RequestUrlTest extends TestCase
         $this->expectException(InvalidValueException::class);
         $this->expectExceptionMessage("TRUSTED_PROXIES: \"{$proxy}\" is not an IP address or range");
 
-        new RequestUrl(trustedProxies: "10.0.0.1, {$proxy}");
+        new RequestOrigin("10.0.0.1, {$proxy}");
     }
 }

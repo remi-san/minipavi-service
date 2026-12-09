@@ -9,6 +9,7 @@ use MiniPaviService\Http\Dispatch\ConditionalRequestHandler;
 use MiniPaviService\Http\Dispatch\Dispatcher;
 use MiniPaviService\Http\Emulator\EmulatorConfig;
 use MiniPaviService\Http\Emulator\EmulatorRedirect;
+use MiniPaviService\Http\Url\RequestOrigin;
 use MiniPaviService\Http\Url\RequestUrl;
 use MiniPaviService\Http\Url\WithUrls;
 use Psr\Http\Server\RequestHandlerInterface;
@@ -30,7 +31,7 @@ final readonly class HandlerWiring
      * @param array<string, ServiceClient> $clients tried next, in this order, by name
      */
     public function __construct(
-        private RequestUrl $requestUrl = new RequestUrl(),
+        private RequestUrl $requestUrl = new RequestUrl(new RequestOrigin()),
         private EmulatorConfig $emulator = new EmulatorConfig(),
         private array $handlers = [],
         private array $clients = [],
