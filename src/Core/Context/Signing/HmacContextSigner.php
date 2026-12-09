@@ -10,7 +10,9 @@ use MiniPaviService\InvalidValueException;
  * Signs the context with an HMAC-SHA256 of a secret key: "<signature>.<context>", the
  * signature in unpadded base64url (43 characters). Only who has the key can sign a context:
  * keep it out of the repository (e.g. in the environment, CONTEXT_SECRET). Changing it makes
- * the contexts of sessions in progress forged: their users start again at the default route.
+ * the contexts of sessions in progress forged (ForgedContextException): the next function key
+ * of their users gets Service's error response (logged as an error, FrameworkMessage::Error on
+ * line 0), and the one after it runs the default route.
  */
 final readonly class HmacContextSigner implements ContextSigner
 {

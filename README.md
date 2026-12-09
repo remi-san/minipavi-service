@@ -202,13 +202,15 @@ KernelBuilder::for($router, $messages)
   background call isn't read, so it isn't checked). **`HmacContextSigner`** signs it with an
   HMAC-SHA256 of a secret key (`<signature>.<context>`), **`UnsignedContext`** doesn't. A context
   the signer didn't sign (`ForgedContextException`) is responded to as one that can't be read
-  (`UnreadableContextException`: not a JSON object).
+  (`UnreadableContextException`: not a JSON object), with the error response of `Service`
+  (below): logged as an error, `FrameworkMessage::Error` on line 0.
   Keep the key out of the repository: the services read it from the environment,
   **`CONTEXT_SECRET`** (`openssl rand -base64 32`); `KernelBuilder::build()` refuses to run
   without it, unless the service says the context isn't signed (`withUnsignedContext()`).
-  Changing the key makes the users of sessions in progress start again at the
-  default route. A serializer without signer (`new ContextSerializer($router)`) doesn't sign
-  it (`UnsignedContext`), nor does a `ServiceTester` given no key. Two clients:
+  Changing the key makes the contexts of sessions in progress forged: the next function key of
+  their users gets the error response, and the one after it runs the default route. A
+  serializer without signer (`new ContextSerializer($router)`) doesn't sign it
+  (`UnsignedContext`), nor does a `ServiceTester` given no key. Two clients:
   - **`MiniPaviClient`** (in `Client\MiniPavi\`), for the MiniPavi gateway, through a **`MiniPaviGateway`**, which
     reads the gateway's request (background calls included, which the service doesn't respond
     to) and sends it the response: its exchange and the commands it sends go through it.
