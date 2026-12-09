@@ -101,4 +101,21 @@ final class HtmlInputTest extends TestCase
         self::assertSame(['-', '-'], array_map(static fn(HtmlField $field) => $field->spaceChar, $field->fields));
         self::assertSame(['-'], array_map(static fn(HtmlField $field) => $field->spaceChar, $form->fields));
     }
+
+    public function testWithoutACharacterForTheEmptyCellsTheGatewaysIsTaken(): void
+    {
+        // MiniPavi 1.6.1: a space for a text field or a message (addCommandInputTxt(),
+        // addCommandInputMsg()), a dot for a form (addCommandInputForm())
+        $display = new InputDisplay(spaceChar: '');
+        $field = HtmlInput::ofField(new InputCommand(
+            new InputField(new Span(new Position(20, 5), 10), lines: 2, display: $display),
+        ));
+        $form = HtmlInput::ofForm(new FormCommand(new InputForm([new FormField(
+            'login',
+            new Span(new Position(6, 8), 15),
+        )], display: $display)));
+
+        self::assertSame([' ', ' '], array_map(static fn(HtmlField $field) => $field->spaceChar, $field->fields));
+        self::assertSame(['.'], array_map(static fn(HtmlField $field) => $field->spaceChar, $form->fields));
+    }
 }

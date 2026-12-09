@@ -19,7 +19,9 @@ final readonly class HtmlField
 {
     /**
      * @param ?Mask $mask shown for each character typed; null: what is typed
-     * @param string $spaceChar drawn in its empty cells (InputDisplay)
+     * @param string $spaceChar drawn in its empty cells: its first character, one at least
+     *                          (HtmlInput gives the one the gateway draws: InputDisplay's,
+     *                          or the gateway's own when it has none)
      */
     public function __construct(
         public Span $span,
@@ -39,18 +41,17 @@ final readonly class HtmlField
     /**
      * The field as the Minitel shows it once the text is typed in, as the gateway draws it
      * (MiniPavi 1.6.1, MiniPavi::addCommandInput*()) and echoes what is typed: the first
-     * character of spaceChar (a space if it has none) in each of its cells, then, from its
-     * start, the text, cut to its length, or its mask for each character
+     * character of spaceChar in each of its cells, then, from its start, the text, cut to its
+     * length, or its mask for each character
      */
     public function drawn(string $typed): Vdt
     {
         $start = Vdt::position($this->span->start);
         $text = $this->span->cut($typed);
-        $empty = mb_substr($this->spaceChar, start: 0, length: 1);
 
         return Vdt::join(
             $start,
-            Vdt::repeat($empty === '' ? ' ' : $empty, $this->span->length),
+            Vdt::repeat(mb_substr($this->spaceChar, start: 0, length: 1), $this->span->length),
             $start,
             Vdt::text($this->mask?->shown($text) ?? $text),
         );

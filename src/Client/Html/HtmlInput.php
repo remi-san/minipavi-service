@@ -7,6 +7,7 @@ namespace MiniPaviService\Client\Html;
 use MiniPaviService\Gateway\Command\FormCommand;
 use MiniPaviService\Gateway\Command\InputCommand;
 use MiniPaviService\Minitel\FunctionKey;
+use MiniPaviService\Minitel\InputDisplay;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Span;
 use MiniPaviService\Vdt\Screen\Screen;
@@ -30,20 +31,23 @@ final readonly class HtmlInput
 
     /**
      * The inputs of an input field: one per line, prefilled with its lines, masked if it is,
-     * each with the field's character for its empty cells
+     * each with the field's character for its empty cells, a space if it has none, as the
+     * gateway draws a text field or a message (MiniPavi 1.6.1, MiniPavi::addCommandInputTxt(),
+     * addCommandInputMsg())
      */
     public static function ofField(InputCommand $command): self
     {
         $field = $command->field;
         $start = $field->span->start;
         $prefill = $command->prefill->texts();
+        $spaceChar = $field->display->spaceChar === '' ? ' ' : $field->display->spaceChar;
         $fields = [];
         for ($line = 0; $line < $field->lines; $line++) {
             $fields[] = new HtmlField(
                 new Span(new Position($start->row + $line, $start->col), $field->span->length),
                 $prefill[$line] ?? '',
                 $field->mask,
-                $field->display->spaceChar,
+                $spaceChar,
             );
         }
 
@@ -52,15 +56,18 @@ final readonly class HtmlInput
 
     /**
      * The inputs of a form: one per field, in their order, prefilled by their names, each
-     * masked if its field is, with the form's character for their empty cells
+     * masked if its field is, with the form's character for their empty cells, the default
+     * one (InputDisplay::SPACE_CHAR) if it has none, as the gateway draws a form (MiniPavi
+     * 1.6.1, MiniPavi::addCommandInputForm())
      */
     public static function ofForm(FormCommand $command): self
     {
         $form = $command->form;
         $texts = $form->textsOf($command->prefill);
+        $spaceChar = $form->display->spaceChar === '' ? InputDisplay::SPACE_CHAR : $form->display->spaceChar;
         $fields = [];
         foreach ($form->fields as $index => $field) {
-            $fields[] = new HtmlField($field->span, $texts[$index], $field->mask, $form->display->spaceChar);
+            $fields[] = new HtmlField($field->span, $texts[$index], $field->mask, $spaceChar);
         }
 
         return new self($fields, $form->validWith);

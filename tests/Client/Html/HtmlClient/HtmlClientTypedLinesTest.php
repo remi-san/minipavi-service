@@ -173,7 +173,8 @@ final class HtmlClientTypedLinesTest extends TestCase
      */
     public static function emptyCellsCharacters(): iterable
     {
-        // The gateway takes its first character, a space if it has none
+        // The gateway takes its first character, a space if it has none (MiniPavi 1.6.1,
+        // MiniPavi::addCommandInputTxt())
         yield 'several' => ['-+', 'Type: A---|'];
         yield 'none' => ['', 'Type: A   |'];
     }
@@ -185,6 +186,34 @@ final class HtmlClientTypedLinesTest extends TestCase
 
         $waiting = self::typedIn(
             new InputCommand($field),
+            ['A'],
+            new GatewayResponse(Vdt::position(new Position(1, 11))->append(Vdt::text('|')), '{}'),
+        );
+
+        self::assertSame($shown, rtrim(BrowserPages::shownLine($waiting, row: 1)));
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function formEmptyCellsCharacters(): iterable
+    {
+        yield 'several' => ['-+', 'Type: A---|'];
+        // The gateway draws a form's with dots if it has none (MiniPavi 1.6.1,
+        // MiniPavi::addCommandInputForm()), not with spaces as a field's
+        yield 'none' => ['', 'Type: A...|'];
+    }
+
+    #[DataProvider('formEmptyCellsCharacters')]
+    public function testAFormIsDrawnWithTheFirstCharacterOfItsEmptyCells(string $spaceChar, string $shown): void
+    {
+        $form = new FormCommand(new InputForm([new FormField(
+            'name',
+            new Span(new Position(1, 7), 4),
+        )], display: new InputDisplay(spaceChar: $spaceChar)));
+
+        $waiting = self::typedIn(
+            $form,
             ['A'],
             new GatewayResponse(Vdt::position(new Position(1, 11))->append(Vdt::text('|')), '{}'),
         );

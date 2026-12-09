@@ -9,6 +9,7 @@ use MiniPaviService\Client\Html\HtmlInput;
 use MiniPaviService\Client\Html\HtmlInputJson;
 use MiniPaviService\Client\Html\PostedValues;
 use MiniPaviService\Minitel\FunctionKey;
+use MiniPaviService\Minitel\InputDisplay;
 use MiniPaviService\Minitel\Mask;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Span;
@@ -82,9 +83,7 @@ final class HtmlInputJsonTest extends TestCase
         );
 
         self::assertEquals(
-            new HtmlInput([new HtmlField(new Span(new Position(2, col: 3), length: 4), spaceChar: '')], [
-                FunctionKey::Send,
-            ]),
+            new HtmlInput([new HtmlField(new Span(new Position(2, col: 3), length: 4))], [FunctionKey::Send]),
             $input,
         );
     }
@@ -123,14 +122,17 @@ final class HtmlInputJsonTest extends TestCase
         ));
     }
 
-    public function testAFieldWithoutTheCharacterOfItsEmptyCellsHasNone(): void
+    public function testAFieldWithoutTheCharacterOfItsEmptyCellsHasTheDefaultOne(): void
     {
         $input = (new HtmlInputJson())->decode(
             '{"fields": [{"row": 2, "col": 1, "length": 4, "spaceChar": "-"}, {"row": 3, "col": 1, "length": 4}, '
-            . '{"row": 4, "col": 1, "length": 4, "spaceChar": 1}]}',
+            . '{"row": 4, "col": 1, "length": 4, "spaceChar": 1}, {"row": 5, "col": 1, "length": 4, "spaceChar": ""}]}',
         );
 
         self::assertNotNull($input);
-        self::assertSame(['-', '', ''], array_map(static fn(HtmlField $field) => $field->spaceChar, $input->fields));
+        self::assertSame(
+            ['-', InputDisplay::SPACE_CHAR, InputDisplay::SPACE_CHAR, InputDisplay::SPACE_CHAR],
+            array_map(static fn(HtmlField $field) => $field->spaceChar, $input->fields),
+        );
     }
 }

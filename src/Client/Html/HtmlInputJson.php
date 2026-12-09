@@ -6,6 +6,7 @@ namespace MiniPaviService\Client\Html;
 
 use MiniPaviService\InvalidValueException;
 use MiniPaviService\Minitel\FunctionKey;
+use MiniPaviService\Minitel\InputDisplay;
 use MiniPaviService\Minitel\Mask;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Span;
@@ -98,11 +99,21 @@ final readonly class HtmlInputJson
                 new Span(new Position($row, $col), $length),
                 $field->text('text'),
                 self::mask($field->text('mask')),
-                $field->text('spaceChar'),
+                // Written with one character at least (HtmlInput): without one (e.g. a page
+                // from before it was posted back), the default one
+                self::spaceChar($field->text('spaceChar')),
             );
         } catch (InvalidValueException) {
             return null;
         }
+    }
+
+    /**
+     * The character of a field's empty cells: InputDisplay::SPACE_CHAR for ''
+     */
+    private static function spaceChar(string $character): string
+    {
+        return $character === '' ? InputDisplay::SPACE_CHAR : $character;
     }
 
     /**
