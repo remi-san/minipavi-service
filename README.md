@@ -247,7 +247,8 @@ KernelBuilder::for($router, $messages)
 
     A key that would **leave the service** (a response calling another service, a
     `ServiceCallCommand`, as `RunCommand::connectTo()` gives) is blocked: the page stays as it was, with
-    `FrameworkMessage::WebLeave` on line 0. The key labels and that error are messages
+    `FrameworkMessage::WebLeave` on line 0 and the context it posted (the response, leaving the
+    session, has none), so that the user carries on in the service. The key labels and that error are messages
     (`key.send`, `key.next`…, `web.leave`). The screen is drawn in the Minitel's colours, with
     double sizes, inverse video, underlining, blinking (of the character only, on its
     background, every 1.5 s, the other way round in inverse video) and mosaic pixels, as
@@ -312,7 +313,10 @@ KernelBuilder::for($router, $messages)
   the gateway does next (a `Gateway\Command\Command`: a `WaitForKeyCommand`, the default, waiting for
   a key, then calling this service; an `InputCommand` reading a field; a `FormCommand` reading a
   form; a `ServiceCallCommand`
-  calling a service at once, with its URL and `CallMode`). Each client sends a command its own
+  calling a service at once, with its URL and `CallMode`). The command says which context goes
+  with it (`Command::contextSent()`): the session's when the gateway calls this service back in
+  the session, none (`''`) for a call as a new connection (`CallMode::Connect`), so that the
+  service called doesn't read this one's. Each client sends a command its own
   way, with its `Gateway\Command\CommandSender`, whose method for it the command calls
   (`Command::sendWith()`). The commands are the framework's: a service sends them, but can't
   add one, since its clients wouldn't know it. The framework adds a command as a class
@@ -358,16 +362,17 @@ KernelBuilder::for($router, $messages)
   | `new DisplayPage($vdt)` | sends Videotex content to the gateway; the next key comes back to this controller. For content that reads no input (a message, a screen drawn without a `Page`) | `ControllerState::ReadInput` |
   | `RunCommand::readInput($vdt, $command)` | sends content and the command reading the page's input (`Page::inputCommand()`, a `ReadingCommand`: an `InputCommand` for the page's `Minitel\InputField`, where it is, its size and the keys validating it, or a `FormCommand` for its `Minitel\InputForm`; and its prefill) to the gateway. For a page, with or without an input: `inputCommand()` is `null` for a page without one, and only the content is sent, as `new DisplayPage($vdt)` does | `ControllerState::ReadInput` |
   | `new ChangePage($route, $parameters)` | switches to another controller, which runs at once: at its initial state (`Controller::initialState()`), with `$parameters` (a `Parameters` object, or none), without the user's input; this controller is reset | none: this controller is reset (its initial state, the defaults of its parameters) |
-  | `RunCommand::connectTo($url, $vdt)` | sends the user to another service, as a new connection (a `ServiceCallCommand` with `CallMode::Connect`) | none (`null`): its initial state |
+  | `RunCommand::connectTo($url, $vdt)` | sends the user to another service, as a new connection (a `ServiceCallCommand` with `CallMode::Connect`), without the context: the other service gets none of this one's. A user coming back from it is a new connection too, starting a new session at the default route | none: nothing is kept for the return |
 
   Every response but `ChangePage` responds to the gateway and ends the request. Their state and
-  parameters are what this controller keeps for its next run (for `connectTo()`, when the
-  user comes back to it): a `State` (a case of the controller's own enum, if it has one), and a
-  `Parameters` object (none by default). Give others after the content and the command (for
-  `new DisplayPage()`, `readInput()` and `connectTo()`, by name to give only one), e.g.
+  parameters are what this controller keeps for its next run: a `State` (a case of the
+  controller's own enum, if it has one), and a `Parameters` object (none by default). Give
+  others after the content and the command (for `new DisplayPage()` and `readInput()`, by
+  name to give only one), e.g.
   `RunCommand::readInput($vdt, $command, parameters: new DirectoryParameters(2))`.
   `new RunCommand($vdt, $command, $state)` sends any other `Command`, keeping the state
-  given, which it requires (`null`: the initial state).
+  given, which it requires (`null`: the initial state), in the context the command sends
+  (none for a call to another service).
   `Response` doesn't know these classes: a response of your own (see below) is built the
   same way.
   They are readonly, and don't change the context. `Response` is an interface: `Service`
@@ -482,7 +487,8 @@ KernelBuilder::for($router, $messages)
     `$page->display()`, `$page->stay($vdt)` (reads the next input on the page, after `$vdt`),
     `$page->next()` / `previous()` (the next or previous page, or the end message),
     `$page->message()` (a message of the page) and `$page->parameters()` (the `PageParameters`
-    keeping the page, for a response leaving the list to come back to it); **`StayOnPage`**
+    keeping the page, for a response reading the next key on it, e.g. a `DisplayPage` with a
+    message on line 0); **`StayOnPage`**
     for a list that only turns its pages, the other keys staying on the page;
   - the number of items per page (at least 1): as many as the page has room for.
 

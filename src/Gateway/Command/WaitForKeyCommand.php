@@ -14,4 +14,12 @@ final readonly class WaitForKeyCommand implements Command
     {
         return $sender->waitForKey($this);
     }
+
+    /**
+     * The session's: this service is called back with the key, in this session
+     */
+    public function contextSent(string $context): string
+    {
+        return $context;
+    }
 }

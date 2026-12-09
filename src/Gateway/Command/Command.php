@@ -21,4 +21,11 @@ interface Command
      * @return T
      */
     public function sendWith(CommandSender $sender): mixed;
+
+    /**
+     * The context sent to the gateway with this command, of the session's (context): all of
+     * it when the gateway calls this service back in this session, which reads it; none (an
+     * empty context) when it calls a service as a new connection, which mustn't
+     */
+    public function contextSent(string $context): string;
 }

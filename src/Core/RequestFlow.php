@@ -58,7 +58,7 @@ final class RequestFlow implements Flow
 
     public function respond(Vdt $vdt, Command $command = new WaitForKeyCommand()): GatewayResponse
     {
-        return new GatewayResponse($vdt, $this->serializer->serialize($this->context), $command);
+        return new GatewayResponse($vdt, $command->contextSent($this->serializer->serialize($this->context)), $command);
     }
 
     public function goTo(string $route, ?Parameters $parameters = null): GatewayResponse
