@@ -83,7 +83,7 @@ final readonly class HtmlForm
             . self::STYLE
             . '</style></head>'
             . '<body><form method="post" class="page">'
-            . $this->renderer->render(Screen::of($screen), $this->fields($input))
+            . $this->renderer->render(self::screenUnder($input, Screen::of($screen)), $this->fields($input))
             . $hidden
             . $this->keys($input)
             . '</form></body></html>'
@@ -124,6 +124,14 @@ final readonly class HtmlForm
                 $form->texts(self::CONTENT),
             ),
         );
+    }
+
+    /**
+     * The screen under the fields of the input, if any (HtmlInput::over())
+     */
+    private static function screenUnder(?HtmlInput $input, Screen $screen): Screen
+    {
+        return $input?->over($screen) ?? $screen;
     }
 
     /**

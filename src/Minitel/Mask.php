@@ -27,6 +27,15 @@ final readonly class Mask
     }
 
     /**
+     * What the Minitel shows of a text typed in the field: the mask's character for each of
+     * its characters
+     */
+    public function shown(string $typed): string
+    {
+        return str_repeat($this->character, mb_strlen($typed));
+    }
+
+    /**
      * Checks that a masked field is prefilled with nothing: the gateway would show its
      * prefill as it is (for good in an input field, until the cursor reaches it in a form)
      *

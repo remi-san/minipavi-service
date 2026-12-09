@@ -9,6 +9,8 @@ use MiniPaviService\Gateway\Command\InputCommand;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Span;
+use MiniPaviService\Vdt\Screen\Screen;
+use MiniPaviService\Vdt\Vdt;
 
 /**
  * What HtmlClient's page reads, whichever command it comes from (HtmlCommandRenderer): its
@@ -70,5 +72,35 @@ final readonly class HtmlInput
     public function isValidatedWith(FunctionKey $key): bool
     {
         return \in_array($key, $this->validWith, strict: true);
+    }
+
+    /**
+     * The input as the Minitel shows it once the lines are typed in (one per field, in their
+     * order: what the page posts), each field as HtmlField::drawn() (none typed: empty)
+     *
+     * @param list<string> $lines
+     */
+    public function drawn(array $lines): Vdt
+    {
+        $drawn = [];
+        foreach ($this->fields as $index => $field) {
+            $drawn[] = $field->drawn($lines[$index] ?? '');
+        }
+
+        return Vdt::join(...$drawn);
+    }
+
+    /**
+     * The screen under the input: the cells of its fields blank, the fields showing their own
+     * text (HtmlField::blankUnder())
+     */
+    public function over(Screen $screen): Screen
+    {
+        $cells = $screen->cells;
+        foreach ($this->fields as $field) {
+            $cells = $field->blankUnder($cells);
+        }
+
+        return new Screen($cells);
     }
 }

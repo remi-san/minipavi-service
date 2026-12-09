@@ -31,14 +31,15 @@ final readonly class HtmlPageState
 
     /**
      * The page showing a response with its input (null: none): the response's screen drawn
-     * over this one, the context the gateway keeps after it (GatewayResponse::contextKept()),
-     * this page's when the response has none, and this page's lines, which the gateway still
-     * has
+     * over this one, as the Minitel showed it when the key was pressed (its input as the lines
+     * were typed in it: HtmlInput::drawn()), the context the gateway keeps after it
+     * (GatewayResponse::contextKept()), this page's when the response has none, and this
+     * page's lines, which the gateway still has
      */
     public function after(GatewayResponse $response, ?HtmlInput $input = null): self
     {
         return new self(
-            $this->screen->append($response->vdt),
+            $this->screen->append($this->input?->drawn($this->lines) ?? new Vdt(), $response->vdt),
             $input,
             $response->contextKept($this->context),
             $this->lines,
