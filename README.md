@@ -277,7 +277,9 @@ KernelBuilder::for($router, $messages)
     - the 8 **function keys** under the screen, in the Minitel's 2 × 4 layout, those the
       input doesn't accept (`validwith`, and Sommaire for a form) disabled; Enter in a field
       presses Envoi;
-    - hidden, the context of the response, its input (as JSON, `HtmlInputJson`), and the
+    - hidden, the context of the response (or, for a response without one, the context
+      before it, which the gateway keeps then: `HtmlPageState::after()`), its input (as
+      JSON, `HtmlInputJson`), and the
       **screen so far**: a response drawing part of the
       screen (e.g. "Dernière page" on line 0) is drawn over it, as on a Minitel (kept from its
       last clear screen, with what still shows of what came before it: row 0, and the
@@ -287,9 +289,10 @@ KernelBuilder::for($router, $messages)
     A response **calling this service at once** (a `ServiceCallCommand` to the service's own
     URL) is made at once, as the gateway does, without waiting for a key (`HtmlServiceCalls`):
     the service gets the key of the call's mode (`CallMode::key()`: `DIRECT`, which is no key,
-    `null`, for the continuation of the session, with the response's context;
-    `ConnectionCode::DirectConnect` for a new connection, `RunCommand::connectTo()` the
-    service itself, which starts a new session at the default route), and the lines typed with
+    `null`, for the continuation of the session; `ConnectionCode::DirectConnect` for a new
+    connection, `RunCommand::connectTo()` the service itself, which starts a new session at
+    the default route), with the context the gateway keeps (the response's, or the one before
+    it for a response without one, as `connectTo()`'s), and the lines typed with
     the user's key, which the gateway sends again; the page shows its response over the one
     before. The gateway makes 5 such calls in a row at most, then waits for a key: so does the
     page. A key that would **leave the service** (a response calling another service, a

@@ -89,8 +89,12 @@ final class HtmlClientCallsTest extends TestCase
             service: $service,
         );
 
-        // Called as by the gateway: fctn DIRECTCNX, a new connection
-        self::assertEquals([new GatewayRequest(ConnectionCode::DirectConnect, ['abc'], '')], $service->requests);
+        // Called as by the gateway: fctn DIRECTCNX, a new connection, with the context it kept,
+        // the response's being empty (MiniPavi 1.6.1, MiniPavi::processResponseFromService())
+        self::assertEquals(
+            [new GatewayRequest(ConnectionCode::DirectConnect, ['abc'], '{"route":"before"}')],
+            $service->requests,
+        );
         self::assertSame('Au revoirAccueil', trim(BrowserPages::shownText($html)));
         self::assertSame('{"route":"home"}', BrowserPages::hiddenValues($html)['context'] ?? null);
     }
@@ -113,6 +117,27 @@ final class HtmlClientCallsTest extends TestCase
         self::assertSame('012345', trim(BrowserPages::shownText($html)));
         self::assertSame('{"n":5}', BrowserPages::hiddenValues($html)['context'] ?? null);
         self::assertSame([], BrowserPages::fields($html));
+    }
+
+    public function testConnectionsToTheServiceItselfPastTheLimitKeepTheLastContext(): void
+    {
+        $connect = new GatewayResponse(
+            Vdt::text('x'),
+            '',
+            new ServiceCallCommand(HtmlClients::SERVICE_URL, CallMode::Connect),
+        );
+        $service = new QueuedResponder(...array_fill(0, count: 5, value: $connect));
+
+        $html = HtmlClients::page($connect, ['key' => 'ENVOI', 'context' => '{"route":"before"}'], service: $service);
+
+        // No response gave a context: the gateway keeps the one it had, sends it with each call,
+        // and the next key with it
+        self::assertSame(
+            array_fill(0, count: 5, value: '{"route":"before"}'),
+            array_map(static fn(GatewayRequest $request) => $request->context, $service->requests),
+        );
+        self::assertSame('xxxxxx', trim(BrowserPages::shownText($html)));
+        self::assertSame('{"route":"before"}', BrowserPages::hiddenValues($html)['context'] ?? null);
     }
 
     public function testADirectCallToAnotherServiceIsBlocked(): void

@@ -86,25 +86,22 @@ final readonly class HtmlCommandRenderer implements CommandSender
                 $this->serviceUrl,
             );
         }
-        $response = $this->calls->call($command->mode, $this->response->context);
+        $page = $this->page->after($this->response);
+        $response = $this->calls->call($command->mode, $page->context);
         if ($response === null) {
             return $this->shown(input: null);
         }
-        $page = new HtmlPageState($this->page->screen->append($this->response->vdt), context: $this->response->context);
 
         return (new self($this->form, $this->calls, $response, $page, $this->serviceUrl))->html();
     }
 
     /**
-     * The response's screen over the page's, with its input, if any
+     * The page showing the response (HtmlPageState::after()), with its input, if any
      */
     private function shown(?HtmlInput $input): string
     {
-        return $this->form->render(
-            $this->page->screen->append($this->response->vdt),
-            $this->response->context,
-            $input,
-            $this->serviceUrl,
-        );
+        $page = $this->page->after($this->response);
+
+        return $this->form->render($page->screen, $page->context, $input, $this->serviceUrl);
     }
 }
