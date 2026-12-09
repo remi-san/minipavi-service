@@ -15,10 +15,20 @@ use Psr\Http\Message\ServerRequestInterface;
 final readonly class AtHtmlFontUrl implements RequestMatcher
 {
     /**
+     * The script's URL is the service's (UrlAttribute::Service), but the path after it: a
+     * server sending every path to the script (PHP's built-in server, php -S) gives the font's
+     * as PATH_INFO, which PHP_SELF ends with (/Svc/index.php/fonts/Minitel.ttf)
+     *
      * @throws \LogicException if the request didn't go through WithUrls
      */
     public function matches(ServerRequestInterface $request): bool
     {
-        return HtmlFont::isAt(UrlAttribute::Current->of($request), UrlAttribute::Service->of($request));
+        $serviceUrl = UrlAttribute::Service->of($request);
+        $pathInfo = $request->getServerParams()['PATH_INFO'] ?? null;
+        if (\is_string($pathInfo) && $pathInfo !== '' && str_ends_with($serviceUrl, $pathInfo)) {
+            $serviceUrl = substr($serviceUrl, offset: 0, length: -\strlen($pathInfo));
+        }
+
+        return HtmlFont::isAt(UrlAttribute::Current->of($request), $serviceUrl);
     }
 }

@@ -119,6 +119,27 @@ final class KernelBuilderOptionsTest extends TestCase
         self::assertSame(file_get_contents(HtmlFont::MINITEL_FONT), $font);
     }
 
+    /**
+     * As PHP's built-in server (php -S) gives it, with or without a router script: the path
+     * after the script, as PATH_INFO, and in PHP_SELF
+     */
+    #[RunInSeparateProcess]
+    public function testTheHtmlClientServesItsFontAsAPathAfterTheScript(): void
+    {
+        $font = HomeKernels::serve(
+            $this->builder->withContextKey('secret'),
+            query: '',
+            path: 'fonts/Minitel.ttf',
+            server: [
+                'PHP_SELF' => '/Svc/index.php/fonts/Minitel.ttf',
+                'PATH_INFO' => '/fonts/Minitel.ttf',
+            ],
+        );
+
+        self::assertSame(200, http_response_code());
+        self::assertSame(file_get_contents(HtmlFont::MINITEL_FONT), $font);
+    }
+
     #[RunInSeparateProcess]
     public function testTheHtmlClientsPageLinksItsFontRatherThanEmbeddingIt(): void
     {

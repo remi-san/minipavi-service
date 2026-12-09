@@ -31,14 +31,20 @@ final class HttpRequests
      * with the URLs WithUrls would have computed
      *
      * @param array<string, string> $query
+     * @param string $serviceUrl the script's URL, as WithUrls computes it from PHP_SELF
+     * @param array<string, mixed> $server the server parameters (e.g. PATH_INFO)
      */
-    public static function at(string $path, array $query = []): ServerRequestInterface
-    {
+    public static function at(
+        string $path,
+        array $query = [],
+        string $serviceUrl = 'http://services/Svc/index.php',
+        array $server = [],
+    ): ServerRequestInterface {
         $current = 'http://services/Svc/' . $path . ($query === [] ? '' : '?' . http_build_query($query));
 
-        return (new ServerRequest('GET', $current, ['User-Agent' => 'Mozilla/5.0']))
+        return (new ServerRequest('GET', $current, ['User-Agent' => 'Mozilla/5.0'], serverParams: $server))
             ->withQueryParams($query)
-            ->withAttribute(UrlAttribute::Service->value, 'http://services/Svc/index.php')
+            ->withAttribute(UrlAttribute::Service->value, $serviceUrl)
             ->withAttribute(UrlAttribute::Current->value, $current);
     }
 
