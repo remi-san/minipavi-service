@@ -160,6 +160,15 @@ final class FormTest extends TestCase
         self::assertSame('Paris', $values->get('city'));
     }
 
+    public function testInputValuesAreBoundedByTheFields(): void
+    {
+        // Longer than its field, more values than fields: what the Minitel can't send
+        $values = $this->pages->parse(self::PAGE)->inputValues(['Jean-François Dupont', 'Paris', 'France']);
+
+        self::assertSame(['name', 'city'], $values->names());
+        self::assertSame(['Jean-François D', 'Paris'], $values->texts());
+    }
+
     public function testAPrefillNamingAFieldTheFormDoesntHaveIsAnError(): void
     {
         $this->expectException(InvalidValueException::class);
