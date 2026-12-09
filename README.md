@@ -472,7 +472,10 @@ KernelBuilder::for($router, $messages)
   It is built with:
   - the `Page` showing the list;
   - the **`PaginatedList`**: its data, the number of items and the data of a page from its
-    `Paginator`;
+    `Paginator`. The page's template gets this data and the paginator's variables
+    (`Paginator::toArray()`): the data can't give `page`, `pageCount`, `itemCount`, `perPage`,
+    `firstItem` or `lastItem`, which `ShownPage::display()` refuses with a `LogicException`
+    naming them;
   - the **`OtherKeys`**, which handle the other keys (`respond()`) on the `ShownPage`, with
     `$page->display()`, `$page->stay($vdt)` (reads the next input on the page, after `$vdt`),
     `$page->next()` / `previous()` (the next or previous page, or the end message),
@@ -492,6 +495,7 @@ KernelBuilder::for($router, $messages)
       }
 
       // The template also gets the paginator's variables: {{page}}, {{pageCount}}, {{itemCount}}...
+      // which the data can't give too
       public function pageData(Paginator $paginator): array
       {
           return ['services' => $this->directory->getServices($paginator->offset(), $paginator->perPage)];
