@@ -85,6 +85,11 @@ final readonly class HmacContextSigner implements ContextSigner
             throw new ForgedContextException('Context without signature');
         }
         [$signature, $expiry, $context] = $parts;
+        // Checked before the signature, as it only reads the format: e.g. a context signed
+        // before the expiry was, its JSON split at a dot of its own
+        if (!ctype_digit($expiry)) {
+            throw new ForgedContextException('Context without expiry');
+        }
         if (!hash_equals($this->signature($expiry . self::SEPARATOR . $context), $signature)) {
             throw new ForgedContextException('Context with a wrong signature');
         }

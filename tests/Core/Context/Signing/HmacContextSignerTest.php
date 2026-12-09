@@ -130,12 +130,30 @@ final class HmacContextSignerTest extends TestCase
         yield 'empty' => [''];
         // As signed before the expiry was
         yield 'without expiry' => [$signature . '.' . self::CONTEXT];
+        yield 'with an expiry that is not a number' => [$signature . '.1800014400a.' . self::CONTEXT];
+        yield 'with a negative expiry' => [$signature . '.-1.' . self::CONTEXT];
         yield 'other context' => [
             $signature . '.' . $expiry . '.' . str_replace('"page":2', replace: '"page":99999', subject: self::CONTEXT),
         ];
         yield 'later expiry' => [$signature . '.' . ((int) $expiry + 3600) . '.' . self::CONTEXT];
         yield 'other signature' => ['A' . substr($signed, offset: 1)];
         yield 'other key' => [(new HmacContextSigner(new FixedClock(), 'other'))->sign(self::CONTEXT)];
+    }
+
+    public function testRefusesAContextSignedBeforeTheExpiryWasAsForged(): void
+    {
+        // "<signature>.<context>", the signature of the context alone: its JSON split at its
+        // own dot gives the signed text back, but no expiry
+        $context = '{"route":"home","states":{},"parameters":{"home":{"price":"1.50"}}}';
+        $signature = rtrim(
+            strtr(base64_encode(hash_hmac('sha256', $context, key: 'secret', binary: true)), from: '+/', to: '-_'),
+            characters: '=',
+        );
+
+        $this->expectException(ForgedContextException::class);
+        $this->expectExceptionMessage('Context without expiry');
+
+        (new HmacContextSigner($this->clock, 'secret'))->verify($signature . '.' . $context);
     }
 
     #[DataProvider('forged')]
