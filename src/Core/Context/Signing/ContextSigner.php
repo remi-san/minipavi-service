@@ -7,7 +7,13 @@ namespace MiniPaviService\Core\Context\Signing;
 /**
  * Signs the context sent to the gateway, and checks the one given back (ContextSerializer),
  * so that a context the service didn't send (e.g. POSTed by anyone, with another route or
- * other parameters) isn't restored: HmacContextSigner, or UnsignedContext not to sign it
+ * other parameters) isn't restored: HmacContextSigner, or UnsignedContext not to sign it.
+ *
+ * Signing stops the context from being changed, not from being sent again, nor read: a
+ * context the service signed can be replayed (from another session, or by a user going back
+ * to an older context of their own), and its routes, states and parameters read. It is for
+ * navigation state only: what a user mustn't undo or see (authentication, payment, quotas)
+ * belongs in the service's own storage.
  */
 interface ContextSigner
 {

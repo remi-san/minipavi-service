@@ -224,7 +224,15 @@ KernelBuilder::for($router, $messages)
   Changing the key makes the contexts of sessions in progress forged: the next function key of
   their users gets the error response, and the one after it runs the default route. A
   serializer without signer (`new ContextSerializer($router)`) doesn't sign it
-  (`UnsignedContext`), nor does a `ServiceTester` given no key. Two clients:
+  (`UnsignedContext`), nor does a `ServiceTester` given no key.
+  **What signing doesn't do**: it stops a user from changing the context, not from sending
+  one the service signed again, nor from reading it. Anyone who has a signed context (in the
+  browser's hidden `context` field, or posted to the service as the gateway does) can send it
+  back, from any session, and a user can send back an older context of their own session,
+  undoing what a controller kept since. It isn't encrypted either: its routes, states and
+  parameters can be read. The context is for navigation state only (where the user is, the
+  page of a list, a search): anything a user mustn't undo or see (authentication, payment,
+  quotas) belongs in the service's own storage. Two clients:
   - **`MiniPaviClient`** (in `Client\MiniPavi\`), for the MiniPavi gateway, through a **`MiniPaviGateway`**, which
     reads the gateway's request (background calls included, which the service doesn't respond
     to) and sends it the response: its exchange and the commands it sends go through it.

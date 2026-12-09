@@ -13,6 +13,10 @@ use MiniPaviService\InvalidValueException;
  * the contexts of sessions in progress forged (ForgedContextException): the next function key
  * of their users gets Service's error response (logged as an error, FrameworkMessage::Error on
  * line 0), and the one after it runs the default route.
+ *
+ * The context can't be changed without the key, but it isn't encrypted (anyone can read it),
+ * and a context it signed verifies again, whoever sends it: it can be replayed (see
+ * ContextSigner).
  */
 final readonly class HmacContextSigner implements ContextSigner
 {
