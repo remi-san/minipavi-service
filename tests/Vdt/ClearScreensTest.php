@@ -205,6 +205,10 @@ final class ClearScreensTest extends TestCase
         ];
         // Double height set on the last row, then LF to row 1: its top half on row 0
         yield 'a tall character on row 1, then a clear screen' => [new Vdt("\x1F\x58\x41\x1B\x4D\x0AAB\x0C")];
+        // Double size: its top half over 2 columns of row 0, the first then drawn over
+        yield 'a double-size character on row 1, drawn over on row 0' => [
+            new Vdt("\x1F\x58\x41\x1B\x4F\x0AA\x1F\x40\x41x\x0A\x0C"),
+        ];
         yield 'a repetition of the character printed before, then a clear screen' => [new Vdt("\x12\x42\x0C\x12\x42")];
         yield 'without a clear screen' => [new Vdt("\x1F\x40\x41top\x1F\x41\x41A\x12\x42")];
     }
@@ -246,6 +250,28 @@ final class ClearScreensTest extends TestCase
 
         self::assertSame(['X   !', 'XX'], [rtrim($screen->line(0)), rtrim($screen->line(1))]);
         self::assertEquals(Screen::of($vdt->append($then)), $screen);
+    }
+
+    /**
+     * Each character still showing on row 0 is written once, in the order drawn: a double-size
+     * one on row 1 (positioned there, then from the last row, as row 1 refuses its size, and LF),
+     * over two columns, then the one drawn over its left half
+     */
+    public function testFromTheLastWritesWhatRow0ShowsOnceInTheOrderDrawn(): void
+    {
+        self::assertSame(
+            "\x1F\x41\x41\x1F\x58\x41\x1B\x4F\x0AA\x1F\x40\x41x\x1Ex\x0C",
+            (new ClearScreens())
+                ->fromLast(new Vdt("\x1F\x58\x41\x1B\x4F\x0AA\x1F\x40\x41x\x0A\x0C"))
+                ->toString(),
+        );
+        // Shown in both columns, written once
+        self::assertSame(
+            "\x1F\x41\x41\x1F\x58\x41\x1B\x4F\x0AA\x1EA\x0C",
+            (new ClearScreens())
+                ->fromLast(new Vdt("\x1F\x58\x41\x1B\x4F\x0AA\x0C"))
+                ->toString(),
+        );
     }
 
     public function testFromTheLastDoesntGrowWithWhatRow0Shows(): void

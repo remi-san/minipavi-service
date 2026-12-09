@@ -27,7 +27,7 @@ use MiniPaviService\Vdt\Videotex;
  */
 final class StillShownWriter implements ScreenListener
 {
-    /** @var list<DrawnCharacter> the characters drawn over row 0, in the order drawn */
+    /** @var list<DrawnCharacter> the characters drawn, in the order drawn */
     private array $drawn = [];
 
     /** @var array<int, int> by column of row 0, the index in drawn of the character it shows */
@@ -100,18 +100,14 @@ final class StillShownWriter implements ScreenListener
     }
 
     /**
-     * Keeps a character drawn over row 0, as the one its columns show
+     * Keeps a character drawn, as the one the columns of row 0 it covers show (none for one
+     * drawn elsewhere)
      */
     private function draw(DrawnCharacter $character): void
     {
-        $columns = $character->statusRowColumns();
-        if ($columns === []) {
-            return;
+        foreach ($character->statusRowColumns() as $col) {
+            $this->shown[$col] = \count($this->drawn);
         }
-        $index = \count($this->drawn);
         $this->drawn[] = $character;
-        foreach ($columns as $col) {
-            $this->shown[$col] = $index;
-        }
     }
 }
