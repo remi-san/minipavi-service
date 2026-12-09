@@ -250,8 +250,9 @@ KernelBuilder::for($router, $messages)
     **`HtmlFont`** serves it at `fonts/Minitel.ttf` in the folder of the service's script
     (`/fonts/Minitel.ttf` for a service at its host's root, as the skeleton's; `HtmlFont::url()`),
     as `font/ttf` with `Cache-Control: public, max-age=31536000` (a year), whatever the font
-    given to `withFont()`. The web server must send that path to `public/index.php`, as it does
-    every path in the skeleton; a font changed under the same URL shows once the browser's copy
+    given to `withFont()`. The web server must send that path to `public/index.php`, as the
+    skeleton's nginx does every path, and PHP's built-in server (`php -S`) does, with or
+    without a router script, the path after the script then being `PATH_INFO`; a font changed under the same URL shows once the browser's copy
     expires, or on a reload that skips the cache.
 
     **`HtmlRenderer`** draws the screen: `render($screen, $overlay)` is the screen in HTML (a
