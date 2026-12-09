@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Tests\Http;
 
+use MiniPaviService\Core\Context\Signing\ExpiredContextException;
 use MiniPaviService\Core\Context\Signing\HmacContextSigner;
+use MiniPaviService\Core\Context\Signing\SystemClock;
 use MiniPaviService\Core\Context\Signing\UnsignedContext;
 use MiniPaviService\Gateway\GatewayRequest;
 use MiniPaviService\Http\HandlerWiring;
@@ -14,10 +16,13 @@ use MiniPaviService\Http\NoContextSigning;
 use MiniPaviService\Http\PhpHeaderSender;
 use MiniPaviService\Http\ServiceWiring;
 use MiniPaviService\Http\WiredService;
+use MiniPaviService\InvalidValueException;
 use MiniPaviService\Minitel\ConnectionCode;
+use MiniPaviService\Tests\Support\Context\FixedClock;
 use MiniPaviService\Tests\Support\Http\HomeKernels;
 use MiniPaviService\Tests\Support\Http\MemoryLogger;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LogLevel;
@@ -59,9 +64,71 @@ final class KernelBuilderContextSigningTest extends TestCase
         $wired = $this->builder->withContextKey('secret')->wiredService(new UnsignedContext());
 
         $context = $wired->service->handle(new GatewayRequest(ConnectionCode::Connect))->context ?? '';
-        self::assertSame(HomeKernels::HOME_CONTEXT, (new HmacContextSigner('secret'))->verify($context));
+        self::assertSame(
+            HomeKernels::HOME_CONTEXT,
+            (new HmacContextSigner(new SystemClock(), 'secret'))->verify($context),
+        );
         // Its serializer reads the context back
         self::assertSame('home', $wired->serializer->unserialize($context)->route());
+    }
+
+    public function testASignedContextLivesFourHoursByDefault(): void
+    {
+        $context = $this->signedContext($this->builder->withContextKey('secret'));
+
+        // A minute before 4 hours, then a minute after
+        $before = new FixedClock(time() + (4 * 60 * 60) - 60);
+        self::assertSame(HomeKernels::HOME_CONTEXT, (new HmacContextSigner($before, 'secret'))->verify($context));
+        $this->expectException(ExpiredContextException::class);
+        (new HmacContextSigner(new FixedClock(time() + (4 * 60 * 60) + 60), 'secret'))->verify($context);
+    }
+
+    /**
+     * @return iterable<string, array{KernelBuilder}>
+     */
+    public static function withALifetimeOfAMinute(): iterable
+    {
+        yield 'given before the key' => [HomeKernels::builder()->withContextLifetime(60)->withContextKey('secret')];
+        yield 'given after the key' => [HomeKernels::builder()->withContextKey('secret')->withContextLifetime(60)];
+    }
+
+    #[DataProvider('withALifetimeOfAMinute')]
+    public function testASignedContextIsValidWithinTheLifetimeGiven(KernelBuilder $builder): void
+    {
+        $context = $this->signedContext($builder);
+
+        self::assertSame(
+            HomeKernels::HOME_CONTEXT,
+            (new HmacContextSigner(new SystemClock(), 'secret'))->verify($context),
+        );
+    }
+
+    #[DataProvider('withALifetimeOfAMinute')]
+    public function testASignedContextExpiresAfterTheLifetimeGiven(KernelBuilder $builder): void
+    {
+        $context = $this->signedContext($builder);
+
+        $this->expectException(ExpiredContextException::class);
+
+        (new HmacContextSigner(new FixedClock(time() + 120), 'secret'))->verify($context);
+    }
+
+    public function testBuildingWithAKeyAndALifetimeUnderASecondIsAMistake(): void
+    {
+        $this->expectException(InvalidValueException::class);
+        $this->expectExceptionMessage("The context's lifetime is not between 1 and 31622400 seconds: 0");
+
+        $this->builder->withContextKey('secret')->withContextLifetime(0)->build();
+    }
+
+    public function testAnUnsignedContextHasNoLifetime(): void
+    {
+        $wired = $this->builder->withUnsignedContext()->withContextLifetime(0)->wiredService(new UnsignedContext());
+
+        self::assertSame(
+            HomeKernels::HOME_CONTEXT,
+            $wired->service->handle(new GatewayRequest(ConnectionCode::Connect))?->context,
+        );
     }
 
     public function testBuildingWithoutAKeyIsAMistake(): void
@@ -110,7 +177,7 @@ final class KernelBuilderContextSigningTest extends TestCase
         preg_match('#name="context" value="([^"]*)"#', $html, $context);
         self::assertSame(
             HomeKernels::HOME_CONTEXT,
-            (new HmacContextSigner('secret'))->verify(html_entity_decode($context[1] ?? '')),
+            (new HmacContextSigner(new SystemClock(), 'secret'))->verify(html_entity_decode($context[1] ?? '')),
         );
     }
 
@@ -144,6 +211,19 @@ final class KernelBuilderContextSigningTest extends TestCase
         self::assertSame(
             [],
             array_filter($logger->records, static fn(array $record) => $record[0] === LogLevel::WARNING),
+        );
+    }
+
+    /**
+     * The context of a connection to the service builder wires, signed
+     */
+    private function signedContext(KernelBuilder $builder): string
+    {
+        return (
+            $builder
+                ->wiredService(new UnsignedContext())
+                ->service->handle(new GatewayRequest(ConnectionCode::Connect))
+                ->context ?? ''
         );
     }
 }

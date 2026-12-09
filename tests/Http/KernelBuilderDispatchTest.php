@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MiniPaviService\Tests\Http;
 
 use MiniPaviService\Core\Context\Signing\HmacContextSigner;
+use MiniPaviService\Core\Context\Signing\SystemClock;
 use MiniPaviService\Gateway\GatewayRequest;
 use MiniPaviService\Http\Dispatch\ConditionalRequestHandler;
 use MiniPaviService\Http\Dispatch\FromMiniPaviGateway;
@@ -59,7 +60,7 @@ final class KernelBuilderDispatchTest extends TestCase
         preg_match('#name="context" value="([^"]*)"#', $html, $context);
         self::assertSame(
             HomeKernels::HOME_CONTEXT,
-            (new HmacContextSigner('secret'))->verify(html_entity_decode($context[1] ?? '')),
+            (new HmacContextSigner(new SystemClock(), 'secret'))->verify(html_entity_decode($context[1] ?? '')),
         );
         // The page's title is the service's URL, from the request
         self::assertStringContainsString('<title>http://example.org/Svc/index.php', $html);

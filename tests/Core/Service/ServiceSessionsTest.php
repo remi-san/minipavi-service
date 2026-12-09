@@ -12,8 +12,10 @@ use MiniPaviService\Controller\Response\DisplayPage;
 use MiniPaviService\Controller\Response\KeepingResponse;
 use MiniPaviService\Core\Context\ContextSerializer;
 use MiniPaviService\Core\Context\KeptRoute;
+use MiniPaviService\Core\Context\Signing\ExpiredContextException;
 use MiniPaviService\Core\Context\Signing\ForgedContextException;
 use MiniPaviService\Core\Context\Signing\HmacContextSigner;
+use MiniPaviService\Core\Context\Signing\SystemClock;
 use MiniPaviService\Core\Context\UnreadableContextException;
 use MiniPaviService\Core\RequestFlow;
 use MiniPaviService\Core\RequestServer;
@@ -25,6 +27,7 @@ use MiniPaviService\Gateway\GatewayResponse;
 use MiniPaviService\Message\MessagesXmlParser;
 use MiniPaviService\Minitel\ConnectionCode;
 use MiniPaviService\Minitel\FunctionKey;
+use MiniPaviService\Tests\Support\Context\FixedClock;
 use MiniPaviService\Tests\Support\Service\RecordingService;
 use MiniPaviService\Vdt\Vdt;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -97,7 +100,7 @@ final class ServiceSessionsTest extends TestCase
         // Their context isn't read: a service signing its contexts doesn't refuse it
         $router = $this->service->router();
         $service = new Service(
-            new Sessions(new ContextSerializer($router, new HmacContextSigner('secret')), $router),
+            new Sessions(new ContextSerializer($router, new HmacContextSigner(new SystemClock(), 'secret')), $router),
             (new MessagesXmlParser())->defaults(),
             logger: $this->service->logger,
         );
@@ -114,7 +117,7 @@ final class ServiceSessionsTest extends TestCase
     {
         $router = $this->service->router();
         $service = new Service(
-            new Sessions(new ContextSerializer($router, new HmacContextSigner('secret')), $router),
+            new Sessions(new ContextSerializer($router, new HmacContextSigner(new SystemClock(), 'secret')), $router),
             (new MessagesXmlParser())->defaults(),
             logger: $this->service->logger,
         );
@@ -125,6 +128,32 @@ final class ServiceSessionsTest extends TestCase
 
         self::assertStringContainsString(RecordingService::errorMessage(), RecordingService::line0($response));
         self::assertInstanceOf(ForgedContextException::class, $this->service->error());
+        // Not started again at the default route: no controller ran
+        self::assertSame([], $this->service->requests());
+    }
+
+    public function testExpiredContextIsAnError(): void
+    {
+        // Signed by the service, sent back a second after its lifetime
+        $clock = new FixedClock();
+        $context = (new HmacContextSigner($clock, 'secret', lifetime: 60))->sign(
+            '{"route":"directory","states":{},"parameters":{}}',
+        );
+        $router = $this->service->router();
+        $service = new Service(
+            new Sessions(
+                new ContextSerializer($router, new HmacContextSigner($clock->later(61), 'secret', lifetime: 60)),
+                $router,
+            ),
+            (new MessagesXmlParser())->defaults(),
+            logger: $this->service->logger,
+        );
+
+        $response = $service->handle(new GatewayRequest(FunctionKey::Send, [], $context));
+
+        self::assertStringContainsString(RecordingService::errorMessage(), RecordingService::line0($response));
+        self::assertSame([LogLevel::ERROR], $this->service->levels());
+        self::assertInstanceOf(ExpiredContextException::class, $this->service->error());
         // Not started again at the default route: no controller ran
         self::assertSame([], $this->service->requests());
     }

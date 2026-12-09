@@ -16,9 +16,9 @@ use Psr\Log\LoggerInterface;
 final readonly class NoContextSigning implements ContextSigning
 {
     /**
-     * UnsignedContext, logging a warning
+     * UnsignedContext, logging a warning; it doesn't expire, whatever the lifetime
      */
-    public function signer(LoggerInterface $logger): ContextSigner
+    public function signer(int $lifetime, LoggerInterface $logger): ContextSigner
     {
         $logger->warning('The context is not signed: it can be forged');
 

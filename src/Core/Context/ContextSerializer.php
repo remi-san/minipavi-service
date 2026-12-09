@@ -6,6 +6,7 @@ namespace MiniPaviService\Core\Context;
 
 use MiniPaviService\Controller\Parameters\Values;
 use MiniPaviService\Core\Context\Signing\ContextSigner;
+use MiniPaviService\Core\Context\Signing\ExpiredContextException;
 use MiniPaviService\Core\Context\Signing\ForgedContextException;
 use MiniPaviService\Core\Context\Signing\UnsignedContext;
 use MiniPaviService\Core\Routing\Router;
@@ -14,7 +15,9 @@ use MiniPaviService\InvalidValueException;
 
 /**
  * The context as it goes to the gateway and comes back, as JSON, read back typed by the
- * router's routes. It is signed, so that a context the service didn't send isn't restored.
+ * router's routes. It is signed, so that a context the service didn't send isn't restored;
+ * but one it sent can be sent again, and read (see ContextSigner): it holds navigation state
+ * only, what a user mustn't undo or see belonging in the service's own storage.
  */
 final readonly class ContextSerializer
 {
@@ -63,6 +66,7 @@ final readonly class ContextSerializer
      *
      * @throws UnknownRouteException for a context at a route the router doesn't have
      * @throws ForgedContextException if the signer didn't sign it
+     * @throws ExpiredContextException if it is past its lifetime
      * @throws UnreadableContextException if it isn't a JSON object
      */
     public function unserialize(string $serialized): Context

@@ -137,6 +137,7 @@ testing = ["MiniPaviService\\Testing\\**"]
 # Libraries
 psr-http = ["Psr\\Http\\**"]
 psr-log = ["Psr\\Log\\**"]
+psr-clock = ["Psr\\Clock\\**"]
 nyholm = ["Nyholm\\**"]
 minipavi-cli = ["MiniPavi\\MiniPaviCli"]
 symfony-console = ["Symfony\\Component\\Console\\**"]
@@ -258,6 +259,7 @@ permit = [
     "@layer:controller",
     "@layer:core-routing",
     "@layer:core-context",
+    "@layer:psr-clock",
 ]
 
 [[guard.perimeter.rules]]

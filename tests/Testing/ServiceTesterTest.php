@@ -12,6 +12,7 @@ use MiniPaviService\Controller\Response\ChangePage;
 use MiniPaviService\Controller\Response\DisplayPage;
 use MiniPaviService\Controller\Response\RunCommand;
 use MiniPaviService\Core\Context\Signing\HmacContextSigner;
+use MiniPaviService\Core\Context\Signing\SystemClock;
 use MiniPaviService\Core\Routing\RouterBuilder;
 use MiniPaviService\Http\KernelBuilder;
 use MiniPaviService\Message\MessagesXmlParser;
@@ -238,7 +239,7 @@ final class ServiceTesterTest extends TestCase
 
         self::assertSame(
             '{"route":"menu","states":{"menu":"read-input"},"parameters":{"menu":{}}}',
-            (new HmacContextSigner('secret'))->verify($tester->response()->context),
+            (new HmacContextSigner(new SystemClock(), 'secret'))->verify($tester->response()->context),
         );
         $tester->type('2')->press(FunctionKey::Send)->assertRoute('directory');
     }
