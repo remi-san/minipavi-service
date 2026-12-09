@@ -291,8 +291,10 @@ KernelBuilder::for($router, $messages)
     only for a new input command, and sends them again with each key until then. So a page
     without input (after a response waiting for a key, or a call past the limit) posts back,
     hidden, the lines typed in the last input, which go with its keys and its calls at once
-    (`HtmlPageState::$lines`). And it still shows that input as the Minitel does, as it was
-    typed in (each field's empty cells' character, then its text, or its mask), under what the
+    (`HtmlPageState::$lines`): those of a masked field too, in clear in the page, as the
+    gateway sends them with each key. And it still shows that input as the Minitel does, as it was
+    typed in (each field's empty cells' character, or the gateway's without one: a space for
+    an input field, a dot for a form; then its text, or its mask), under what the
     responses drew since (`HtmlInput::drawn()`).
 
     A response **calling this service at once** (a `ServiceCallCommand` to the service's own
