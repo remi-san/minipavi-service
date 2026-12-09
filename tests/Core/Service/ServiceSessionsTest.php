@@ -14,6 +14,7 @@ use MiniPaviService\Core\Context\ContextSerializer;
 use MiniPaviService\Core\Context\KeptRoute;
 use MiniPaviService\Core\Context\Signing\ForgedContextException;
 use MiniPaviService\Core\Context\Signing\HmacContextSigner;
+use MiniPaviService\Core\Context\UnreadableContextException;
 use MiniPaviService\Core\RequestFlow;
 use MiniPaviService\Core\RequestServer;
 use MiniPaviService\Core\Routing\RouterBuilder;
@@ -124,15 +125,30 @@ final class ServiceSessionsTest extends TestCase
 
         self::assertStringContainsString(RecordingService::errorMessage(), RecordingService::line0($response));
         self::assertInstanceOf(ForgedContextException::class, $this->service->error());
+        // Not started again at the default route: no controller ran
+        self::assertSame([], $this->service->requests());
     }
 
-    public function testInvalidContextIsAnError(): void
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function unreadableContexts(): iterable
     {
-        self::assertStringContainsString(
-            RecordingService::errorMessage(),
-            RecordingService::line0($this->service->handle(new GatewayRequest(FunctionKey::Send, [], 'not a context'))),
-        );
+        yield 'missing' => [''];
+        yield 'not JSON' => ['not a context'];
+        yield 'not a JSON object' => ['"directory"'];
+    }
+
+    #[DataProvider('unreadableContexts')]
+    public function testUnreadableContextIsAnError(string $context): void
+    {
+        $response = $this->service->handle(new GatewayRequest(FunctionKey::Send, [], $context));
+
+        self::assertStringContainsString(RecordingService::errorMessage(), RecordingService::line0($response));
         self::assertSame([LogLevel::ERROR], $this->service->levels());
+        self::assertInstanceOf(UnreadableContextException::class, $this->service->error());
+        // Not started again at the default route: no controller ran
+        self::assertSame([], $this->service->requests());
     }
 
     /**
