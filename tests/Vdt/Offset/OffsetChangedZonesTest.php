@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Tests\Vdt\Offset;
 
-use MiniPaviService\Tests\Support\MovedScreens;
+use MiniPaviService\Tests\Support\Vdt\MovedScreens;
 use MiniPaviService\Vdt\Offset;
 use MiniPaviService\Vdt\Playing\ClearedSpaces;
 use MiniPaviService\Vdt\Playing\EscapeSequence;

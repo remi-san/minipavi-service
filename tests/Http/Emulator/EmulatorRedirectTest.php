@@ -6,8 +6,8 @@ namespace MiniPaviService\Tests\Http\Emulator;
 
 use MiniPaviService\Http\Emulator\EmulatorConfig;
 use MiniPaviService\Http\Emulator\EmulatorRedirect;
-use MiniPaviService\Tests\Support\HttpRequests;
-use MiniPaviService\Tests\Support\MemoryLogger;
+use MiniPaviService\Tests\Support\Http\HttpRequests;
+use MiniPaviService\Tests\Support\Http\MemoryLogger;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LogLevel;

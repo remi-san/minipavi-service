@@ -6,7 +6,7 @@ namespace MiniPaviService\Tests\Vdt\Screen;
 
 use MiniPaviService\Minitel\Color;
 use MiniPaviService\Minitel\Position;
-use MiniPaviService\Tests\Support\ScreenRows;
+use MiniPaviService\Tests\Support\Vdt\ScreenRows;
 use MiniPaviService\Vdt\Playing\EscapeSequence;
 use MiniPaviService\Vdt\Playing\Parser;
 use MiniPaviService\Vdt\Playing\Pen;

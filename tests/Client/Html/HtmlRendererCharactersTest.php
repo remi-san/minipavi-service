@@ -7,7 +7,7 @@ namespace MiniPaviService\Tests\Client\Html;
 use MiniPaviService\Client\Html\HtmlGlyph;
 use MiniPaviService\Client\Html\HtmlRenderer;
 use MiniPaviService\Minitel\Position;
-use MiniPaviService\Tests\Support\HtmlScreens;
+use MiniPaviService\Tests\Support\Http\HtmlScreens;
 use MiniPaviService\Vdt\Vdt;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;

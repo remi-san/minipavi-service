@@ -9,7 +9,7 @@ use MiniPaviService\Page\Parser\ElementFactory;
 use MiniPaviService\Page\Parser\PageFiles;
 use MiniPaviService\Page\Parser\Tag\IfTagParser;
 use MiniPaviService\Page\Parser\Tag\NodesParser;
-use MiniPaviService\Tests\Support\StarsElements;
+use MiniPaviService\Tests\Support\Page\StarsElements;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 

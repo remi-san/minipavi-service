@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace MiniPaviService\Tests\Http;
 
 use MiniPaviService\Http\ResponseEmitter;
-use MiniPaviService\Tests\Support\MemoryHeaders;
+use MiniPaviService\Tests\Support\Http\MemoryHeaders;
 use Nyholm\Psr7\Response;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;

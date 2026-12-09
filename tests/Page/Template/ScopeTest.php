@@ -7,7 +7,7 @@ namespace MiniPaviService\Tests\Page\Template;
 use MiniPaviService\InvalidValueException;
 use MiniPaviService\Page\Building\AttributeValues;
 use MiniPaviService\Page\Template\Scope;
-use MiniPaviService\Tests\Support\PrivateProperties;
+use MiniPaviService\Tests\Support\Page\PrivateProperties;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;

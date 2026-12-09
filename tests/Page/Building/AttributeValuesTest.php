@@ -8,7 +8,7 @@ use MiniPaviService\InvalidValueException;
 use MiniPaviService\Minitel\Color;
 use MiniPaviService\Page\Building\AttributeValues;
 use MiniPaviService\Page\Building\PageXmlException;
-use MiniPaviService\Tests\Support\Rating;
+use MiniPaviService\Tests\Support\Page\Rating;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;

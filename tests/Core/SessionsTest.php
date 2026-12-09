@@ -8,7 +8,7 @@ use MiniPaviService\Core\Context\ContextSerializer;
 use MiniPaviService\Core\Routing\RouterBuilder;
 use MiniPaviService\Core\Sessions;
 use MiniPaviService\InvalidValueException;
-use MiniPaviService\Tests\Support\StepController;
+use MiniPaviService\Tests\Support\Service\StepController;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 

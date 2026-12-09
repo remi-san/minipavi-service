@@ -51,7 +51,7 @@ use MiniPaviService\Page\Template\ForeachNode;
 use MiniPaviService\Page\Template\IfNode;
 use MiniPaviService\Page\Template\Nodes;
 use MiniPaviService\Page\TemplateContent;
-use MiniPaviService\Tests\Support\ParsedPages;
+use MiniPaviService\Tests\Support\Page\ParsedPages;
 use MiniPaviService\Xml\XmlElements;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;

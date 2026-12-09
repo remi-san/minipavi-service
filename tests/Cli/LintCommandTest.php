@@ -13,7 +13,7 @@ use MiniPaviService\Cli\XmlRoot;
 use MiniPaviService\Message\MessagesXmlParser;
 use MiniPaviService\Page\Building\PageXmlException;
 use MiniPaviService\Page\Parser\PageXmlParser;
-use MiniPaviService\Tests\Support\MemoryFiles;
+use MiniPaviService\Tests\Support\Page\MemoryFiles;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;

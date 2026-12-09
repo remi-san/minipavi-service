@@ -24,7 +24,7 @@ use MiniPaviService\Gateway\GatewayResponse;
 use MiniPaviService\Message\MessagesXmlParser;
 use MiniPaviService\Minitel\ConnectionCode;
 use MiniPaviService\Minitel\FunctionKey;
-use MiniPaviService\Tests\Support\RecordingService;
+use MiniPaviService\Tests\Support\Service\RecordingService;
 use MiniPaviService\Vdt\Vdt;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;

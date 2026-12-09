@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Tests\Vdt\Offset;
 
-use MiniPaviService\Tests\Support\MovedScreens;
-use MiniPaviService\Tests\Support\VdtFixtures;
+use MiniPaviService\Tests\Support\Vdt\MovedScreens;
+use MiniPaviService\Tests\Support\Vdt\VdtFixtures;
 use MiniPaviService\Tests\Vdt\Screen\CursorTest;
 use MiniPaviService\Tests\Vdt\Screen\SequencesTest;
 use MiniPaviService\Vdt\Offset;

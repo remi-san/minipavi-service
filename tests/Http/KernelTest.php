@@ -6,7 +6,7 @@ namespace MiniPaviService\Tests\Http;
 
 use MiniPaviService\Http\Kernel;
 use MiniPaviService\Http\ResponseEmitter;
-use MiniPaviService\Tests\Support\RecordingHandler;
+use MiniPaviService\Tests\Support\Http\RecordingHandler;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7Server\ServerRequestCreator;
 use PHPUnit\Framework\Attributes\CoversClass;

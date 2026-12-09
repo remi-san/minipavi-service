@@ -10,7 +10,7 @@ use MiniPaviService\Minitel\Color;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Terminal;
 use MiniPaviService\Page\Display\Key;
-use MiniPaviService\Tests\Support\HtmlScreens;
+use MiniPaviService\Tests\Support\Http\HtmlScreens;
 use MiniPaviService\Vdt\Vdt;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;

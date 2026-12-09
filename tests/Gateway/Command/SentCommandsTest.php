@@ -15,7 +15,7 @@ use MiniPaviService\Minitel\InputField;
 use MiniPaviService\Minitel\InputForm;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Span;
-use MiniPaviService\Tests\Support\DescribedCommand;
+use MiniPaviService\Tests\Support\Http\DescribedCommand;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
