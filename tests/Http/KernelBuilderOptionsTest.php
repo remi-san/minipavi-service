@@ -18,8 +18,6 @@ use MiniPaviService\Http\NoContextSigning;
 use MiniPaviService\Http\PhpHeaderSender;
 use MiniPaviService\Http\ServiceClient;
 use MiniPaviService\Http\ServiceWiring;
-use MiniPaviService\Http\Url\RequestUrl;
-use MiniPaviService\Http\Url\ServiceUrl;
 use MiniPaviService\Http\WiredService;
 use MiniPaviService\InvalidValueException;
 use MiniPaviService\Message\MessagesXmlParser;
@@ -33,8 +31,8 @@ use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The options the Kernel built runs with: the font of the HTML view, the request's URL, and
- * the page changes a request allows. Served in separate processes (HomeKernels::serve())
+ * The options the Kernel built runs with: the font of the HTML view, and the page changes a
+ * request allows (the service's URL: KernelBuilderServiceUrlTest). Served in separate processes (HomeKernels::serve())
  */
 #[CoversClass(HandlerWiring::class)]
 #[CoversClass(KernelBuilder::class)]
@@ -71,20 +69,6 @@ final class KernelBuilderOptionsTest extends TestCase
     }
 
     #[RunInSeparateProcess]
-    public function testComputesTheUrlsWithTheRequestUrl(): void
-    {
-        $html = HomeKernels::serve(
-            $this->builder
-                ->withContextKey('secret')
-                ->withRequestUrl(new RequestUrl(new ServiceUrl('https://minitel.example.org'))),
-            query: '',
-            path: 'web',
-        );
-
-        self::assertStringContainsString('<title>https://minitel.example.org/Svc/index.php', $html);
-    }
-
-    #[RunInSeparateProcess]
     public function testTheServiceAllowsTheMaxPageChangesGiven(): void
     {
         // home goes to itself, endlessly
@@ -99,6 +83,7 @@ final class KernelBuilderOptionsTest extends TestCase
             KernelBuilder::for($routes->build(), (new MessagesXmlParser())->defaults())
                 ->withLogger($logger)
                 ->withContextKey('secret')
+                ->withServiceUrlFromRequest()
                 ->withMaxPageChanges(2),
             query: '',
             path: 'web',

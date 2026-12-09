@@ -10,7 +10,8 @@ use MiniPaviService\Core\Routing\Router;
 use MiniPaviService\Core\Sessions;
 use MiniPaviService\Http\Dispatch\ConditionalRequestHandler;
 use MiniPaviService\Http\Emulator\EmulatorConfig;
-use MiniPaviService\Http\Url\RequestUrl;
+use MiniPaviService\Http\Url\RequestOrigin;
+use MiniPaviService\Http\Url\ServiceUrl;
 use MiniPaviService\InvalidValueException;
 use MiniPaviService\Message\Messages;
 use MiniPaviService\Message\MessagesException;
@@ -26,7 +27,9 @@ use Psr\Log\NullLogger;
  * own), the other requests sent to the emulator (EmulatorRedirect).
  *
  * Each with...() changes one thing. The context has no default: build() needs its key
- * (withContextKey()), or to be told it isn't signed (withUnsignedContext()).
+ * (withContextKey()), or to be told it isn't signed (withUnsignedContext()). Nor has the
+ * service's URL: build() needs it (withServiceUrl()), or to be told to take it from the
+ * request (withServiceUrlFromRequest()).
  */
 final readonly class KernelBuilder
 {
@@ -83,11 +86,37 @@ final readonly class KernelBuilder
     }
 
     /**
-     * How the service's URLs are computed (e.g. behind a reverse proxy)
+     * The public URL of the service (ServiceUrl), e.g. read from the environment
+     * (SERVICE_URL): the scheme and host of its URLs (the gateway's next URL, the emulator's
+     * and the HTML client's), whatever the request's Host header says; '' is no URL, which
+     * build() refuses
+     *
+     * @param string $serviceUrl scheme and host, e.g. https://minitel.example.org
+     *
+     * @throws InvalidValueException for a URL that isn't a scheme and a host
      */
-    public function withRequestUrl(RequestUrl $requestUrl): self
+    public function withServiceUrl(string $serviceUrl): self
     {
-        return $this->withHandlerWiring($this->handlerWiring->withRequestUrl($requestUrl));
+        return $this->withHandlerWiring($this->handlerWiring->withOrigin(
+            $serviceUrl === '' ? null : new ServiceUrl($serviceUrl),
+        ));
+    }
+
+    /**
+     * The scheme and host of the service's URLs are taken from each request (RequestOrigin),
+     * instead of its URL (withServiceUrl()): the host from its Host header, which a client can
+     * set to any host, to have the gateway sent elsewhere. For local development, where the
+     * gateway and browsers reach the service at different hosts
+     *
+     * @param string $trustedProxies the reverse proxies whose X-Forwarded-Proto is believed,
+     *                               by IP addresses or ranges separated by commas, e.g. read
+     *                               from the environment (TRUSTED_PROXIES)
+     *
+     * @throws InvalidValueException for a trusted proxy that isn't an IP address or range
+     */
+    public function withServiceUrlFromRequest(string $trustedProxies = ''): self
+    {
+        return $this->withHandlerWiring($this->handlerWiring->withOrigin(new RequestOrigin($trustedProxies)));
     }
 
     /**
@@ -146,7 +175,8 @@ final readonly class KernelBuilder
     }
 
     /**
-     * @throws \LogicException without a key signing the context, nor withUnsignedContext()
+     * @throws \LogicException without a key signing the context, nor withUnsignedContext(), or
+     *                         without the service's URL, nor withServiceUrlFromRequest()
      * @throws MessagesException if the messages miss some of the framework's
      * @throws InvalidValueException if the max page changes are negative (Sessions)
      */
@@ -155,10 +185,17 @@ final readonly class KernelBuilder
         $signer = $this->serviceWiring->chosenSigner($this->logger) ?? throw new \LogicException(
             'No key signing the context: give one (withContextKey()), or say it is not signed (withUnsignedContext())',
         );
+        $origin = $this->handlerWiring->chosenOrigin() ?? throw new \LogicException(
+            'No URL of the service: give it (withServiceUrl()), or say it is taken from the request (withServiceUrlFromRequest())',
+        );
         $psr17 = new Psr17Factory();
 
         return new Kernel(
-            $this->handlerWiring->handler($this->serviceWiring->wired($signer, $this->logger)->service, $this->logger),
+            $this->handlerWiring->handler(
+                $this->serviceWiring->wired($signer, $this->logger)->service,
+                $origin,
+                $this->logger,
+            ),
             new ServerRequestCreator($psr17, $psr17, $psr17, $psr17),
             new ResponseEmitter(),
         );

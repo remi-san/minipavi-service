@@ -24,9 +24,19 @@ final class HomeKernels
     public const HOME_CONTEXT = '{"route":"home","states":{"home":"read-input"},"parameters":{"home":{}}}';
 
     /**
-     * Builder of the Kernel, with nothing given yet: no key signing the context
+     * Builder of the Kernel, the service's URL taken from the request (example.org, as serve()
+     * gives it), and nothing else given yet: no key signing the context
      */
     public static function builder(): KernelBuilder
+    {
+        return self::builderWithNothingGiven()->withServiceUrlFromRequest();
+    }
+
+    /**
+     * Builder of the Kernel, with nothing given yet: neither the service's URL, nor a key
+     * signing the context
+     */
+    public static function builderWithNothingGiven(): KernelBuilder
     {
         $routes = new RouterBuilder('home');
         $routes->addRoute(
