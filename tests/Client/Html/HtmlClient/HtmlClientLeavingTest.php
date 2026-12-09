@@ -61,10 +61,8 @@ final class HtmlClientLeavingTest extends TestCase
         );
         $form = ['key' => 'ENVOI'] + BrowserPages::hiddenValues($page);
 
-        $html = HtmlClients::page(
-            new GatewayResponse(Vdt::line0('Cnx en cours'), '{"route":"elsewhere"}', HtmlClients::leaving()),
-            $form,
-        );
+        // Without a context, as a call to another service is sent (CallMode::contextSent())
+        $html = HtmlClients::page(new GatewayResponse(Vdt::line0('Cnx en cours'), '', HtmlClients::leaving()), $form);
 
         $shown = BrowserPages::shownText($html);
         self::assertStringContainsString('Annuaire', $shown);

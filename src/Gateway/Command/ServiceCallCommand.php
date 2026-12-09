@@ -23,4 +23,12 @@ final readonly class ServiceCallCommand implements Command
     {
         return $sender->callService($this);
     }
+
+    /**
+     * The one its mode sends (CallMode::contextSent())
+     */
+    public function contextSent(string $context): string
+    {
+        return $this->mode->contextSent($context);
+    }
 }

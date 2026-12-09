@@ -19,7 +19,9 @@ use MiniPaviService\Gateway\Command\CallMode;
 use MiniPaviService\Gateway\Command\InputCommand;
 use MiniPaviService\Gateway\Command\ServiceCallCommand;
 use MiniPaviService\Gateway\Command\WaitForKeyCommand;
+use MiniPaviService\Gateway\GatewayRequest;
 use MiniPaviService\Gateway\GatewayResponse;
+use MiniPaviService\Minitel\ConnectionCode;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\InputField;
 use MiniPaviService\Minitel\Position;
@@ -146,34 +148,11 @@ final class ServiceResponsesTest extends TestCase
         self::assertEquals(new WaitForKeyCommand(), $response->command);
     }
 
-    /**
-     * @return iterable<string, array{?ControllerState, ?PageParameters, ControllerState, PageParameters}>
-     */
-    public static function keptForTheReturn(): iterable
+    public function testConnectToSendsTheUserToTheOtherServiceWithoutTheContext(): void
     {
-        // Given, then as the next request gets them
-        yield 'nothing' => [null, null, ControllerState::Init, new PageParameters()];
-        yield 'parameters' => [null, new PageParameters(4), ControllerState::Init, new PageParameters(4)];
-        yield 'a state and parameters' => [
-            ControllerState::Display,
-            new PageParameters(4),
-            ControllerState::Display,
-            new PageParameters(4),
-        ];
-    }
-
-    #[DataProvider('keptForTheReturn')]
-    public function testConnectToSendsTheUserToTheOtherServiceAndKeepsWhatItIsGiven(
-        ?ControllerState $state,
-        ?PageParameters $parameters,
-        ControllerState $nextState,
-        PageParameters $nextParameters,
-    ): void {
         $response = $this->service->responseTo(RunCommand::connectTo(
             'https://example.org/service',
             new Vdt('Cnx en cours'),
-            $state,
-            $parameters,
         ));
 
         self::assertSame('Cnx en cours', $response->vdt->toString());
@@ -181,10 +160,36 @@ final class ServiceResponsesTest extends TestCase
             new ServiceCallCommand('https://example.org/service', CallMode::Connect),
             $response->command,
         );
-        // For when the user comes back
-        $next = $this->service->nextRequest($response);
-        self::assertSame($nextState, $next->state);
-        self::assertEquals($nextParameters, $next->parameters);
+        // Nothing of this service goes to the other one
+        self::assertSame('', $response->context);
+    }
+
+    public function testACallToAnotherServiceSendsNoContextWhateverTheResponseKeeps(): void
+    {
+        $response = $this->service->responseTo(
+            new RunCommand(
+                new Vdt(),
+                new ServiceCallCommand('https://example.org/service', CallMode::Connect),
+                ControllerState::Display,
+                new PageParameters(4),
+            ),
+        );
+
+        self::assertSame('', $response->context);
+    }
+
+    public function testAUserComingBackFromAnotherServiceStartsANewSession(): void
+    {
+        $this->service->responseTo(RunCommand::connectTo('https://example.org/service'));
+        $this->service->forgetRequests();
+
+        // Called back by the other service, as a new connection
+        $this->service->handle(new GatewayRequest(ConnectionCode::DirectConnect, terminal: $this->service->terminal));
+
+        // At the default route, from its initial state
+        $back = $this->service->lastRequest('respond');
+        self::assertSame(ControllerState::Init, $back->state);
+        self::assertEquals(new PageParameters(), $back->parameters);
     }
 
     public function testRunCommandSendsAnyCommand(): void
@@ -199,6 +204,23 @@ final class ServiceResponsesTest extends TestCase
         self::assertSame('', $response->vdt->toString());
         self::assertSame($command, $response->command);
         self::assertSame(ControllerState::Init, $this->service->nextRequest($response)->state);
+    }
+
+    public function testADirectCallSendsTheContextReadBackWithTheNextRequest(): void
+    {
+        $response = $this->service->responseTo(
+            new RunCommand(
+                new Vdt(),
+                new ServiceCallCommand('https://example.org/', CallMode::Direct),
+                ControllerState::Display,
+                new PageParameters(4),
+            ),
+        );
+
+        // The continuation of the session: its controller runs on what it kept
+        $next = $this->service->nextRequest($response);
+        self::assertSame(ControllerState::Display, $next->state);
+        self::assertEquals(new PageParameters(4), $next->parameters);
     }
 
     public function testAResponseOfItsOwnNeedsNoChangeToTheService(): void

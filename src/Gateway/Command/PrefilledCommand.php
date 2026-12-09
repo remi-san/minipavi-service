@@ -28,4 +28,12 @@ abstract readonly class PrefilledCommand implements ReadingCommand
         $this->prefill = $prefill ?? InputValues::none();
         $input->checkPrefill($this->prefill);
     }
+
+    /**
+     * The session's: this service is called back with what was typed, in this session
+     */
+    final public function contextSent(string $context): string
+    {
+        return $context;
+    }
 }

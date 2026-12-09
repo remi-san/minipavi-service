@@ -160,21 +160,18 @@ final class PaginatedControllerTest extends TestCase
             ->assertScreenContains('Page 2/2');
     }
 
-    public function testListKeptToBeShownAgainShowsItsPageOnTheReturn(): void
+    public function testListLeftForAnotherServiceIsntKeptForTheReturn(): void
     {
         $tester = $this
             ->tester(['a', 'b', 'c', 'd', 'e'])
             ->press(FunctionKey::Next)
             ->press(FunctionKey::Correction)
-            ->assertConnectsTo(ListKeys::HELP)
-            // Back from the other service, on whatever key: the page it was at, drawn again
-            ->press(FunctionKey::Send);
+            ->assertConnectsTo(ListKeys::HELP);
 
-        $shown = Screen::of($tester->response()->vdt);
-        self::assertStringContainsString('Page 2/3', $shown->text());
-        self::assertStringStartsWith('c', $shown->line(2));
-        // Read on the page, as any page shown: Suite turns it
-        $tester->assertRoute('list')->press(FunctionKey::Next)->assertScreenContains('Page 3/3');
+        // Nothing of the list goes to the other service
+        self::assertSame('', $tester->response()->context);
+        // Back from it, a new connection: the menu, where sessions start
+        $tester->connect()->assertRoute('menu')->assertScreenContains('MENU');
     }
 
     public function testListKeptToReadItsInputAgainReadsItWithoutDrawingThePage(): void
