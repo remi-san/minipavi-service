@@ -22,10 +22,10 @@ final readonly class KeyContextSigning implements ContextSigning
     ) {}
 
     /**
-     * HmacContextSigner, with the key, on the system's clock
+     * HmacContextSigner, with the key and the lifetime, on the system's clock
      */
-    public function signer(LoggerInterface $logger): ContextSigner
+    public function signer(int $lifetime, LoggerInterface $logger): ContextSigner
     {
-        return new HmacContextSigner(new SystemClock(), $this->key);
+        return new HmacContextSigner(new SystemClock(), $this->key, $lifetime);
     }
 }

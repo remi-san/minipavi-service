@@ -86,6 +86,18 @@ final readonly class KernelBuilder
     }
 
     /**
+     * The seconds a signed context is valid for (HmacContextSigner), instead of
+     * HmacContextSigner::LIFETIME (4 hours): past it, a context sent back gets the error
+     * response. Each response signs its context again, so it bounds the time between two
+     * requests of a session, and how long a context can be sent again. An unsigned context
+     * (withUnsignedContext()) doesn't expire. Under a second, with a key, makes build() throw
+     */
+    public function withContextLifetime(int $seconds): self
+    {
+        return $this->withServiceWiring($this->serviceWiring->withContextLifetime($seconds));
+    }
+
+    /**
      * The public URL of the service (ServiceUrl), e.g. read from the environment
      * (SERVICE_URL): the scheme and host of its URLs (the gateway's next URL, the emulator's
      * and the HTML client's), whatever the request's Host header says; '' is no URL, which
@@ -180,7 +192,8 @@ final readonly class KernelBuilder
      * @throws \LogicException without a key signing the context, nor withUnsignedContext(), or
      *                         without the service's URL, nor withServiceUrlFromRequest()
      * @throws MessagesException if the messages miss some of the framework's
-     * @throws InvalidValueException if the max page changes are negative (Sessions)
+     * @throws InvalidValueException if the max page changes are negative (Sessions), or the
+     *                               context's lifetime under a second with a key
      */
     public function build(): Kernel
     {
@@ -214,7 +227,8 @@ final readonly class KernelBuilder
      *                                      UnsignedContext
      *
      * @throws MessagesException if the messages miss some of the framework's
-     * @throws InvalidValueException if the max page changes are negative (Sessions)
+     * @throws InvalidValueException if the max page changes are negative (Sessions), or the
+     *                               context's lifetime under a second with a key
      */
     public function wiredService(ContextSigner $fallbackSigner): WiredService
     {
