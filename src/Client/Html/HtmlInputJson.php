@@ -6,6 +6,7 @@ namespace MiniPaviService\Client\Html;
 
 use MiniPaviService\InvalidValueException;
 use MiniPaviService\Minitel\FunctionKey;
+use MiniPaviService\Minitel\Mask;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Span;
 
@@ -62,7 +63,9 @@ final readonly class HtmlInputJson
                 'col' => $field->span->start->col,
                 'length' => $field->span->length,
                 'text' => $field->text,
-                'masked' => $field->masked,
+                // The character shown for each one typed, '' if none
+                'mask' => $field->mask->character ?? '',
+                'spaceChar' => $field->spaceChar,
             ];
         }
 
@@ -79,7 +82,8 @@ final readonly class HtmlInputJson
     }
 
     /**
-     * A field from its JSON, null without its position and size, or off the screen
+     * A field from its JSON, null without its position and size, off the screen, or with a
+     * mask that isn't one
      */
     private static function field(PostedValues $field): ?HtmlField
     {
@@ -93,11 +97,21 @@ final readonly class HtmlInputJson
             return new HtmlField(
                 new Span(new Position($row, $col), $length),
                 $field->text('text'),
-                // Masked only if it says so: anything else isn't
-                $field->isTrue('masked'),
+                self::mask($field->text('mask')),
+                $field->text('spaceChar'),
             );
         } catch (InvalidValueException) {
             return null;
         }
+    }
+
+    /**
+     * The mask of a field from its character: none for ''
+     *
+     * @throws InvalidValueException for a character that isn't a mask's
+     */
+    private static function mask(string $character): ?Mask
+    {
+        return $character === '' ? null : new Mask($character);
     }
 }

@@ -87,8 +87,10 @@ final class HtmlFormTest extends TestCase
             // Posted back as they are
             . '<input type="hidden" name="context" value="{&quot;route&quot;:&quot;home&quot;}">'
             . '<input type="hidden" name="input" value="{&quot;fields&quot;:['
-            . '{&quot;row&quot;:2,&quot;col&quot;:3,&quot;length&quot;:4,&quot;text&quot;:&quot;a\&quot;b&quot;,&quot;masked&quot;:false},'
-            . '{&quot;row&quot;:3,&quot;col&quot;:3,&quot;length&quot;:4,&quot;text&quot;:&quot;&quot;,&quot;masked&quot;:false}],'
+            . '{&quot;row&quot;:2,&quot;col&quot;:3,&quot;length&quot;:4,&quot;text&quot;:&quot;a\&quot;b&quot;,'
+            . '&quot;mask&quot;:&quot;&quot;,&quot;spaceChar&quot;:&quot;.&quot;},'
+            . '{&quot;row&quot;:3,&quot;col&quot;:3,&quot;length&quot;:4,&quot;text&quot;:&quot;&quot;,'
+            . '&quot;mask&quot;:&quot;&quot;,&quot;spaceChar&quot;:&quot;.&quot;}],'
             . '&quot;validWith&quot;:[&quot;ENVOI&quot;,&quot;SUITE&quot;]}">'
             // The screen from its last clear screen, and before it, off row 0, the character a
             // REP after it would repeat

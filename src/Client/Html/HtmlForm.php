@@ -135,7 +135,7 @@ final readonly class HtmlForm
         foreach ($input->fields ?? [] as $index => $field) {
             $fields .=
                 '<input class="field"'
-                . ($field->masked ? ' type="password"' : '')
+                . ($field->isMasked() ? ' type="password"' : '')
                 . ' name="'
                 . self::CONTENT
                 . '[]" maxlength="'

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace MiniPaviService\Tests\Client\Html;
 
 use MiniPaviService\Client\Html\HtmlField;
+use MiniPaviService\Minitel\InputDisplay;
+use MiniPaviService\Minitel\Mask;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Span;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -17,6 +19,15 @@ final class HtmlFieldTest extends TestCase
     {
         $field = new HtmlField(new Span(new Position(2), length: 5));
 
-        self::assertSame(['', false], [$field->text, $field->masked]);
+        self::assertSame(['', null, false], [$field->text, $field->mask, $field->isMasked()]);
+        self::assertTrue((new HtmlField(new Span(new Position(2), length: 5), mask: new Mask('*')))->isMasked());
+    }
+
+    public function testItsEmptyCellsShowTheCharacterOfAnInputByDefault(): void
+    {
+        self::assertSame(
+            (new InputDisplay())->spaceChar,
+            (new HtmlField(new Span(new Position(2), length: 5)))->spaceChar,
+        );
     }
 }

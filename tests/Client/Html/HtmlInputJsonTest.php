@@ -9,6 +9,7 @@ use MiniPaviService\Client\Html\HtmlInput;
 use MiniPaviService\Client\Html\HtmlInputJson;
 use MiniPaviService\Client\Html\PostedValues;
 use MiniPaviService\Minitel\FunctionKey;
+use MiniPaviService\Minitel\Mask;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Span;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -25,7 +26,7 @@ final class HtmlInputJsonTest extends TestCase
         $input = new HtmlInput([
             new HtmlField(new Span(new Position(20, col: 5), length: 10), 'first'),
             new HtmlField(new Span(new Position(22, col: 1), length: 3)),
-            new HtmlField(new Span(new Position(23, col: 1), length: 3), masked: true),
+            new HtmlField(new Span(new Position(23, col: 1), length: 3), mask: new Mask('*'), spaceChar: ' '),
         ], [FunctionKey::Send, FunctionKey::Next]);
 
         self::assertEquals($input, $json->decode($json->encode($input)));
@@ -81,7 +82,9 @@ final class HtmlInputJsonTest extends TestCase
         );
 
         self::assertEquals(
-            new HtmlInput([new HtmlField(new Span(new Position(2, col: 3), length: 4))], [FunctionKey::Send]),
+            new HtmlInput([new HtmlField(new Span(new Position(2, col: 3), length: 4), spaceChar: '')], [
+                FunctionKey::Send,
+            ]),
             $input,
         );
     }
@@ -97,17 +100,37 @@ final class HtmlInputJsonTest extends TestCase
         self::assertSame('', $input->fields[0]->text);
     }
 
-    public function testAFieldIsMaskedOnlyIfItSaysTrue(): void
+    public function testAFieldIsMaskedByTheCharacterItGives(): void
     {
         $input = (new HtmlInputJson())->decode(
-            '{"fields": [{"row": 2, "col": 1, "length": 4, "masked": true}, {"row": 3, "col": 1, "length": 4}, '
-            . '{"row": 4, "col": 1, "length": 4, "masked": "yes"}, {"row": 5, "col": 1, "length": 4, "masked": false}]}',
+            '{"fields": [{"row": 2, "col": 1, "length": 4, "mask": "*"}, {"row": 3, "col": 1, "length": 4}, '
+            . '{"row": 4, "col": 1, "length": 4, "mask": ""}, {"row": 5, "col": 1, "length": 4, "mask": true}, '
+            . '{"row": 6, "col": 1, "length": 4, "mask": " "}]}',
         );
 
         self::assertNotNull($input);
-        self::assertSame(
-            [true, false, false, false],
-            array_map(static fn(HtmlField $field) => $field->masked, $input->fields),
+        self::assertEquals(
+            [new Mask('*'), null, null, null, new Mask(' ')],
+            array_map(static fn(HtmlField $field) => $field->mask, $input->fields),
         );
+    }
+
+    public function testAMaskThatIsntOneIsNoInput(): void
+    {
+        // Refused by Mask: one character from space to ~
+        self::assertNull((new HtmlInputJson())->decode(
+            '{"fields": [{"row": 2, "col": 1, "length": 4, "mask": "**"}]}',
+        ));
+    }
+
+    public function testAFieldWithoutTheCharacterOfItsEmptyCellsHasNone(): void
+    {
+        $input = (new HtmlInputJson())->decode(
+            '{"fields": [{"row": 2, "col": 1, "length": 4, "spaceChar": "-"}, {"row": 3, "col": 1, "length": 4}, '
+            . '{"row": 4, "col": 1, "length": 4, "spaceChar": 1}]}',
+        );
+
+        self::assertNotNull($input);
+        self::assertSame(['-', '', ''], array_map(static fn(HtmlField $field) => $field->spaceChar, $input->fields));
     }
 }

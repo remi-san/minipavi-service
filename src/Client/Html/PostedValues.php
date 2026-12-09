@@ -49,14 +49,6 @@ final readonly class PostedValues
     }
 
     /**
-     * Whether a value is true: anything else isn't
-     */
-    public function isTrue(string $name): bool
-    {
-        return ($this->values[$name] ?? false) === true;
-    }
-
-    /**
      * The items of a value that is an array, each as text ('' for one that isn't); none for
      * another value
      *

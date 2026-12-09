@@ -27,7 +27,8 @@ final readonly class HtmlInput
     ) {}
 
     /**
-     * The inputs of an input field: one per line, prefilled with its lines, masked if it is
+     * The inputs of an input field: one per line, prefilled with its lines, masked if it is,
+     * each with the field's character for its empty cells
      */
     public static function ofField(InputCommand $command): self
     {
@@ -39,7 +40,8 @@ final readonly class HtmlInput
             $fields[] = new HtmlField(
                 new Span(new Position($start->row + $line, $start->col), $field->span->length),
                 $prefill[$line] ?? '',
-                $field->mask !== null,
+                $field->mask,
+                $field->display->spaceChar,
             );
         }
 
@@ -48,7 +50,7 @@ final readonly class HtmlInput
 
     /**
      * The inputs of a form: one per field, in their order, prefilled by their names, each
-     * masked if its field is
+     * masked if its field is, with the form's character for their empty cells
      */
     public static function ofForm(FormCommand $command): self
     {
@@ -56,7 +58,7 @@ final readonly class HtmlInput
         $texts = $form->textsOf($command->prefill);
         $fields = [];
         foreach ($form->fields as $index => $field) {
-            $fields[] = new HtmlField($field->span, $texts[$index], $field->mask !== null);
+            $fields[] = new HtmlField($field->span, $texts[$index], $field->mask, $form->display->spaceChar);
         }
 
         return new self($fields, $form->validWith);
