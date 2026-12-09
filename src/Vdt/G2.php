@@ -20,16 +20,16 @@ final class G2
 
     // The characters the Minitel has, and their G2 code
     private const CHARACTERS = [
-        'é' => Videotex::G2 . "\x42e",
-        'è' => Videotex::G2 . "\x41e",
-        'à' => Videotex::G2 . "\x41a",
+        'é' => Videotex::G2 . "\x42\x65",
+        'è' => Videotex::G2 . "\x41\x65",
+        'à' => Videotex::G2 . "\x41\x61",
         'ç' => Videotex::G2 . "\x4B\x63",
-        'ê' => Videotex::G2 . "\x43e",
-        'É' => Videotex::G2 . "\x42E",
-        'È' => Videotex::G2 . "\x41E",
-        'À' => Videotex::G2 . "\x41A",
-        'Ç' => Videotex::G2 . "\x4BC",
-        'Ê' => Videotex::G2 . "\x43E",
+        'ê' => Videotex::G2 . "\x43\x65",
+        'É' => Videotex::G2 . "\x42\x45",
+        'È' => Videotex::G2 . "\x41\x45",
+        'À' => Videotex::G2 . "\x41\x41",
+        'Ç' => Videotex::G2 . "\x4B\x43",
+        'Ê' => Videotex::G2 . "\x43\x45",
         'œ' => Videotex::G2 . "\x7A",
         'Œ' => Videotex::G2 . "\x6A",
         'û' => Videotex::G2 . "\x43\x75",
@@ -38,7 +38,7 @@ final class G2
         'ï' => Videotex::G2 . "\x48\x69",
         'î' => Videotex::G2 . "\x43\x69",
         'ë' => Videotex::G2 . "\x48\x65",
-        'Ë' => Videotex::G2 . "\x48E",
+        'Ë' => Videotex::G2 . "\x48\x45",
         'â' => Videotex::G2 . "\x43\x61",
         '£' => Videotex::G2 . "\x23",
         '°' => Videotex::G2 . "\x30",
@@ -51,7 +51,7 @@ final class G2
         '¼' => Videotex::G2 . "\x3C",
         '½' => Videotex::G2 . "\x3D",
         '¾' => Videotex::G2 . "\x3E",
-        'Â' => Videotex::G2 . "\x43A",
+        'Â' => Videotex::G2 . "\x43\x41",
     ];
 
     // Characters the Minitel doesn't have, and the closest ASCII it is shown as
