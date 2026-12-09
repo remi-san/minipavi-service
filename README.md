@@ -165,7 +165,8 @@ KernelBuilder::for($router, $messages)
     request's;
   - `TRUSTED_PROXIES` (e.g. `10.0.0.1, 172.16.0.0/12`): reverse proxies whose
     `X-Forwarded-Proto` is believed, when they terminate TLS. From anyone else, the header
-    is ignored.
+    is ignored. A proxy connecting over IPv4 to a server listening on IPv4 and IPv6, which
+    gives its address as IPv4-mapped (`::ffff:10.0.0.1`), is matched by its IPv4 address.
 - **`Dispatch\Dispatcher`** decides who the HTTP request is for: the first of its
   **`ConditionalRequestHandler`**s matching the request (a list, tried in its order), or else
   its fallback. A `ConditionalRequestHandler` is
