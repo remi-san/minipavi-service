@@ -1057,8 +1057,8 @@ sends is a 7-bit one, so that `Screen` shows what the Minitel shows),
 `Vdt::position($position)` (a `Minitel\Position`,
 `setPos()`), `Vdt::line0()` (`writeLine0()`), `Vdt::clearScreen()` and
 `Vdt::repeat($char, $count)` (`repeatChar()`, up to 64; beyond, as one REP can't count more,
-more follow, as the MiniPavi emulator writes them; a count below 1 is an
-`InvalidValueException`).
+more follow, as the MiniPavi emulator writes them; a count of 1 is the character alone,
+without `repeatChar()`'s REP of 0; a count below 1 is an `InvalidValueException`).
 
 Other classes read Videotex content, e.g. of a `.vdt` file: `Screen::of()` draws it, `Offset`
 moves it on the screen, and `ClearScreens` works on its clear screens; `<image>` uses them.
