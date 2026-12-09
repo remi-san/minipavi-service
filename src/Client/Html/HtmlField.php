@@ -7,7 +7,6 @@ namespace MiniPaviService\Client\Html;
 use MiniPaviService\Minitel\InputDisplay;
 use MiniPaviService\Minitel\Mask;
 use MiniPaviService\Minitel\Span;
-use MiniPaviService\Vdt\Screen\Cell;
 use MiniPaviService\Vdt\Vdt;
 
 /**
@@ -55,27 +54,5 @@ final readonly class HtmlField
             $start,
             Vdt::text($this->mask?->shown($text) ?? $text),
         );
-    }
-
-    /**
-     * The cells of a screen, those under the field blank, in their attributes (and the part of
-     * a bigger character they show, now of a space): the field shows
-     * its own text over them, where the gateway draws it over what was there
-     *
-     * @param array<int, array<int, ?Cell>> $cells by row, then column (Screen)
-     * @return array<int, array<int, ?Cell>>
-     */
-    public function blankUnder(array $cells): array
-    {
-        $row = $this->span->start->row;
-        for ($col = $this->span->start->col; $col <= $this->span->lastColumn(); $col++) {
-            $cell = $cells[$row][$col] ?? null;
-            if ($cell === null) {
-                continue;
-            }
-            $cells[$row][$col] = new Cell(' ', $cell->attributes, $cell->part);
-        }
-
-        return $cells;
     }
 }

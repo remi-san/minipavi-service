@@ -98,16 +98,16 @@ final readonly class HtmlInput
     }
 
     /**
-     * The screen under the input: the cells of its fields blank, the fields showing their own
-     * text (HtmlField::blankUnder())
+     * The screen under the input: the cells of its fields blank (Screen::blanked()), in their
+     * attributes, the fields showing their own text over them, where the gateway draws them
+     * over what was there
      */
     public function over(Screen $screen): Screen
     {
-        $cells = $screen->cells;
         foreach ($this->fields as $field) {
-            $cells = $field->blankUnder($cells);
+            $screen = $screen->blanked($field->span);
         }
 
-        return new Screen($cells);
+        return $screen;
     }
 }
