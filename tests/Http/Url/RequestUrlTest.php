@@ -86,6 +86,20 @@ final class RequestUrlTest extends TestCase
         // A range of every IPv4 address doesn't take in IPv6 ones
         yield 'IPv6 address, every IPv4 address' => ['0.0.0.0/0', '::1', 'http'];
         yield 'every IPv4 address' => ['0.0.0.0/0', '203.0.113.9', 'https'];
+        // An IPv4 address as a server listening on IPv4 and IPv6 gives it: its IPv4 address
+        yield 'IPv4-mapped address, listed' => ['10.0.0.5', '::ffff:10.0.0.5', 'https'];
+        yield 'IPv4-mapped address, in an IPv4 range' => ['10.0.0.0/8', '::ffff:10.20.30.40', 'https'];
+        yield 'IPv4-mapped address, in hexadecimal' => ['10.0.0.0/8', '0:0:0:0:0:FFFF:a00:1', 'https'];
+        yield 'IPv4-mapped address, outside the range' => ['10.0.0.0/8', '::ffff:11.0.0.1', 'http'];
+        // Still an IPv6 address too
+        yield 'IPv4-mapped address, in an IPv6 range' => ['::/0', '::ffff:10.0.0.1', 'https'];
+        yield 'IPv4-mapped address, in an IPv4-mapped range' => ['::ffff:10.0.0.0/104', '::ffff:10.0.0.1', 'https'];
+        // Other IPv6 addresses ending in an IPv4 one are not it: IPv4-compatible (deprecated),
+        // NAT64, or with any other bit of the mapped prefix changed
+        yield 'IPv4-compatible address' => ['10.0.0.0/8', '::10.0.0.1', 'http'];
+        yield 'NAT64 address' => ['10.0.0.0/8', '64:ff9b::10.0.0.1', 'http'];
+        yield 'IPv4-mapped prefix but one bit' => ['10.0.0.0/8', '::fffe:10.0.0.1', 'http'];
+        yield 'IPv4-mapped prefix but its first bit' => ['10.0.0.0/8', '8000::ffff:10.0.0.1', 'http'];
         // A prefix ending inside a byte: 10.0.0.0 to 10.1.255.255
         yield 'in a /15' => ['10.0.0.0/15', '10.1.200.1', 'https'];
         yield 'outside a /15' => ['10.0.0.0/15', '10.2.0.1', 'http'];
