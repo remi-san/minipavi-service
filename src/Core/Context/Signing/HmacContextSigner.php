@@ -80,8 +80,9 @@ final readonly class HmacContextSigner implements ContextSigner
             throw new ForgedContextException('Context with a wrong signature');
         }
         // Signed: the expiry is the number sign() wrote
-        if ((int) $expiry < $this->now()) {
-            throw new ExpiredContextException('Context expired on ' . gmdate('Y-m-d H:i:s', (int) $expiry) . ' UTC');
+        $expires = (int) $expiry;
+        if ($expires < $this->now()) {
+            throw new ExpiredContextException('Context expired on ' . gmdate('Y-m-d H:i:s', $expires) . ' UTC');
         }
 
         return $context;
