@@ -7,7 +7,7 @@ namespace MiniPaviService\Io;
 /**
  * Reads the files the framework needs: page XML and its Videotex files (PageXmlParser,
  * PageFiles), messages files (MessagesXmlParser), the font of the HTML client
- * (HtmlRenderer). Files reads them from disk; another reader can read them from elsewhere
+ * (HtmlFont). Files reads them from disk; another reader can read them from elsewhere
  * (memory in tests, a cache).
  */
 interface FileReader

@@ -67,7 +67,7 @@ final class HtmlRendererAttributesTest extends TestCase
     {
         // As MiniPavi's emulator does, every 1.5 s: the character (its pixels in mosaic, its
         // underline) shown for 0.75 s, then hidden for 0.75 s, its background kept
-        $style = (new HtmlRenderer(HtmlRenderer::MINITEL_FONT))->style();
+        $style = (new HtmlRenderer())->style('http://services/Svc/fonts/Minitel.ttf');
 
         self::assertStringContainsString(
             '.blink, .blink-inverse { animation: blink 1.5s steps(1, end) infinite; }',
@@ -95,7 +95,7 @@ final class HtmlRendererAttributesTest extends TestCase
     public function testBlinkingInInverseVideoShowsTheCharacterWhenTheOthersAreHidden(): void
     {
         // As MiniPavi's emulator does: hidden for the first 0.75 s, on the text's colour
-        $style = (new HtmlRenderer(HtmlRenderer::MINITEL_FONT))->style();
+        $style = (new HtmlRenderer())->style('http://services/Svc/fonts/Minitel.ttf');
 
         self::assertStringContainsString('.blink-inverse { animation-delay: -0.75s; }', $style);
         self::assertStringContainsString(

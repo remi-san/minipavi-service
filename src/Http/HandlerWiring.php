@@ -75,14 +75,14 @@ final readonly class HandlerWiring
 
     /**
      * What the Kernel has handle the request: WithUrls, then the Dispatcher, trying the
-     * service's handlers, then its clients, each running this service, and sending the other
+     * service's handlers, then its clients (each with its resources), each running this service, and sending the other
      * requests to the emulator; each logging to logger
      */
     public function handler(Service $service, LoggerInterface $logger): RequestHandlerInterface
     {
         $handlers = $this->handlers;
         foreach ($this->clients as $client) {
-            $handlers[] = $client->handlerFor($service, $logger);
+            $handlers = [...$handlers, ...$client->handlersFor($service, $logger)];
         }
 
         return new WithUrls(

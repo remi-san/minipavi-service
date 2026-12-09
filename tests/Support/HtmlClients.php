@@ -25,7 +25,7 @@ final class HtmlClients
     {
         $messages ??= (new MessagesXmlParser())->defaults();
 
-        return new HtmlClient(new HtmlForm(new HtmlRenderer(HtmlRenderer::MINITEL_FONT), $messages));
+        return new HtmlClient(new HtmlForm(new HtmlRenderer(), $messages));
     }
 
     /**

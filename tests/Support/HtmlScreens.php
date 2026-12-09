@@ -20,7 +20,7 @@ final class HtmlScreens
      */
     public static function render(Vdt $vdt): string
     {
-        return (new HtmlRenderer(HtmlRenderer::MINITEL_FONT))->render(Screen::of($vdt));
+        return (new HtmlRenderer())->render(Screen::of($vdt));
     }
 
     /**

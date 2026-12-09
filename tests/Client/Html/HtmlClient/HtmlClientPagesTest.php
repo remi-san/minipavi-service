@@ -68,28 +68,34 @@ final class HtmlClientPagesTest extends TestCase
         self::assertSame(['text/html; charset=utf-8'], $response->getHeader('Content-Type'));
     }
 
-    public function testPageIsSelfContainedWithTheMinitelFont(): void
+    public function testPageLoadsTheMinitelFontFromItsOwnUrlNextToTheService(): void
     {
         $html = HtmlClients::page(new GatewayResponse(new Vdt(), ''));
 
         self::assertCount(1, BrowserPages::nodes($html, query: BrowserPages::screen()));
+        // Not embedded: the browser keeps it from one page to the next
         self::assertStringContainsString(
-            '@font-face { font-family: Minitel; src: url(data:font/ttf;base64,'
-            . base64_encode((string) file_get_contents(HtmlRenderer::MINITEL_FONT))
-            . ') format("truetype"); }',
+            '@font-face { font-family: Minitel; src: url("http://services/Svc/fonts/Minitel.ttf") format("truetype"); }',
             BrowserPages::stylesheet($html),
         );
+        self::assertStringNotContainsString('base64,', $html);
+        // Its only other resource: no script, no stylesheet
         self::assertCount(0, BrowserPages::nodes($html, query: '//script | //link'));
     }
 
     public function testTitleOfThePageIsShownAsItIsGiven(): void
     {
         $messages = (new MessagesXmlParser())->defaults();
-        $form = new HtmlForm(new HtmlRenderer(HtmlRenderer::MINITEL_FONT), $messages);
+        $form = new HtmlForm(new HtmlRenderer(), $messages);
 
-        $html = $form->render(new Vdt(), context: '', input: null, title: 'Svc <a & "b">');
+        $html = $form->render(
+            new Vdt(),
+            context: '',
+            input: null,
+            serviceUrl: 'http://example.org/<a & "b">/index.php',
+        );
 
-        self::assertSame('Svc <a & "b">', BrowserPages::title($html));
+        self::assertSame('http://example.org/<a & "b">/index.php', BrowserPages::title($html));
         // No markup injected
         self::assertCount(0, BrowserPages::nodes($html, query: '//title/* | //a'));
     }

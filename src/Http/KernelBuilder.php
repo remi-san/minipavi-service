@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Http;
 
-use MiniPaviService\Client\Html\HtmlRenderer;
+use MiniPaviService\Client\Html\HtmlFont;
 use MiniPaviService\Core\Context\Signing\ContextSigner;
 use MiniPaviService\Core\Routing\Router;
 use MiniPaviService\Core\Sessions;
@@ -50,7 +50,7 @@ final readonly class KernelBuilder
 
         return (new self($serviceWiring, new HandlerWiring(), new NullLogger()))
             ->withClient(ServiceClient::gateway())
-            ->withClient($serviceWiring->webClient(HtmlRenderer::MINITEL_FONT));
+            ->withClient($serviceWiring->webClient(new HtmlFont()));
     }
 
     /**
@@ -129,10 +129,10 @@ final readonly class KernelBuilder
     }
 
     /**
-     * The TrueType font of the HTML client's screen (HtmlRenderer), instead of the Minitel font
-     * of the framework: the browsers' client (ServiceClient::web()) with this font replaces the
-     * client named web. Checked here, at startup, as HtmlRenderer only reads it when a browser's
-     * page is rendered: once per request, a Kernel serving one request, so it isn't kept
+     * The TrueType font of the HTML client's screen (HtmlFont), instead of the Minitel font of
+     * the framework: the browsers' client (ServiceClient::web()) with this font replaces the
+     * client named web, and serves it at the same URL (fonts/Minitel.ttf next to the script).
+     * Checked here, at startup, as HtmlFont only reads it when a browser asks for it
      *
      * @throws InvalidValueException if the font file can't be read
      */
@@ -142,7 +142,7 @@ final readonly class KernelBuilder
             throw new InvalidValueException("Font file not found: {$fontFile}");
         }
 
-        return $this->withClient($this->serviceWiring->webClient($fontFile));
+        return $this->withClient($this->serviceWiring->webClient(new HtmlFont($fontFile)));
     }
 
     /**

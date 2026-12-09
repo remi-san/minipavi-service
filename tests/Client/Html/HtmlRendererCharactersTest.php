@@ -118,7 +118,7 @@ final class HtmlRendererCharactersTest extends TestCase
     {
         // Drawn in the text's colour, which blinking makes transparent, beside a space,
         // which underlining draws under
-        $style = (new HtmlRenderer(HtmlRenderer::MINITEL_FONT))->style();
+        $style = (new HtmlRenderer())->style('http://services/Svc/fonts/Minitel.ttf');
         self::assertStringContainsString('.l { position: absolute; background: currentColor; }', $style);
         self::assertStringContainsString(
             '<span class="c blink u" style="color:#ffffff;background:#000000"> <i class="l top"></i></span>',

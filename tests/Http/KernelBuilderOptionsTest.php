@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Tests\Http;
 
-use MiniPaviService\Client\Html\HtmlRenderer;
+use MiniPaviService\Client\Html\HtmlFont;
 use MiniPaviService\Controller\Parameters\NoParameters;
 use MiniPaviService\Controller\Request;
 use MiniPaviService\Controller\Response\ChangePage;
@@ -60,7 +60,7 @@ final class KernelBuilderOptionsTest extends TestCase
             $this->builder
                 ->withContextKey('secret')
                 ->withClient(new ServiceClient('web', new QueryParameterEquals('web', 'true'), $replaced))
-                ->withFont(HtmlRenderer::MINITEL_FONT),
+                ->withFont(HtmlFont::MINITEL_FONT),
             query: 'web=true',
         );
 
@@ -111,9 +111,27 @@ final class KernelBuilderOptionsTest extends TestCase
     }
 
     #[RunInSeparateProcess]
-    public function testTheHtmlClientEmbedsTheFontGiven(): void
+    public function testTheHtmlClientServesTheMinitelFontAtItsOwnUrl(): void
     {
-        // Embedded as it is: any bytes do
+        $font = HomeKernels::serve($this->builder->withContextKey('secret'), query: '', path: 'fonts/Minitel.ttf');
+
+        self::assertSame(200, http_response_code());
+        self::assertSame(file_get_contents(HtmlFont::MINITEL_FONT), $font);
+    }
+
+    #[RunInSeparateProcess]
+    public function testTheHtmlClientsPageLinksItsFontRatherThanEmbeddingIt(): void
+    {
+        $html = HomeKernels::serve($this->builder->withContextKey('secret'), query: 'web=true');
+
+        self::assertStringContainsString('src: url("http://example.org/Svc/fonts/Minitel.ttf")', $html);
+        self::assertStringNotContainsString('base64,', $html);
+    }
+
+    #[RunInSeparateProcess]
+    public function testTheHtmlClientServesTheFontGiven(): void
+    {
+        // Served as it is: any bytes do
         $font = tempnam(sys_get_temp_dir(), prefix: 'font');
         if ($font === false) {
             self::fail('No temporary file');
@@ -121,12 +139,16 @@ final class KernelBuilderOptionsTest extends TestCase
         file_put_contents($font, data: 'not the Minitel font');
 
         try {
-            $html = HomeKernels::serve($this->builder->withContextKey('secret')->withFont($font), query: 'web=true');
+            $served = HomeKernels::serve(
+                $this->builder->withContextKey('secret')->withFont($font),
+                query: '',
+                path: 'fonts/Minitel.ttf',
+            );
         } finally {
             unlink($font);
         }
 
-        self::assertStringContainsString(base64_encode('not the Minitel font'), $html);
+        self::assertSame('not the Minitel font', $served);
     }
 
     public function testAFontThatCantBeReadIsRefusedWhenGiven(): void
