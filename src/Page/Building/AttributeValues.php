@@ -77,7 +77,7 @@ final readonly class AttributeValues
             return null;
         }
         $value = trim($this->values[$name]);
-        if (!preg_match('/^\d+$/', $value)) {
+        if (!preg_match('/^\d+\z/', $value)) {
             throw new PageXmlException("{$name}=\"{$value}\" is not a number");
         }
 
@@ -238,16 +238,6 @@ final readonly class AttributeValues
     }
 
     /**
-     * The values of these cases, for an error: a, b, c
-     *
-     * @param list<\BackedEnum> $cases
-     */
-    private static function values(array $cases): string
-    {
-        return implode(', ', array_map(static fn(\BackedEnum $case) => $case->value, $cases));
-    }
-
-    /**
      * These attributes, with name set to value
      */
     public function with(string $name, string $value): self
@@ -261,5 +251,15 @@ final readonly class AttributeValues
     public function without(string $name): self
     {
         return new self(array_diff_key($this->values, [$name => '']));
+    }
+
+    /**
+     * The values of these cases, for an error: a, b, c
+     *
+     * @param list<\BackedEnum> $cases
+     */
+    private static function values(array $cases): string
+    {
+        return implode(', ', array_map(static fn(\BackedEnum $case) => $case->value, $cases));
     }
 }
