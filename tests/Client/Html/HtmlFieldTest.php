@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MiniPaviService\Tests\Client\Html;
 
 use MiniPaviService\Client\Html\HtmlField;
+use MiniPaviService\InvalidValueException;
 use MiniPaviService\Minitel\InputDisplay;
 use MiniPaviService\Minitel\Mask;
 use MiniPaviService\Minitel\Position;
@@ -29,5 +30,19 @@ final class HtmlFieldTest extends TestCase
             (new InputDisplay())->spaceChar,
             (new HtmlField(new Span(new Position(2), length: 5)))->spaceChar,
         );
+    }
+
+    public function testRefusesNoCharacterForItsEmptyCells(): void
+    {
+        // Its drawing would repeat whatever character the Minitel showed last
+        $this->expectException(InvalidValueException::class);
+        $this->expectExceptionMessage('A field shows one character at least in its empty cells, not none');
+
+        new HtmlField(new Span(new Position(2), length: 5), spaceChar: '');
+    }
+
+    public function testTakesASpaceForItsEmptyCells(): void
+    {
+        self::assertSame(' ', (new HtmlField(new Span(new Position(2), length: 5), spaceChar: ' '))->spaceChar);
     }
 }

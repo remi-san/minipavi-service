@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Client\Html;
 
+use MiniPaviService\InvalidValueException;
 use MiniPaviService\Minitel\InputDisplay;
 use MiniPaviService\Minitel\Mask;
 use MiniPaviService\Minitel\Span;
@@ -21,13 +22,20 @@ final readonly class HtmlField
      * @param string $spaceChar drawn in its empty cells: its first character, one at least
      *                          (HtmlInput gives the one the gateway draws: InputDisplay's,
      *                          or the gateway's own when it has none)
+     *
+     * @throws InvalidValueException for an empty spaceChar: drawn() would repeat whatever
+     *                               character the Minitel showed last
      */
     public function __construct(
         public Span $span,
         public string $text = '',
         public ?Mask $mask = null,
         public string $spaceChar = InputDisplay::SPACE_CHAR,
-    ) {}
+    ) {
+        if ($spaceChar === '') {
+            throw new InvalidValueException('A field shows one character at least in its empty cells, not none');
+        }
+    }
 
     /**
      * Whether it is masked (a password's)
