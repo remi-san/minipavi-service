@@ -97,8 +97,8 @@ final readonly class KernelBuilder
      */
     public function withServiceUrl(string $serviceUrl): self
     {
-        return $this->withHandlerWiring($this->handlerWiring->withOrigin(
-            $serviceUrl === '' ? null : new ServiceUrl($serviceUrl),
+        return $this->withHandlerWiring($this->handlerWiring->withUrlSource(
+            $serviceUrl === '' ? null : new GivenServiceUrl(new ServiceUrl($serviceUrl)),
         ));
     }
 
@@ -106,7 +106,7 @@ final readonly class KernelBuilder
      * The scheme and host of the service's URLs are taken from each request (RequestOrigin),
      * instead of its URL (withServiceUrl()): the host from its Host header, which a client can
      * set to any host, to have the gateway sent elsewhere. For local development, where the
-     * gateway and browsers reach the service at different hosts
+     * gateway and browsers reach the service at different hosts: each request logs a warning
      *
      * @param string $trustedProxies the reverse proxies whose X-Forwarded-Proto is believed,
      *                               by IP addresses or ranges separated by commas, e.g. read
@@ -116,7 +116,9 @@ final readonly class KernelBuilder
      */
     public function withServiceUrlFromRequest(string $trustedProxies = ''): self
     {
-        return $this->withHandlerWiring($this->handlerWiring->withOrigin(new RequestOrigin($trustedProxies)));
+        return $this->withHandlerWiring($this->handlerWiring->withUrlSource(new ServiceUrlFromRequest(
+            new RequestOrigin($trustedProxies),
+        )));
     }
 
     /**
@@ -185,7 +187,7 @@ final readonly class KernelBuilder
         $signer = $this->serviceWiring->chosenSigner($this->logger) ?? throw new \LogicException(
             'No key signing the context: give one (withContextKey()), or say it is not signed (withUnsignedContext())',
         );
-        $origin = $this->handlerWiring->chosenOrigin() ?? throw new \LogicException(
+        $origin = $this->handlerWiring->chosenOrigin($this->logger) ?? throw new \LogicException(
             'No URL of the service: give it (withServiceUrl()), or say it is taken from the request (withServiceUrlFromRequest())',
         );
         $psr17 = new Psr17Factory();

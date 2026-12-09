@@ -4,32 +4,38 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Tests\Http;
 
+use MiniPaviService\Http\GivenServiceUrl;
 use MiniPaviService\Http\HandlerWiring;
 use MiniPaviService\Http\KernelBuilder;
 use MiniPaviService\Http\KeyContextSigning;
 use MiniPaviService\Http\PhpHeaderSender;
+use MiniPaviService\Http\ServiceUrlFromRequest;
 use MiniPaviService\Http\ServiceWiring;
 use MiniPaviService\Http\Url\RequestOrigin;
 use MiniPaviService\Http\Url\ServiceUrl;
 use MiniPaviService\Http\WiredService;
 use MiniPaviService\InvalidValueException;
 use MiniPaviService\Tests\Support\Http\HomeKernels;
+use MiniPaviService\Tests\Support\Http\MemoryLogger;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LogLevel;
 
 /**
  * Where the scheme and host of the service's URLs come from: the service's URL given, or the
  * request when the service says so, the last one given winning, and building with neither a
- * mistake. The HTML client's page shows the service's URL (the gateway's next URL) as its
+ * mistake; the request's logged with a warning. The HTML client's page shows the service's URL (the gateway's next URL) as its
  * title. Served in separate processes (HomeKernels::serve())
  */
+#[CoversClass(GivenServiceUrl::class)]
 #[CoversClass(HandlerWiring::class)]
 #[CoversClass(KernelBuilder::class)]
 #[CoversClass(KeyContextSigning::class)]
 #[CoversClass(PhpHeaderSender::class)]
 #[CoversClass(RequestOrigin::class)]
 #[CoversClass(ServiceUrl::class)]
+#[CoversClass(ServiceUrlFromRequest::class)]
 #[CoversClass(ServiceWiring::class)]
 #[CoversClass(WiredService::class)]
 final class KernelBuilderServiceUrlTest extends TestCase
@@ -133,5 +139,48 @@ final class KernelBuilderServiceUrlTest extends TestCase
         );
 
         self::assertStringContainsString('<title>http://example.org/Svc/index.php', $html);
+    }
+
+    #[RunInSeparateProcess]
+    public function testTheServiceUrlFromTheRequestIsLoggedWithAWarning(): void
+    {
+        $logger = new MemoryLogger();
+
+        HomeKernels::serve($this->builder->withLogger($logger)->withServiceUrlFromRequest(), query: '', path: 'web');
+
+        self::assertSame(
+            [[
+                LogLevel::WARNING,
+                "The service's URL is taken from the request's Host header, which a client can forge: set SERVICE_URL",
+            ]],
+            self::warnings($logger),
+        );
+    }
+
+    #[RunInSeparateProcess]
+    public function testDoesNotWarnWithTheServiceUrlGiven(): void
+    {
+        $logger = new MemoryLogger();
+
+        HomeKernels::serve(
+            $this->builder->withLogger($logger)->withServiceUrl('https://minitel.example.org'),
+            query: '',
+            path: 'web',
+        );
+
+        self::assertSame([], self::warnings($logger));
+    }
+
+    /**
+     * The level and message of each warning logged
+     *
+     * @return list<array{mixed, string}>
+     */
+    private static function warnings(MemoryLogger $logger): array
+    {
+        return array_values(array_map(
+            static fn(array $record): array => [$record[0], $record[1]],
+            array_filter($logger->records, static fn(array $record): bool => $record[0] === LogLevel::WARNING),
+        ));
     }
 }

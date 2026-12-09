@@ -26,33 +26,34 @@ use Psr\Log\LoggerInterface;
 final readonly class HandlerWiring
 {
     /**
-     * @param ?Origin $origin where the scheme and host of the service's URLs come from; null:
-     *                       not chosen yet
+     * @param ?ServiceUrlSource $urlSource where the scheme and host of the service's URLs come
+     *                                     from; null: not chosen yet
      * @param EmulatorConfig $emulator where the requests no handler nor client takes are sent
      * @param list<ConditionalRequestHandler> $handlers the service's, tried first
      * @param array<string, ServiceClient> $clients tried next, in this order, by name
      */
     public function __construct(
-        private ?Origin $origin = null,
+        private ?ServiceUrlSource $urlSource = null,
         private EmulatorConfig $emulator = new EmulatorConfig(),
         private array $handlers = [],
         private array $clients = [],
     ) {}
 
     /**
-     * This wiring, the scheme and host of the service's URLs from origin; null: not chosen
+     * This wiring, the scheme and host of the service's URLs from urlSource; null: not chosen
      */
-    public function withOrigin(?Origin $origin): self
+    public function withUrlSource(?ServiceUrlSource $urlSource): self
     {
-        return new self($origin, $this->emulator, $this->handlers, $this->clients);
+        return new self($urlSource, $this->emulator, $this->handlers, $this->clients);
     }
 
     /**
-     * Where the service chose its URLs' scheme and host to come from; null if it chose nowhere
+     * Where the service chose its URLs' scheme and host to come from (ServiceUrlSource::origin(),
+     * logging to logger); null if it chose nowhere
      */
-    public function chosenOrigin(): ?Origin
+    public function chosenOrigin(LoggerInterface $logger): ?Origin
     {
-        return $this->origin;
+        return $this->urlSource?->origin($logger);
     }
 
     /**
@@ -60,7 +61,7 @@ final readonly class HandlerWiring
      */
     public function withEmulator(EmulatorConfig $emulator): self
     {
-        return new self($this->origin, $emulator, $this->handlers, $this->clients);
+        return new self($this->urlSource, $emulator, $this->handlers, $this->clients);
     }
 
     /**
@@ -68,7 +69,7 @@ final readonly class HandlerWiring
      */
     public function withHandler(ConditionalRequestHandler $handler): self
     {
-        return new self($this->origin, $this->emulator, [...$this->handlers, $handler], $this->clients);
+        return new self($this->urlSource, $this->emulator, [...$this->handlers, $handler], $this->clients);
     }
 
     /**
@@ -81,7 +82,7 @@ final readonly class HandlerWiring
         $clients = $this->clients;
         $clients[$client->name()] = $client;
 
-        return new self($this->origin, $this->emulator, $this->handlers, $clients);
+        return new self($this->urlSource, $this->emulator, $this->handlers, $clients);
     }
 
     /**

@@ -115,9 +115,9 @@ KernelBuilder::for($router, $messages)
     URL;
   - `withServiceUrlFromRequest()`: the scheme and host are taken from each request
     (`RequestOrigin`), with the reverse proxies whose `X-Forwarded-Proto` is believed
-    (`TRUSTED_PROXIES`). The host is then the request's `Host` header, which any client can
-    set: for local development, where the gateway and browsers reach the service at different
-    hosts.
+    (`TRUSTED_PROXIES`), and a warning is logged on each request (to set `SERVICE_URL`). The
+    host is then the request's `Host` header, which any client can set: for local
+    development, where the gateway and browsers reach the service at different hosts.
 
   What else a service doesn't give has a default:
   - `withLogger()`: where every part logs (default: nowhere);
