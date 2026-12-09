@@ -56,19 +56,22 @@ final readonly class HtmlForm
     ) {}
 
     /**
-     * The page showing the screen (from its last clear screen, what still shows), with the
-     * fields of the input, the keys, and, hidden, the context and input to post back
+     * The page showing its screen (from its last clear screen, what still shows), with the
+     * fields of its input, the keys, and, hidden, its context and input to post back. Without
+     * an input, it posts back its lines as they are, those the gateway still has
      *
      * @param string $serviceUrl URL of the service's script: the page's title, in the browser,
      *                           and where its font is (HtmlPath::Font)
      */
-    public function render(Vdt $screen, string $context, ?HtmlInput $input, string $serviceUrl): string
+    public function render(HtmlPageState $page, string $serviceUrl): string
     {
-        $screen = $this->clearScreens->fromLast($screen);
+        $screen = $this->clearScreens->fromLast($page->screen);
+        $input = $page->input;
         $hidden =
-            self::hidden(self::CONTEXT, $context)
+            self::hidden(self::CONTEXT, $page->context)
             . self::hidden(self::INPUT, $input === null ? '' : $this->inputs->encode($input))
-            . self::hidden(self::SCREEN, base64_encode($screen->toString()));
+            . self::hidden(self::SCREEN, base64_encode($screen->toString()))
+            . ($input === null ? self::hiddenLines($page->lines) : '');
 
         return (
             '<!doctype html><html><head><meta charset="utf-8">'
@@ -80,7 +83,7 @@ final readonly class HtmlForm
             . self::STYLE
             . '</style></head>'
             . '<body><form method="post" class="page">'
-            . $this->renderer->render(Screen::of($screen), $this->fields($input))
+            . $this->renderer->render(self::screenUnder($input, Screen::of($screen)), $this->fields($input))
             . $hidden
             . $this->keys($input)
             . '</form></body></html>'
@@ -93,12 +96,10 @@ final readonly class HtmlForm
      *
      * @param string $serviceUrl URL of the service's script (render())
      */
-    public function renderLeaving(Vdt $screen, string $context, ?HtmlInput $input, string $serviceUrl): string
+    public function renderLeaving(HtmlPageState $page, string $serviceUrl): string
     {
         return $this->render(
-            $screen->append(Vdt::line0($this->messages->get(FrameworkMessage::WebLeave))),
-            $context,
-            $input,
+            $page->withDrawn(Vdt::line0($this->messages->get(FrameworkMessage::WebLeave))),
             $serviceUrl,
         );
     }
@@ -116,13 +117,31 @@ final readonly class HtmlForm
 
         return new PostedForm(
             $key,
-            $form->texts(self::CONTENT),
             new HtmlPageState(
                 new Vdt((string) base64_decode($form->text(self::SCREEN), strict: true)),
                 $this->inputs->decode($form->text(self::INPUT)),
                 $form->text(self::CONTEXT),
+                $form->texts(self::CONTENT),
             ),
         );
+    }
+
+    /**
+     * The screen under the fields of the input, if any (HtmlInput::over())
+     */
+    private static function screenUnder(?HtmlInput $input, Screen $screen): Screen
+    {
+        return $input?->over($screen) ?? $screen;
+    }
+
+    /**
+     * Lines posted back as they are, as the content, hidden
+     *
+     * @param list<string> $lines
+     */
+    private static function hiddenLines(array $lines): string
+    {
+        return implode('', array_map(static fn(string $line) => self::hidden(self::CONTENT . '[]', $line), $lines));
     }
 
     /**
@@ -135,7 +154,7 @@ final readonly class HtmlForm
         foreach ($input->fields ?? [] as $index => $field) {
             $fields .=
                 '<input class="field"'
-                . ($field->masked ? ' type="password"' : '')
+                . ($field->isMasked() ? ' type="password"' : '')
                 . ' name="'
                 . self::CONTENT
                 . '[]" maxlength="'

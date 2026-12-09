@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Vdt\Screen;
 
+use MiniPaviService\Minitel\Span;
 use MiniPaviService\Vdt\Vdt;
 
 /**
@@ -33,6 +34,25 @@ final readonly class Screen
     public function cell(int $row, int $col): ?Cell
     {
         return $this->cells[$row][$col] ?? null;
+    }
+
+    /**
+     * The screen with the cells of the span blank: each a space in its attributes (and the
+     * part of a bigger character it showed, now of a space); an empty cell stays empty
+     */
+    public function blanked(Span $span): self
+    {
+        $cells = $this->cells;
+        $row = $span->start->row;
+        for ($col = $span->start->col; $col <= $span->lastColumn(); $col++) {
+            $cell = $cells[$row][$col] ?? null;
+            if ($cell === null) {
+                continue;
+            }
+            $cells[$row][$col] = new Cell(' ', $cell->attributes, $cell->part);
+        }
+
+        return new self($cells);
     }
 
     /**

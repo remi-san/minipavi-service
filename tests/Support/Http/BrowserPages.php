@@ -9,6 +9,7 @@ use DOMElement;
 use DOMXPath;
 use MiniPaviService\Client\Html\HtmlRenderer;
 use MiniPaviService\Minitel\Position;
+use MiniPaviService\Minitel\ScreenSize;
 use PHPUnit\Framework\Assert;
 
 /**
@@ -70,6 +71,37 @@ final class BrowserPages
     }
 
     /**
+     * What the browser posts when the key is pressed on the page: each input of the form as it
+     * is filled (hidden, or a field), those whose name ends in [] as a list under the name
+     * without it, as PHP reads them
+     *
+     * @return array<string, string|list<string>>
+     */
+    public static function posted(string $html, string $key): array
+    {
+        $form = ['key' => $key];
+        $lists = [];
+        foreach (self::elements($html, query: '//form//input[@name]') as $input) {
+            $name = $input->getAttribute('name');
+            if (str_ends_with($name, '[]')) {
+                $lists[substr($name, offset: 0, length: -2)][] = $input->getAttribute('value');
+                continue;
+            }
+            $form[$name] = $input->getAttribute('value');
+        }
+
+        return $form + $lists;
+    }
+
+    /**
+     * A row of the screen the page shows, as text (row 0 is the status line)
+     */
+    public static function shownLine(string $html, int $row): string
+    {
+        return mb_substr(self::shownText($html), start: $row * ScreenSize::COLS, length: ScreenSize::COLS);
+    }
+
+    /**
      * Text the page shows: its screen's cells, without the fields over it
      */
     public static function shownText(string $html): string
@@ -91,7 +123,7 @@ final class BrowserPages
      */
     public static function fieldInputs(): string
     {
-        return '//input[@name="content[]"]';
+        return '//input[@name="content[]"][not(@type="hidden")]';
     }
 
     /**

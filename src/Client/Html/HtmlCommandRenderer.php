@@ -79,12 +79,7 @@ final readonly class HtmlCommandRenderer implements CommandSender
     public function callService(ServiceCallCommand $command): string
     {
         if ($command->url !== $this->serviceUrl) {
-            return $this->form->renderLeaving(
-                $this->page->screen,
-                $this->page->context,
-                $this->page->input,
-                $this->serviceUrl,
-            );
+            return $this->form->renderLeaving($this->page, $this->serviceUrl);
         }
         $page = $this->page->after($this->response);
         $response = $this->calls->call($command->mode, $page->context);
@@ -100,8 +95,6 @@ final readonly class HtmlCommandRenderer implements CommandSender
      */
     private function shown(?HtmlInput $input): string
     {
-        $page = $this->page->after($this->response);
-
-        return $this->form->render($page->screen, $page->context, $input, $this->serviceUrl);
+        return $this->form->render($this->page->after($this->response, $input), $this->serviceUrl);
     }
 }

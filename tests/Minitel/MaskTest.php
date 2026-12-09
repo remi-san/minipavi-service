@@ -71,4 +71,12 @@ final class MaskTest extends TestCase
 
         (new Mask('*'))->checkPrefill('');
     }
+
+    public function testShowsItsCharacterForEachOneTyped(): void
+    {
+        $mask = new Mask('*');
+
+        // An accented letter is one character typed
+        self::assertSame(['****', ''], [$mask->shown('café'), $mask->shown('')]);
+    }
 }
