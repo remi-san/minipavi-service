@@ -273,7 +273,8 @@ KernelBuilder::for($router, $messages)
       makes of its command): the `InputField` of an `InputCommand` (a text field, or a
       message of several lines), one input per line, or the fields of a `FormCommand`'s
       form, one input per field in their order, each at its position and size, a masked one
-      as a password input;
+      as a password input, hiding what is drawn under it (the gateway draws a field over
+      it);
     - the 8 **function keys** under the screen, in the Minitel's 2 × 4 layout, those the
       input doesn't accept (`validwith`, and Sommaire for a form) disabled; Enter in a field
       presses Envoi;
@@ -285,6 +286,14 @@ KernelBuilder::for($router, $messages)
       last clear screen, with what still shows of what came before it: row 0, and the
       character a REP after it repeats; `ClearScreens::fromLast()`). The page's screen, input
       and context come back with the key as the client's state (`HtmlPageState`).
+
+    **What was typed** stays, as the gateway keeps it: it empties the lines typed in an input
+    only for a new input command, and sends them again with each key until then. So a page
+    without input (after a response waiting for a key, or a call past the limit) posts back,
+    hidden, the lines typed in the last input, which go with its keys and its calls at once
+    (`HtmlPageState::$lines`). And it still shows that input as the Minitel does, as it was
+    typed in (each field's empty cells' character, then its text, or its mask), under what the
+    responses drew since (`HtmlInput::drawn()`).
 
     A response **calling this service at once** (a `ServiceCallCommand` to the service's own
     URL) is made at once, as the gateway does, without waiting for a key (`HtmlServiceCalls`):
@@ -937,7 +946,8 @@ elements are drawn in order:
   cursor reaches it in a `<form>`), so `Page::inputCommand()` throws an
   `InvalidValueException` for a text to prefill it with (an empty one is fine). On a page
   with `echo="on"`, the Minitel itself shows what is typed, in clear. `HtmlClient` shows a
-  masked field as a password input (`type="password"`), with the browser's own dots.
+  masked field as a password input (`type="password"`), with the browser's own dots, and,
+  once it is sent, the mask for each character typed, as the Minitel does.
 - Colors: black, red, green, yellow, blue, magenta, cyan, white.
 - Without them, `row` and `col` are 1 (`row` is 0 in a `<foreach>`: the item's first row);
   `color` is white for `<text>` and `<line>`, green for `<key>` and `<endkey>`; a `<text>` is
