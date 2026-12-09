@@ -17,6 +17,7 @@ use MiniPaviService\Core\Service;
 use MiniPaviService\Core\Sessions;
 use MiniPaviService\Gateway\Command\CallMode;
 use MiniPaviService\Gateway\Command\InputCommand;
+use MiniPaviService\Gateway\Command\PrefilledCommand;
 use MiniPaviService\Gateway\Command\ServiceCallCommand;
 use MiniPaviService\Gateway\Command\WaitForKeyCommand;
 use MiniPaviService\Gateway\GatewayRequest;
@@ -37,8 +38,8 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * What the service sends for each response of a controller, as the gateway sees it
- * (Service::handle()): the content and the command, and the state and parameters the
- * controller runs on with the next key
+ * (Service::handle()): the content and the command, the context sent with them, and the state
+ * and parameters the controller runs on with the next key
  */
 #[CoversClass(DisplayPage::class)]
 #[CoversClass(KeepingResponse::class)]
@@ -49,6 +50,10 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(Service::class)]
 #[CoversClass(Sessions::class)]
 #[CoversClass(GatewayResponse::class)]
+#[CoversClass(CallMode::class)]
+#[CoversClass(PrefilledCommand::class)]
+#[CoversClass(ServiceCallCommand::class)]
+#[CoversClass(WaitForKeyCommand::class)]
 final class ServiceResponsesTest extends TestCase
 {
     private RecordingService $service;
