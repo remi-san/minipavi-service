@@ -6,6 +6,7 @@ namespace MiniPaviService\Client;
 
 use MiniPaviService\Gateway\GatewayRequest;
 use MiniPaviService\Gateway\GatewayResponse;
+use MiniPaviService\Gateway\Responder;
 use Psr\Http\Message\ResponseInterface;
 
 /**
@@ -22,6 +23,10 @@ interface ClientExchange
 
     /**
      * The HTTP response giving the service's response
+     *
+     * @param Responder $service the service that gave it, to call again where the client does
+     *                           what the gateway would (HtmlClient: a call to this service, at
+     *                           once)
      */
-    public function respond(GatewayResponse $response): ResponseInterface;
+    public function respond(GatewayResponse $response, Responder $service): ResponseInterface;
 }

@@ -8,6 +8,7 @@ use MiniPaviService\Client\MiniPavi\MiniPaviClient;
 use MiniPaviService\Controller\Parameters\NoParameters;
 use MiniPaviService\Controller\Request;
 use MiniPaviService\Controller\Response\DisplayPage;
+use MiniPaviService\Controller\Response\RunCommand;
 use MiniPaviService\Core\Context\ContextSerializer;
 use MiniPaviService\Core\Context\Signing\ContextSigner;
 use MiniPaviService\Core\Context\Signing\ForgedContextException;
@@ -22,6 +23,8 @@ use MiniPaviService\Message\FrameworkMessage;
 use MiniPaviService\Message\MessagesXmlParser;
 use MiniPaviService\Minitel\ConnectionCode;
 use MiniPaviService\Minitel\FunctionKey;
+use MiniPaviService\Tests\Support\Http\BrowserPages;
+use MiniPaviService\Tests\Support\Http\HtmlClients;
 use MiniPaviService\Tests\Support\Http\HttpRequests;
 use MiniPaviService\Tests\Support\Http\MemoryClient;
 use MiniPaviService\Tests\Support\Http\MemoryLogger;
@@ -35,6 +38,8 @@ use Psr\Log\LogLevel;
 #[CoversClass(ServiceRunner::class)]
 final class ServiceRunnerTest extends TestCase
 {
+    private const HOME_CONTEXT = '{"route":"home","states":{"home":"read-input"},"parameters":{"home":{}}}';
+
     private MemoryLogger $logger;
 
     private Service $service;
@@ -245,6 +250,49 @@ final class ServiceRunnerTest extends TestCase
     /**
      * The service of the tests, signing its contexts with signer
      */
+    /**
+     * In the web view, a connectTo() the service's own URL is a new connection, as the
+     * gateway's DIRECTCNX: made at once, its context sent empty, it starts a new session at
+     * the default route, whose context the next key goes on with
+     */
+    public function testTheWebViewConnectsToTheServiceItselfAsANewSession(): void
+    {
+        $signer = new HmacContextSigner(new SystemClock(), 'secret');
+        $router = (new RouterBuilder('home'))
+            ->addRoute('home', new CallbackController(NoParameters::class, static fn(
+                Request $request,
+            ) => $request->functionKey() === FunctionKey::Send
+                ? RunCommand::connectTo(HtmlClients::SERVICE_URL, Vdt::text('Bye'))
+                : new DisplayPage(Vdt::text('Home'))))
+            ->build();
+        $service = new Service(
+            new Sessions(new ContextSerializer($router, $signer), $router),
+            (new MessagesXmlParser())->defaults(),
+            logger: $this->logger,
+        );
+        $runner = new ServiceRunner($service, HtmlClients::client());
+        $home = (string) $runner->handle(HttpRequests::posting('Mozilla/5.0', [], []))->getBody();
+
+        $html = (string) $runner->handle(HttpRequests::posting('Mozilla/5.0', [], ['key' => 'ENVOI']
+        + BrowserPages::hiddenValues($home)))->getBody();
+
+        self::assertSame('HomeByeHome', trim(BrowserPages::shownText($html)));
+        $context = BrowserPages::hiddenValues($html)['context'] ?? '';
+        self::assertSame(self::HOME_CONTEXT, $signer->verify($context));
+        // The next key goes on in the new session
+        $next = (string) $runner->handle(HttpRequests::posting('Mozilla/5.0', [], ['key' => 'SUITE']
+        + BrowserPages::hiddenValues($html)))->getBody();
+        self::assertSame('HomeByeHomeHome', trim(BrowserPages::shownText($next)));
+        // Connections only, no error: the connection, then the DIRECTCNX
+        self::assertSame(
+            [
+                [LogLevel::INFO, 'Connection', ['fctn' => 'CNX']],
+                [LogLevel::INFO, 'Connection', ['fctn' => 'DIRECTCNX']],
+            ],
+            $this->logger->records,
+        );
+    }
+
     private function signingService(ContextSigner $signer): Service
     {
         $router = (new RouterBuilder('home'))

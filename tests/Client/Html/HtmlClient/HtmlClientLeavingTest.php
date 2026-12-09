@@ -11,10 +11,8 @@ use MiniPaviService\Client\Html\HtmlField;
 use MiniPaviService\Client\Html\HtmlForm;
 use MiniPaviService\Client\Html\HtmlPageState;
 use MiniPaviService\Client\Html\PostedForm;
-use MiniPaviService\Gateway\Command\CallMode;
 use MiniPaviService\Gateway\Command\FormCommand;
 use MiniPaviService\Gateway\Command\InputCommand;
-use MiniPaviService\Gateway\Command\ServiceCallCommand;
 use MiniPaviService\Gateway\GatewayResponse;
 use MiniPaviService\Message\FrameworkMessage;
 use MiniPaviService\Message\MessagesXmlParser;
@@ -28,6 +26,7 @@ use MiniPaviService\Minitel\Span;
 use MiniPaviService\Tests\Support\Http\BrowserPages;
 use MiniPaviService\Tests\Support\Http\HtmlClients;
 use MiniPaviService\Tests\Support\Http\HttpRequests;
+use MiniPaviService\Tests\Support\Http\QueuedResponder;
 use MiniPaviService\Vdt\Vdt;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -80,23 +79,6 @@ final class HtmlClientLeavingTest extends TestCase
         self::assertSame(['ENVOI'], BrowserPages::enabledKeys($html));
     }
 
-    public function testCallingTheServiceIsntLeaving(): void
-    {
-        $html = HtmlClients::page(
-            new GatewayResponse(
-                Vdt::position(new Position(row: 1))->append(Vdt::text('Ici')),
-                '{}',
-                new ServiceCallCommand(HtmlClients::SERVICE_URL, CallMode::Direct),
-            ),
-        );
-
-        self::assertStringContainsString('Ici', BrowserPages::shownText($html));
-        self::assertStringNotContainsString(
-            (new MessagesXmlParser())->defaults()->get(FrameworkMessage::WebLeave),
-            BrowserPages::shownText($html),
-        );
-    }
-
     public function testFormIsShownAgainWhenLeavingIsBlocked(): void
     {
         $page = HtmlClients::page(new GatewayResponse(new Vdt(), '{}', command: new FormCommand(
@@ -112,7 +94,9 @@ final class HtmlClientLeavingTest extends TestCase
             HttpRequests::posting('Mozilla/5.0', [], $form),
             HtmlClients::SERVICE_URL,
         );
-        $html = (string) $exchange->respond(new GatewayResponse(new Vdt(), '{}', HtmlClients::leaving()))->getBody();
+        $html = (string) $exchange
+            ->respond(new GatewayResponse(new Vdt(), '{}', HtmlClients::leaving()), new QueuedResponder())
+            ->getBody();
 
         self::assertSame(['Rémi', 'Lyon'], $exchange->request()->content);
         // As the page showed it
@@ -141,7 +125,9 @@ final class HtmlClientLeavingTest extends TestCase
         );
 
         // Shown again when leaving the service is blocked: no field
-        $html = (string) $exchange->respond(new GatewayResponse(new Vdt(), '{}', HtmlClients::leaving()))->getBody();
+        $html = (string) $exchange
+            ->respond(new GatewayResponse(new Vdt(), '{}', HtmlClients::leaving()), new QueuedResponder())
+            ->getBody();
         self::assertSame([], BrowserPages::fields($html));
     }
 }

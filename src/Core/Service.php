@@ -6,6 +6,7 @@ namespace MiniPaviService\Core;
 
 use MiniPaviService\Gateway\GatewayRequest;
 use MiniPaviService\Gateway\GatewayResponse;
+use MiniPaviService\Gateway\Responder;
 use MiniPaviService\Message\FrameworkMessage;
 use MiniPaviService\Message\Messages;
 use MiniPaviService\Message\MessagesException;
@@ -20,7 +21,7 @@ use Psr\Log\NullLogger;
  * route until a response responds to the gateway (RequestFlow). It owns the context. Without
  * I/O: the gateway client (MiniPaviClient) reads the request and sends the response.
  */
-final class Service
+final class Service implements Responder
 {
     private Messages $messages;
 

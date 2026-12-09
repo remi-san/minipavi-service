@@ -44,9 +44,13 @@ interface ScreenListener
     public function clearLine(Position $position, Attributes $attributes, ?Zone $delimiter): void;
 
     /**
-     * FF: the screen cleared but row 0, the status line, which stays; the cursor home
+     * FF: the screen cleared but row 0, the status line, which stays; the cursor home. The
+     * last character drawn before it stays too, as the one a REP after it draws again
+     *
+     * @param ?string $last the bytes of the last character drawn (Pen); null before the first
+     *                      one, when a REP draws the character printed before the content
      */
-    public function clear(): void;
+    public function clear(?string $last): void;
 
     /**
      * Bytes sent as they are, which don't change what the screen shows (protocol, cursor on

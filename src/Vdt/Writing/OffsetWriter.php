@@ -91,7 +91,7 @@ final readonly class OffsetWriter implements ScreenListener
         $this->out->priorCharacter($position, $attributes, $delimiter);
     }
 
-    public function clear(): void
+    public function clear(?string $last): void
     {
         $this->shown->clear();
         $this->out->clear();

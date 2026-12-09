@@ -7,6 +7,7 @@ namespace MiniPaviService\Client\MiniPavi;
 use MiniPaviService\Client\ClientExchange;
 use MiniPaviService\Gateway\GatewayRequest;
 use MiniPaviService\Gateway\GatewayResponse;
+use MiniPaviService\Gateway\Responder;
 use Nyholm\Psr7\Response;
 use Psr\Http\Message\ResponseInterface;
 
@@ -39,9 +40,9 @@ final readonly class MiniPaviExchange implements ClientExchange
 
     /**
      * The response, as the gateway is sent it (MiniPaviCommandWriter), as the body of the HTTP
-     * response
+     * response. The gateway calls the service again itself
      */
-    public function respond(GatewayResponse $response): ResponseInterface
+    public function respond(GatewayResponse $response, Responder $service): ResponseInterface
     {
         return new Response(200, [], (new MiniPaviCommandWriter($this->gateway, $response, $this->serviceUrl))->body());
     }

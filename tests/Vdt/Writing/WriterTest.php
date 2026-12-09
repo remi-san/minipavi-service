@@ -101,6 +101,24 @@ final class WriterTest extends TestCase
     }
 
     /**
+     * Row 1 refuses a tall size: a tall character there, its top half on row 0, gets it on
+     * the last row, from which LF wraps to row 1. The next one at its side needs no more
+     */
+    public function testWritesATallCharacterOnRowOneFromTheLastRow(): void
+    {
+        $tall = Attributes::defaults()->withSize(CharacterSize::DoubleHeight);
+        $writer = new Writer();
+        $writer->glyph(new Position(row: 1, col: 5), bytes: 'A', attributes: $tall, zone: Zone::none());
+        $writer->glyph(new Position(row: 1, col: 6), bytes: 'B', attributes: $tall, zone: Zone::none());
+
+        $written = $writer->vdt();
+        self::assertSame("\x1F\x41\x45\x1F\x58\x45\x1B\x4D\x0AAB", $written);
+        $screen = Screen::of(new Vdt($written));
+        self::assertSame(['AB', 'AB'], [trim($screen->line(0)), trim($screen->line(1))]);
+        self::assertSame(2, $screen->cell(0, 5)?->attributes->height());
+    }
+
+    /**
      * The cursor stays where a CAN clears from, and goes home with a clear screen
      */
     public function testKnowsWhereTheCursorIsAfterAClearLineOrAClearScreen(): void

@@ -117,10 +117,10 @@ final readonly class HtmlForm
         return new PostedForm(
             $key,
             $form->texts(self::CONTENT),
-            $form->text(self::CONTEXT),
             new HtmlPageState(
                 new Vdt((string) base64_decode($form->text(self::SCREEN), strict: true)),
                 $this->inputs->decode($form->text(self::INPUT)),
+                $form->text(self::CONTEXT),
             ),
         );
     }

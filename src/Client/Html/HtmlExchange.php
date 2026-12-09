@@ -7,13 +7,15 @@ namespace MiniPaviService\Client\Html;
 use MiniPaviService\Client\ClientExchange;
 use MiniPaviService\Gateway\GatewayRequest;
 use MiniPaviService\Gateway\GatewayResponse;
+use MiniPaviService\Gateway\Responder;
 use Nyholm\Psr7\Response;
 use Psr\Http\Message\ResponseInterface;
 
 /**
  * A request of HtmlClient's page, responded to with the next page: the response's screen drawn
- * over the screen the page showed, its input fields and the function keys; or, for a response
- * calling another service (ServiceCallCommand), the page as it was, with
+ * over the screen the page showed, its input fields and the function keys. A response calling
+ * this service (ServiceCallCommand) calls it at once, as the gateway does, the next page showing
+ * both responses; one calling another service shows the page as it was, with
  * FrameworkMessage::WebLeave on line 0
  */
 final readonly class HtmlExchange implements ClientExchange
@@ -41,16 +43,17 @@ final readonly class HtmlExchange implements ClientExchange
 
     /**
      * The next page (HtmlCommandRenderer): the response's screen drawn over the one the page
-     * showed, its input fields and the keys; for a response calling another service, the page
+     * showed, its input fields and the keys; for a response calling this service, the service
+     * called at once with service (HtmlServiceCalls); for one calling another service, the page
      * as it was, with FrameworkMessage::WebLeave on line 0
      */
-    public function respond(GatewayResponse $response): ResponseInterface
+    public function respond(GatewayResponse $response, Responder $service): ResponseInterface
     {
         $html = (new HtmlCommandRenderer(
             $this->form,
+            new HtmlServiceCalls($service, $this->request),
             $response,
             $this->page,
-            $this->request->context,
             $this->serviceUrl,
         ))->html();
 
