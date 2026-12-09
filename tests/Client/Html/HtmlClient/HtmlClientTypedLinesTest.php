@@ -284,6 +284,23 @@ final class HtmlClientTypedLinesTest extends TestCase
         self::assertSame('Type: Z.........', rtrim(BrowserPages::shownLine($waiting, row: 1)));
     }
 
+    public function testAFieldStaysDrawnUnderANewInputElsewhere(): void
+    {
+        // Without clearing the screen, the gateway draws the new field elsewhere: the one typed
+        // in still shows
+        $elsewhere = self::typedIn(
+            self::textField(),
+            ['XY'],
+            new GatewayResponse(new Vdt(), '{}', new InputCommand(new InputField(new Span(new Position(3, 7), 10)))),
+        );
+
+        self::assertSame('Type: XY........', rtrim(BrowserPages::shownLine($elsewhere, row: 1)));
+        self::assertSame(
+            [['value' => '', 'style' => BrowserPages::place(new Position(3, 7), length: 10)]],
+            BrowserPages::fields($elsewhere),
+        );
+    }
+
     public function testAFieldHidesWhatTheServiceDrewUnderIt(): void
     {
         // The gateway draws the field after the response's content, over it
