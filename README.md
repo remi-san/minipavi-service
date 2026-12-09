@@ -129,6 +129,9 @@ KernelBuilder::for($router, $messages)
     a client already given replaces it, in its place (e.g. another gateway client), with the
     resources its pages load (`ServiceClient`'s last argument, `ConditionalRequestHandler`s
     tried before it: `web`'s font);
+  - `withContextLifetime()`: the seconds a signed context is valid for (default: 4 hours,
+    `HmacContextSigner::LIFETIME`, see below); under a second, with a key, makes `build()`
+    throw an `InvalidValueException`;
   - `withMaxPageChanges()`: the page changes allowed in one request (default: 10, see below;
     0 forbids them; a negative number makes `build()` throw an `InvalidValueException`);
   - `withFont()`: the TrueType font of the HTML client's screen (default: the framework's
@@ -213,24 +216,34 @@ KernelBuilder::for($router, $messages)
   `Service` takes its **`Core\Context\ContextSerializer`** (`KernelBuilder` gives it), which signs the
   context of each response and checks the one of each request it reads with a
   **`Core\Context\Signing\ContextSigner`** (that of a connection, a disconnection or a
-  background call isn't read, so it isn't checked). **`HmacContextSigner`** signs it with an
-  HMAC-SHA256 of a secret key (`<signature>.<context>`), **`UnsignedContext`** doesn't. A context
-  the signer didn't sign (`ForgedContextException`) is responded to as one that can't be read
-  (`UnreadableContextException`: not a JSON object), with the error response of `Service`
-  (below): logged as an error, `FrameworkMessage::Error` on line 0.
+  background call isn't read, so it isn't checked). **`HmacContextSigner`** signs it, with its
+  expiry, with an HMAC-SHA256 of a secret key (`<signature>.<expiry>.<context>`, the expiry in
+  seconds since the Unix epoch, the time read from a PSR-20 clock: `SystemClock` in
+  `KernelBuilder`), **`UnsignedContext`** doesn't. A context the signer didn't sign
+  (`ForgedContextException`), or one past its expiry (`ExpiredContextException`), is
+  responded to as one that can't be read (`UnreadableContextException`: not a JSON object),
+  with the error response of `Service` (below): logged as an error, `FrameworkMessage::Error`
+  on line 0. Each response signs its context again, expiring its lifetime later
+  (`HmacContextSigner::LIFETIME`, 4 hours, or `KernelBuilder::withContextLifetime()`): the
+  lifetime bounds the time between two keys of a session, not its length. The gateway
+  disconnects an idle Minitel long before (MiniPavi's inactivity timeout, 600 s on the local
+  stack); a browser has no such timeout, and 4 hours lets a page left open for a meeting or a
+  meal still respond, while a context taken from a session can't be sent again the next day.
+  An unsigned context doesn't expire.
   Keep the key out of the repository: the services read it from the environment,
   **`CONTEXT_SECRET`** (`openssl rand -base64 32`); `KernelBuilder::build()` refuses to run
   without it, unless the service says the context isn't signed (`withUnsignedContext()`).
   Changing the key makes the contexts of sessions in progress forged: the next function key of
-  their users gets the error response, and the one after it runs the default route. A
-  serializer without signer (`new ContextSerializer($router)`) doesn't sign it
+  their users gets the error response, and the one after it runs the default route; so does
+  updating from a version of the framework signing another format (before the expiry was
+  signed). A serializer without signer (`new ContextSerializer($router)`) doesn't sign it
   (`UnsignedContext`), nor does a `ServiceTester` given no key.
   **What signing doesn't do**: it stops a user from changing the context, not from sending
-  one the service signed again, nor from reading it. Anyone who has a signed context (in the
-  browser's hidden `context` field, or posted to the service as the gateway does) can send it
-  back, from any session, and a user can send back an older context of their own session,
-  undoing what a controller kept since. It isn't encrypted either: its routes, states and
-  parameters can be read. The context is for navigation state only (where the user is, the
+  one the service signed again within its lifetime, nor from reading it. Anyone who has a
+  signed context (in the browser's hidden `context` field, or posted to the service as the
+  gateway does) can send it back until it expires, from any session, and a user can send back
+  an older context of their own session, undoing what a controller kept since. It isn't
+  encrypted either: its routes, states and parameters can be read. The context is for navigation state only (where the user is, the
   page of a list, a search): anything a user mustn't undo or see (authentication, payment,
   quotas) belongs in the service's own storage. Two clients:
   - **`MiniPaviClient`** (in `Client\MiniPavi\`), for the MiniPavi gateway, through a **`MiniPaviGateway`**, which
