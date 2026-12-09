@@ -23,6 +23,7 @@ use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Span;
 use MiniPaviService\Tests\Support\Http\HttpRequests;
 use MiniPaviService\Tests\Support\Http\MemoryMiniPaviGateway;
+use MiniPaviService\Tests\Support\Http\QueuedResponder;
 use MiniPaviService\Vdt\Vdt;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -83,7 +84,7 @@ final class MiniPaviClientTest extends TestCase
 
         (new MiniPaviClient($gateway))
             ->unreadable('http://services/Other/index.php')
-            ->respond(new GatewayResponse($vdt, '{}'));
+            ->respond(new GatewayResponse($vdt, '{}'), new QueuedResponder());
 
         self::assertSame([['waitForKey', $vdt, 'http://services/Other/index.php', '{}']], $gateway->sent);
     }
@@ -93,7 +94,10 @@ final class MiniPaviClientTest extends TestCase
         $gateway = new MemoryMiniPaviGateway(new GatewayRequest(FunctionKey::Send));
         $vdt = new Vdt('Hello');
 
-        $httpResponse = $this->exchange($gateway)->respond(new GatewayResponse($vdt, '{"route":"home"}'));
+        $httpResponse = $this->exchange($gateway)->respond(
+            new GatewayResponse($vdt, '{"route":"home"}'),
+            new QueuedResponder(),
+        );
 
         self::assertSame(200, $httpResponse->getStatusCode());
         self::assertSame('response 1', (string) $httpResponse->getBody());
@@ -107,7 +111,7 @@ final class MiniPaviClientTest extends TestCase
         $vdt = new Vdt('Code ?');
         $input = new InputCommand(new InputField(new Span(new Position(20, 5), 10)), InputValues::lines('abc'));
 
-        $this->exchange($gateway)->respond(new GatewayResponse($vdt, '{}', command: $input));
+        $this->exchange($gateway)->respond(new GatewayResponse($vdt, '{}', command: $input), new QueuedResponder());
 
         self::assertSame([['readInput', $vdt, self::SERVICE_URL, '{}', $input]], $gateway->sent);
     }
@@ -118,7 +122,7 @@ final class MiniPaviClientTest extends TestCase
         $vdt = new Vdt('Nom ?');
         $form = new FormCommand(new InputForm([new FormField('name', new Span(new Position(20, 5), 10))]));
 
-        $this->exchange($gateway)->respond(new GatewayResponse($vdt, '{}', command: $form));
+        $this->exchange($gateway)->respond(new GatewayResponse($vdt, '{}', command: $form), new QueuedResponder());
 
         self::assertSame([['readForm', $vdt, self::SERVICE_URL, '{}', $form]], $gateway->sent);
     }
@@ -130,7 +134,7 @@ final class MiniPaviClientTest extends TestCase
 
         $call = new ServiceCallCommand('https://example.org/service', CallMode::Connect);
 
-        $this->exchange($gateway)->respond(new GatewayResponse($vdt, '{}', $call));
+        $this->exchange($gateway)->respond(new GatewayResponse($vdt, '{}', $call), new QueuedResponder());
 
         self::assertSame([['callService', $vdt, '{}', $call]], $gateway->sent);
     }

@@ -36,6 +36,7 @@ use MiniPaviService\Tests\Support\Http\BrowserPages;
 use MiniPaviService\Tests\Support\Http\HtmlClients;
 use MiniPaviService\Tests\Support\Http\HttpRequests;
 use MiniPaviService\Tests\Support\Http\MemoryLogger;
+use MiniPaviService\Tests\Support\Http\QueuedResponder;
 use MiniPaviService\Tests\Support\Service\CallbackController;
 use MiniPaviService\Vdt\Vdt;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -109,7 +110,9 @@ final class HtmlClientRequestsTest extends TestCase
         );
         // With the page posted back: a response leaving the service shows it again, its screen
         // and its input field
-        $html = (string) $exchange->respond(new GatewayResponse(new Vdt(), '{}', HtmlClients::leaving()))->getBody();
+        $html = (string) $exchange
+            ->respond(new GatewayResponse(new Vdt(), '{}', HtmlClients::leaving()), new QueuedResponder())
+            ->getBody();
         self::assertStringContainsString('Menu', BrowserPages::shownText($html));
         // Placed over its cell by that style alone (what it places: HtmlRendererPageTest)
         self::assertSame(
@@ -149,7 +152,7 @@ final class HtmlClientRequestsTest extends TestCase
     {
         $html = (string) HtmlClients::client()
             ->unreadable('http://services/Other/index.php')
-            ->respond(new GatewayResponse(Vdt::line0('Erreur'), '{}'))
+            ->respond(new GatewayResponse(Vdt::line0('Erreur'), '{}'), new QueuedResponder())
             ->getBody();
 
         self::assertSame('http://services/Other/index.php', BrowserPages::title($html));
@@ -162,7 +165,7 @@ final class HtmlClientRequestsTest extends TestCase
     {
         $html = (string) HtmlClients::client()
             ->exchange(HttpRequests::to('Mozilla/5.0', []), serviceUrl: 'http://services/Other/index.php')
-            ->respond(new GatewayResponse(new Vdt(), '{}'))
+            ->respond(new GatewayResponse(new Vdt(), '{}'), new QueuedResponder())
             ->getBody();
 
         self::assertSame('http://services/Other/index.php', BrowserPages::title($html));

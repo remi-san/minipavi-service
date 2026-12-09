@@ -17,6 +17,7 @@ use MiniPaviService\Minitel\Position;
 use MiniPaviService\Tests\Support\Http\BrowserPages;
 use MiniPaviService\Tests\Support\Http\HtmlClients;
 use MiniPaviService\Tests\Support\Http\HttpRequests;
+use MiniPaviService\Tests\Support\Http\QueuedResponder;
 use MiniPaviService\Vdt\ClearScreens;
 use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Vdt;
@@ -63,7 +64,7 @@ final class HtmlClientPagesTest extends TestCase
     {
         $response = HtmlClients::client()
             ->exchange(HttpRequests::to('Mozilla/5.0', []), HtmlClients::SERVICE_URL)
-            ->respond(new GatewayResponse(new Vdt(), '{}'));
+            ->respond(new GatewayResponse(new Vdt(), '{}'), new QueuedResponder());
 
         self::assertSame(200, $response->getStatusCode());
         self::assertSame(['text/html; charset=utf-8'], $response->getHeader('Content-Type'));

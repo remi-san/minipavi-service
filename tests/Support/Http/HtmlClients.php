@@ -39,7 +39,7 @@ final class HtmlClients
         $exchange = self::client($messages)
             ->exchange(HttpRequests::posting('Mozilla/5.0', [], $form), self::SERVICE_URL);
 
-        return (string) $exchange->respond($response)->getBody();
+        return (string) $exchange->respond($response, new QueuedResponder())->getBody();
     }
 
     /**

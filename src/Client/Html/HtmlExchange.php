@@ -7,6 +7,7 @@ namespace MiniPaviService\Client\Html;
 use MiniPaviService\Client\ClientExchange;
 use MiniPaviService\Gateway\GatewayRequest;
 use MiniPaviService\Gateway\GatewayResponse;
+use MiniPaviService\Gateway\Responder;
 use Nyholm\Psr7\Response;
 use Psr\Http\Message\ResponseInterface;
 
@@ -44,7 +45,7 @@ final readonly class HtmlExchange implements ClientExchange
      * showed, its input fields and the keys; for a response calling another service, the page
      * as it was, with FrameworkMessage::WebLeave on line 0
      */
-    public function respond(GatewayResponse $response): ResponseInterface
+    public function respond(GatewayResponse $response, Responder $service): ResponseInterface
     {
         $html = (new HtmlCommandRenderer(
             $this->form,

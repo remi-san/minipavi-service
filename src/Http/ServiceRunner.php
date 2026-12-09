@@ -81,7 +81,7 @@ final readonly class ServiceRunner implements RequestHandlerInterface
         }
 
         try {
-            return $exchange->respond($response);
+            return $exchange->respond($response, $this->service);
         } catch (\Throwable $e) {
             return $this->cannotRespond($e);
         }

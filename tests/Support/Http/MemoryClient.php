@@ -8,6 +8,7 @@ use MiniPaviService\Client\Client;
 use MiniPaviService\Client\ClientExchange;
 use MiniPaviService\Gateway\GatewayRequest;
 use MiniPaviService\Gateway\GatewayResponse;
+use MiniPaviService\Gateway\Responder;
 use Nyholm\Psr7\Response;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -72,7 +73,7 @@ final class MemoryClient implements Client
                 return $this->request;
             }
 
-            public function respond(GatewayResponse $response): ResponseInterface
+            public function respond(GatewayResponse $response, Responder $service): ResponseInterface
             {
                 if ($this->responseFailure !== null) {
                     throw $this->responseFailure;

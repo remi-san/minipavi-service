@@ -28,6 +28,7 @@ use MiniPaviService\Minitel\Span;
 use MiniPaviService\Tests\Support\Http\BrowserPages;
 use MiniPaviService\Tests\Support\Http\HtmlClients;
 use MiniPaviService\Tests\Support\Http\HttpRequests;
+use MiniPaviService\Tests\Support\Http\QueuedResponder;
 use MiniPaviService\Vdt\Vdt;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -112,7 +113,9 @@ final class HtmlClientLeavingTest extends TestCase
             HttpRequests::posting('Mozilla/5.0', [], $form),
             HtmlClients::SERVICE_URL,
         );
-        $html = (string) $exchange->respond(new GatewayResponse(new Vdt(), '{}', HtmlClients::leaving()))->getBody();
+        $html = (string) $exchange
+            ->respond(new GatewayResponse(new Vdt(), '{}', HtmlClients::leaving()), new QueuedResponder())
+            ->getBody();
 
         self::assertSame(['Rémi', 'Lyon'], $exchange->request()->content);
         // As the page showed it
@@ -141,7 +144,9 @@ final class HtmlClientLeavingTest extends TestCase
         );
 
         // Shown again when leaving the service is blocked: no field
-        $html = (string) $exchange->respond(new GatewayResponse(new Vdt(), '{}', HtmlClients::leaving()))->getBody();
+        $html = (string) $exchange
+            ->respond(new GatewayResponse(new Vdt(), '{}', HtmlClients::leaving()), new QueuedResponder())
+            ->getBody();
         self::assertSame([], BrowserPages::fields($html));
     }
 }
