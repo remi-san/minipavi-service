@@ -351,7 +351,10 @@ KernelBuilder::for($router, $messages)
     isn't a known key (e.g. `DIRECT`, after a `CallMode::Direct` call);
   - `$content`: the text typed, one string per line of the input field or per field of the
     form, in their order, and `contentAsString()`; the page reads it by field name
-    (`$page->inputValues($request->content)->get('name')`, see below);
+    (`$page->inputValues($request->content)->get('name')`, see below). It is raw, as
+    received: nothing bounds it to the page's input, since anyone can post a request
+    directly, so read it through `inputValues()`, and validate it, as the service must
+    anyway;
   - `$terminal`: where the user connects from (`$remoteAddr`), and how: `isAdapter()` (an
     ESP32 or Minimit adapter, whose function keys need Shift) and `isTelnetOrPhone()`.
 
@@ -447,7 +450,12 @@ KernelBuilder::for($router, $messages)
   `$page->inputValues($request->content)` names the texts sent back by the page's input:
   for a `<form>`, by field name (`get('name')`, which throws an `InvalidValueException` for
   a name the form doesn't have); for an `<input>`, its lines (`texts()`, as for every
-  input). The same values prefill the input: `$page->inputCommand($prefill)`, with
+  input). They are bounded by the input, to what a Minitel can send at most: an `<input>`
+  gives no more than its `lines`, a `<form>` no more than its fields (a field without text
+  is empty), and each text is cut to its field's `length`, counted in characters, as the
+  gateway counts them (an accented letter is one, two bytes in UTF-8). They are still what
+  the user typed: validate them (a page without input gives the lines as received). The
+  same values prefill the input: `$page->inputCommand($prefill)`, with
   `InputValues::fields(['name' => 'Rémi'])` for a form (a field left out is empty; a name
   the form doesn't have, values by line, or a text for a masked field throw an
   `InvalidValueException`),
