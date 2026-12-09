@@ -6,7 +6,8 @@ namespace MiniPaviService\Gateway\Command;
 
 /**
  * Command calling a service at once, without waiting for the user (RunCommand::connectTo()):
- * another service, or this one as the continuation of the session
+ * another service, as a new connection, without the context; or this one as the continuation
+ * of the session, with it (contextSent())
  */
 final readonly class ServiceCallCommand implements Command
 {
