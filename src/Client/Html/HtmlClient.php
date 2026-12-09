@@ -27,9 +27,9 @@ final readonly class HtmlClient implements Client
     ) {}
 
     /**
-     * The key posted, with the lines typed and the context of the last response that had one
-     * (HtmlPageState::after()), and the page they were posted from; without a key, a
-     * connection
+     * The key posted, with the lines typed in the last input and the context of the last
+     * response that had one (HtmlPageState), and the page they were posted from; without a
+     * key, a connection
      */
     public function exchange(ServerRequestInterface $request, string $serviceUrl): HtmlExchange
     {
@@ -39,7 +39,7 @@ final readonly class HtmlClient implements Client
         }
 
         return new HtmlExchange(
-            new GatewayRequest($posted->key, $posted->content, $posted->page->context),
+            new GatewayRequest($posted->key, $posted->page->lines, $posted->page->context),
             $posted->page,
             $serviceUrl,
             $this->form,

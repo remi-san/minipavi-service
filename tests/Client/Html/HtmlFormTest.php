@@ -161,7 +161,7 @@ final class HtmlFormTest extends TestCase
                 ],
             ));
 
-        self::assertSame($lines, $posted?->content);
+        self::assertSame($lines, $posted?->page->lines);
     }
 
     /**

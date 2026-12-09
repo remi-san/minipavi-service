@@ -57,7 +57,8 @@ final readonly class HtmlForm
 
     /**
      * The page showing its screen (from its last clear screen, what still shows), with the
-     * fields of its input, the keys, and, hidden, its context and input to post back
+     * fields of its input, the keys, and, hidden, its context and input to post back. Without
+     * an input, it posts back its lines as they are, those the gateway still has
      *
      * @param string $serviceUrl URL of the service's script: the page's title, in the browser,
      *                           and where its font is (HtmlPath::Font)
@@ -69,7 +70,8 @@ final readonly class HtmlForm
         $hidden =
             self::hidden(self::CONTEXT, $page->context)
             . self::hidden(self::INPUT, $input === null ? '' : $this->inputs->encode($input))
-            . self::hidden(self::SCREEN, base64_encode($screen->toString()));
+            . self::hidden(self::SCREEN, base64_encode($screen->toString()))
+            . ($input === null ? self::hiddenLines($page->lines) : '');
 
         return (
             '<!doctype html><html><head><meta charset="utf-8">'
@@ -115,13 +117,23 @@ final readonly class HtmlForm
 
         return new PostedForm(
             $key,
-            $form->texts(self::CONTENT),
             new HtmlPageState(
                 new Vdt((string) base64_decode($form->text(self::SCREEN), strict: true)),
                 $this->inputs->decode($form->text(self::INPUT)),
                 $form->text(self::CONTEXT),
+                $form->texts(self::CONTENT),
             ),
         );
+    }
+
+    /**
+     * Lines posted back as they are, as the content, hidden
+     *
+     * @param list<string> $lines
+     */
+    private static function hiddenLines(array $lines): string
+    {
+        return implode('', array_map(static fn(string $line) => self::hidden(self::CONTENT . '[]', $line), $lines));
     }
 
     /**
