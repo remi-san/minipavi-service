@@ -222,6 +222,24 @@ final readonly class Attributes
     }
 
     /**
+     * Whether the Minitel accepts their size on row: not a tall one on rows 0 and 1
+     * (allowsDoubleHeight(), writableOn())
+     */
+    public function isWritableOn(int $row): bool
+    {
+        return $this->height() === 1 || self::allowsDoubleHeight($row);
+    }
+
+    /**
+     * Whether characters drawn with these attributes take as many columns and rows as with
+     * others
+     */
+    public function isSizedAs(self $other): bool
+    {
+        return $this->width() === $other->width() && $this->height() === $other->height();
+    }
+
+    /**
      * These attributes, at normal height (CharacterSize::flattened())
      */
     public function flattened(): self

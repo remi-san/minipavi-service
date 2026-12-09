@@ -264,6 +264,34 @@ final class AttributeTest extends TestCase
     }
 
     /**
+     * A tall size is writable from row 2 only; two sizes are alike when they take as many
+     * columns and rows
+     */
+    public function testWhereASizeIsWritableAndWhatItTakes(): void
+    {
+        $sizes = [];
+        foreach (CharacterSize::cases() as $size) {
+            $attributes = Attributes::defaults()->withSize($size);
+            $sizes[$size->name] = [
+                $attributes->isWritableOn(1),
+                $attributes->isWritableOn(2),
+                $attributes->isSizedAs(Attributes::defaults()->withSize(CharacterSize::DoubleHeight)),
+                $attributes->isSizedAs(Attributes::defaults()->withSize(CharacterSize::DoubleWidth)),
+            ];
+        }
+
+        self::assertSame(
+            [
+                'Normal' => [true, true, false, false],
+                'DoubleHeight' => [false, true, true, false],
+                'DoubleWidth' => [true, true, false, true],
+                'Double' => [false, true, false, false],
+            ],
+            $sizes,
+        );
+    }
+
+    /**
      * SI and SO are the codes of the text and mosaic character sets; the Minitel starts in
      * text, and each sets the attributes in its own
      */

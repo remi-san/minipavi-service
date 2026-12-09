@@ -44,8 +44,7 @@ final class Writer
      */
     public function glyph(Position $position, string $bytes, Attributes $attributes, Zone $zone): void
     {
-        $this->moveTo($position);
-        $this->sendChangesTo($attributes);
+        $this->placeFor($position, $attributes);
         if ($bytes === ' ' && $this->losesZone($position, $attributes, $zone)) {
             $this->delimit($position, new CharacterBytes(' '), $zone);
             return;
@@ -58,8 +57,7 @@ final class Writer
      */
     public function delimiter(Position $position, Attributes $attributes, Zone $zone): void
     {
-        $this->moveTo($position);
-        $this->sendChangesTo($attributes);
+        $this->placeFor($position, $attributes);
         $this->delimit($position, new CharacterBytes(' '), $zone);
     }
 
@@ -69,8 +67,7 @@ final class Writer
      */
     public function priorCharacter(Position $position, Attributes $attributes, ?Zone $delimiter): void
     {
-        $this->moveTo($position);
-        $this->sendChangesTo($attributes);
+        $this->placeFor($position, $attributes);
         if ($delimiter === null) {
             $this->draw($position, new PriorCharacter());
             return;
@@ -84,8 +81,7 @@ final class Writer
      */
     public function clearLine(Position $position, Attributes $attributes, Zone $zone, ?Zone $delimiter): void
     {
-        $this->moveTo($position);
-        $this->sendChangesTo($attributes);
+        $this->placeFor($position, $attributes);
         $cleared = $delimiter ?? $zone;
         $delimits = $delimiter !== null || $this->losesZone($position, $attributes, $cleared);
         if ($delimits) {
@@ -171,6 +167,22 @@ final class Writer
         $width = $this->cursor->attributes()->width();
         $this->cursorKnown = ($this->cursor->position()->col + $width) <= ScreenSize::COLS;
         $this->cursor->advance($width);
+    }
+
+    // Positions the cursor at position if needed, then sends the attributes that changed. Row 1
+    // refuses a tall size (Attributes::isWritableOn()): a tall character there gets it on the
+    // last row, from which LF wraps to row 1, keeping it
+    private function placeFor(Position $position, Attributes $attributes): void
+    {
+        $this->moveTo($position);
+        if ($attributes->isWritableOn($position->row) || $this->cursor->attributes()->isSizedAs($attributes)) {
+            $this->sendChangesTo($attributes);
+            return;
+        }
+        $this->moveTo(new Position(ScreenSize::ROWS, $position->col));
+        $this->sendChangesTo($attributes);
+        $this->send(Videotex::CURSOR_DOWN);
+        $this->cursor->down();
     }
 
     // Positions the cursor if needed, which resets the attributes
