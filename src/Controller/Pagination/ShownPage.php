@@ -65,8 +65,8 @@ final readonly class ShownPage
     }
 
     /**
-     * Parameters keeping this page: for a response leaving the list (e.g.
-     * RunCommand::connectTo()) to come back to it at this page
+     * Parameters keeping this page: for a response of the list's other keys (OtherKeys) to
+     * read the next key on it (e.g. a DisplayPage showing a message on line 0)
      */
     public function parameters(): PageParameters
     {
