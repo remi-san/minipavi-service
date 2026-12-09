@@ -47,13 +47,7 @@ final readonly class HtmlExchange implements ClientExchange
      */
     public function respond(GatewayResponse $response, Responder $service): ResponseInterface
     {
-        $html = (new HtmlCommandRenderer(
-            $this->form,
-            $response,
-            $this->page,
-            $this->request->context,
-            $this->serviceUrl,
-        ))->html();
+        $html = (new HtmlCommandRenderer($this->form, $response, $this->page, $this->serviceUrl))->html();
 
         return new Response(200, ['Content-Type' => 'text/html; charset=utf-8'], $html);
     }

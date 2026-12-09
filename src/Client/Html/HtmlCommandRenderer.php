@@ -24,15 +24,14 @@ final readonly class HtmlCommandRenderer implements CommandSender
 {
     /**
      * @param HtmlForm $form the page's, drawing the next one
-     * @param HtmlPageState $page what the page showed
-     * @param string $context the context the page posted: kept when the response is blocked
+     * @param HtmlPageState $page what the page showed, with its context: kept when the response
+     *                            is blocked
      * @param string $serviceUrl URL of the service: the page's title, and where it stays
      */
     public function __construct(
         private HtmlForm $form,
         private GatewayResponse $response,
         private HtmlPageState $page,
-        private string $context,
         private string $serviceUrl,
     ) {}
 
@@ -79,7 +78,12 @@ final readonly class HtmlCommandRenderer implements CommandSender
             return $this->shown(input: null);
         }
 
-        return $this->form->renderLeaving($this->page->screen, $this->context, $this->page->input, $this->serviceUrl);
+        return $this->form->renderLeaving(
+            $this->page->screen,
+            $this->page->context,
+            $this->page->input,
+            $this->serviceUrl,
+        );
     }
 
     /**

@@ -37,7 +37,7 @@ final readonly class HtmlClient implements Client
         }
 
         return new HtmlExchange(
-            new GatewayRequest($posted->key, $posted->content, $posted->context),
+            new GatewayRequest($posted->key, $posted->content, $posted->page->context),
             $posted->page,
             $serviceUrl,
             $this->form,
