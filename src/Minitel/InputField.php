@@ -53,6 +53,20 @@ final readonly class InputField implements PageInput
     }
 
     /**
+     * What the gateway sent back (one text per line, in order) as its lines: no more than it
+     * has, each cut to its length, what the Minitel can send at most
+     *
+     * @param list<string> $content
+     */
+    public function valuesOf(array $content): InputValues
+    {
+        return InputValues::lines(...array_map(
+            $this->span->cut(...),
+            \array_slice($content, offset: 0, length: $this->lines),
+        ));
+    }
+
+    /**
      * Whether it is a message, of several lines, rather than a text field
      */
     public function isMessage(): bool

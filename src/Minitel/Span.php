@@ -44,6 +44,15 @@ final readonly class Span
     }
 
     /**
+     * What of text fits in its cells: its first length characters (not bytes, as the gateway
+     * counts what is typed: an accented letter is one)
+     */
+    public function cut(string $text): string
+    {
+        return mb_substr($text, start: 0, length: $this->length);
+    }
+
+    /**
      * Column of its last cell
      */
     public function lastColumn(): int

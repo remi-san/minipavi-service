@@ -149,6 +149,16 @@ final class InputTest extends TestCase
         self::assertFalse($values->has('a'));
     }
 
+    public function testInputValuesAreBoundedByTheField(): void
+    {
+        // More lines than the field, longer than it: what the Minitel can't send
+        $values = $this->pages
+            ->parse('<page type="static"><input col="30" lines="2"/></page>')
+            ->inputValues(['Bonjour Rémi', 'à bientôt', 'encore']);
+
+        self::assertSame(['Bonjour Rém', 'à bientôt'], $values->texts());
+    }
+
     public function testInputValuesOfAPageWithoutInputAreTheLinesSent(): void
     {
         self::assertSame(['a'], $this->pages->parse('<page type="static"/>')->inputValues(['a'])->texts());

@@ -41,10 +41,10 @@ final readonly class InputCommand extends PrefilledCommand
     }
 
     /**
-     * What was typed, one text per line
+     * What was typed, one text per line, bounded by the field (InputField::valuesOf())
      */
     public function valuesOf(array $content): InputValues
     {
-        return InputValues::lines(...$content);
+        return $this->field->valuesOf($content);
     }
 }

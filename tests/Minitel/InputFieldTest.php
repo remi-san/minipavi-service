@@ -109,4 +109,30 @@ final class InputFieldTest extends TestCase
 
         (new InputField(new Span(new Position(5, 1), 10), lines: 2))->checkPrefill(InputValues::lines('a', 'b'));
     }
+
+    public function testValuesAreTheLinesSentBack(): void
+    {
+        $message = new InputField(new Span(new Position(5, 1), 10), lines: 2);
+
+        self::assertSame(['a', ''], $message->valuesOf(['a', ''])->texts());
+        self::assertSame(['a'], $message->valuesOf(['a'])->texts());
+        self::assertSame([], $message->valuesOf([])->texts());
+    }
+
+    public function testValuesAreNoMoreLinesThanTheField(): void
+    {
+        // What the Minitel can't send, e.g. a request posted directly
+        $message = new InputField(new Span(new Position(5, 1), 10), lines: 2);
+
+        self::assertSame(['a', 'b'], $message->valuesOf(['a', 'b', 'c'])->texts());
+        self::assertSame(['a'], (new InputField(new Span(new Position(5, 1), 10)))->valuesOf(['a', 'b'])->texts());
+    }
+
+    public function testEachLineIsCutToTheLengthOfTheField(): void
+    {
+        // In characters, as the gateway counts them: é is one, two bytes in UTF-8
+        $message = new InputField(new Span(new Position(5, 10), 4), lines: 2);
+
+        self::assertSame(['éabc', 'ab'], $message->valuesOf(['éabcd', 'ab'])->texts());
+    }
 }
