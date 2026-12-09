@@ -170,12 +170,16 @@ final class Writer
     }
 
     // Positions the cursor at position if needed, then sends the attributes that changed. Row 1
-    // refuses a tall size (Attributes::isWritableOn()): a tall character there gets it on the
-    // last row, from which LF wraps to row 1, keeping it
+    // refuses a tall size (Attributes::isWritableOn()): a tall character there, unless the
+    // cursor is already at position with its size, gets it on the last row, from which LF wraps
+    // to row 1, keeping it. Positioning resets the size, so it goes straight to the last row
     private function placeFor(Position $position, Attributes $attributes): void
     {
-        $this->moveTo($position);
-        if ($attributes->isWritableOn($position->row) || $this->cursor->attributes()->isSizedAs($attributes)) {
+        if (
+            $attributes->isWritableOn($position->row)
+            || $this->isAt($position) && $this->cursor->attributes()->isSizedAs($attributes)
+        ) {
+            $this->moveTo($position);
             $this->sendChangesTo($attributes);
             return;
         }
@@ -185,10 +189,16 @@ final class Writer
         $this->cursor->down();
     }
 
+    // Whether the Minitel's cursor is known to be at position
+    private function isAt(Position $position): bool
+    {
+        return $this->cursorKnown && $position->equals($this->cursor->position());
+    }
+
     // Positions the cursor if needed, which resets the attributes
     private function moveTo(Position $position): void
     {
-        if ($this->cursorKnown && $position->equals($this->cursor->position())) {
+        if ($this->isAt($position)) {
             return;
         }
         $this->send(Videotex::position($position->row, $position->col));
