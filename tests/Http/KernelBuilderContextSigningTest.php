@@ -76,8 +76,11 @@ final class KernelBuilderContextSigningTest extends TestCase
     {
         $context = $this->signedContext($this->builder->withContextKey('secret'));
 
-        $later = new FixedClock(time() + (3 * 60 * 60));
-        self::assertSame(HomeKernels::HOME_CONTEXT, (new HmacContextSigner($later, 'secret'))->verify($context));
+        // A minute before 4 hours, then a minute after
+        $before = new FixedClock(time() + (4 * 60 * 60) - 60);
+        self::assertSame(HomeKernels::HOME_CONTEXT, (new HmacContextSigner($before, 'secret'))->verify($context));
+        $this->expectException(ExpiredContextException::class);
+        (new HmacContextSigner(new FixedClock(time() + (4 * 60 * 60) + 60), 'secret'))->verify($context);
     }
 
     /**
