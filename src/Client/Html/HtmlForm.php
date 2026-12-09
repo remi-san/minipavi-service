@@ -56,17 +56,18 @@ final readonly class HtmlForm
     ) {}
 
     /**
-     * The page showing the screen (from its last clear screen, what still shows), with the
-     * fields of the input, the keys, and, hidden, the context and input to post back
+     * The page showing its screen (from its last clear screen, what still shows), with the
+     * fields of its input, the keys, and, hidden, its context and input to post back
      *
      * @param string $serviceUrl URL of the service's script: the page's title, in the browser,
      *                           and where its font is (HtmlPath::Font)
      */
-    public function render(Vdt $screen, string $context, ?HtmlInput $input, string $serviceUrl): string
+    public function render(HtmlPageState $page, string $serviceUrl): string
     {
-        $screen = $this->clearScreens->fromLast($screen);
+        $screen = $this->clearScreens->fromLast($page->screen);
+        $input = $page->input;
         $hidden =
-            self::hidden(self::CONTEXT, $context)
+            self::hidden(self::CONTEXT, $page->context)
             . self::hidden(self::INPUT, $input === null ? '' : $this->inputs->encode($input))
             . self::hidden(self::SCREEN, base64_encode($screen->toString()));
 
@@ -93,12 +94,10 @@ final readonly class HtmlForm
      *
      * @param string $serviceUrl URL of the service's script (render())
      */
-    public function renderLeaving(Vdt $screen, string $context, ?HtmlInput $input, string $serviceUrl): string
+    public function renderLeaving(HtmlPageState $page, string $serviceUrl): string
     {
         return $this->render(
-            $screen->append(Vdt::line0($this->messages->get(FrameworkMessage::WebLeave))),
-            $context,
-            $input,
+            $page->withDrawn(Vdt::line0($this->messages->get(FrameworkMessage::WebLeave))),
             $serviceUrl,
         );
     }

@@ -6,6 +6,7 @@ namespace MiniPaviService\Tests\Client\Html;
 
 use MiniPaviService\Client\Html\HtmlForm;
 use MiniPaviService\Client\Html\HtmlInput;
+use MiniPaviService\Client\Html\HtmlPageState;
 use MiniPaviService\Client\Html\HtmlRenderer;
 use MiniPaviService\Client\Html\PostedValues;
 use MiniPaviService\Gateway\Command\InputCommand;
@@ -59,9 +60,7 @@ final class HtmlFormTest extends TestCase
 
         $html = self::form()
             ->render(
-                new Vdt("X\x0CY"),
-                context: '{"route":"home"}',
-                input: HtmlInput::ofField($command),
+                new HtmlPageState(new Vdt("X\x0CY"), HtmlInput::ofField($command), '{"route":"home"}'),
                 serviceUrl: 'http://example.org/<1>/index.php',
             );
 
@@ -120,9 +119,7 @@ final class HtmlFormTest extends TestCase
 
         $html = self::form()
             ->render(
-                new Vdt(''),
-                context: '{}',
-                input: HtmlInput::ofField($command),
+                new HtmlPageState(input: HtmlInput::ofField($command), context: '{}'),
                 serviceUrl: 'http://services/Svc/index.php',
             );
 

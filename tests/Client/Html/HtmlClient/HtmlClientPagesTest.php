@@ -90,12 +90,7 @@ final class HtmlClientPagesTest extends TestCase
         $messages = (new MessagesXmlParser())->defaults();
         $form = new HtmlForm(new HtmlRenderer(), $messages);
 
-        $html = $form->render(
-            new Vdt(),
-            context: '',
-            input: null,
-            serviceUrl: 'http://example.org/<a & "b">/index.php',
-        );
+        $html = $form->render(new HtmlPageState(), serviceUrl: 'http://example.org/<a & "b">/index.php');
 
         self::assertSame('http://example.org/<a & "b">/index.php', BrowserPages::title($html));
         // No markup injected

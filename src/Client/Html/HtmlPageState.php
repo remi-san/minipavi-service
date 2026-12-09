@@ -25,12 +25,20 @@ final readonly class HtmlPageState
     ) {}
 
     /**
-     * The page showing a response, its input not set yet: the response's screen drawn over
-     * this one, and the context the gateway keeps after it (GatewayResponse::contextKept()),
-     * this page's when the response has none
+     * The page showing a response with its input (null: none): the response's screen drawn
+     * over this one, and the context the gateway keeps after it
+     * (GatewayResponse::contextKept()), this page's when the response has none
      */
-    public function after(GatewayResponse $response): self
+    public function after(GatewayResponse $response, ?HtmlInput $input = null): self
     {
-        return new self($this->screen->append($response->vdt), context: $response->contextKept($this->context));
+        return new self($this->screen->append($response->vdt), $input, $response->contextKept($this->context));
+    }
+
+    /**
+     * This page, with more drawn over its screen (e.g. a message on line 0)
+     */
+    public function withDrawn(Vdt $drawn): self
+    {
+        return new self($this->screen->append($drawn), $this->input, $this->context);
     }
 }
