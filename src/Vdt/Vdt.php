@@ -117,9 +117,8 @@ final readonly class Vdt
     }
 
     /**
-     * A character, count times in all, as REP sends it: the character, then REP and how many
-     * more times, 63 at most (0x7F) for its count to stay a 7-bit byte; beyond, more REPs follow,
-     * as the MiniPavi emulator's own encoder writes them
+     * A character, count times in all, as REP sends it: the character, then the REPs of how
+     * many more times (Videotex::repeat()), none for a single character
      *
      * @throws InvalidValueException for a count below 1
      */
@@ -128,14 +127,8 @@ final readonly class Vdt
         if ($count < 1) {
             throw new InvalidValueException("A character is repeated once at least, got {$count}");
         }
-        $bytes = $char;
-        $more = $count - 1;
-        while ($more > Videotex::MAX_REPEAT) {
-            $bytes .= Videotex::repeat(Videotex::MAX_REPEAT);
-            $more -= Videotex::MAX_REPEAT;
-        }
 
-        return new self($bytes . Videotex::repeat($more));
+        return new self($char . Videotex::repeat($count - 1));
     }
 
     /**
