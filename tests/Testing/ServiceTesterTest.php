@@ -41,7 +41,8 @@ final class ServiceTesterTest extends TestCase
     protected function setUp(): void
     {
         // menu: a code, Envoi goes to the directory ("2") or to another service ("ext");
-        // directory: Suite on its only page shows a message on line 0
+        // directory: Suite on its only page shows a message on line 0, Envoi with "ext" goes to
+        // another service
         $routes = new RouterBuilder('menu');
         $routes->addRoute('menu', $this->controller(static fn(Request $request) => match ($request->contentAsString()) {
             '2' => new ChangePage('directory'),
@@ -52,14 +53,15 @@ final class ServiceTesterTest extends TestCase
                 Vdt::text('MENU'),
             )),
         }));
-        $routes->addRoute('directory', $this->controller(static fn(Request $request) => $request->functionKey()
-            === FunctionKey::Next
-                ? new DisplayPage(Vdt::line0('Dernière page'))
-                : new DisplayPage(Vdt::join(
-                    Vdt::clearScreen(),
-                    Vdt::position(new Position(row: 2)),
-                    Vdt::text('Annuaire'),
-                ))));
+        $routes->addRoute('directory', $this->controller(static fn(Request $request) => match (true) {
+            $request->functionKey() === FunctionKey::Next => new DisplayPage(Vdt::line0('Dernière page')),
+            $request->contentAsString() === 'ext' => RunCommand::connectTo('https://example.org/'),
+            default => new DisplayPage(Vdt::join(
+                Vdt::clearScreen(),
+                Vdt::position(new Position(row: 2)),
+                Vdt::text('Annuaire'),
+            )),
+        }));
         $router = $routes->build();
 
         $this->builder = KernelBuilder::for($router, (new MessagesXmlParser())->defaults());
@@ -142,6 +144,35 @@ final class ServiceTesterTest extends TestCase
         self::assertSame(ControllerState::ReadInput, $context->state());
     }
 
+    public function testSendsTheContextKeptWhenAResponseHasNone(): void
+    {
+        // RunCommand::connectTo() gives no context: the gateway keeps the one it had
+        $this->tester
+            ->connect()
+            ->type('2')
+            ->press(FunctionKey::Send)
+            ->type('ext')
+            ->press(FunctionKey::Send);
+        self::assertSame('', $this->tester->response()->context);
+
+        // The key goes to the directory, with its context
+        $this->tester->press(FunctionKey::Next)->assertLine0('Dernière page');
+    }
+
+    public function testGivesTheContextKeptWhenAResponseHasNone(): void
+    {
+        $context = $this->tester
+            ->connect()
+            ->type('2')
+            ->press(FunctionKey::Send)
+            ->type('ext')
+            ->press(FunctionKey::Send)
+            ->context();
+
+        self::assertSame('directory', $context->route());
+        self::assertSame(ControllerState::ReadInput, $context->state());
+    }
+
     public function testConnectStartsANewSession(): void
     {
         $this->tester
@@ -183,6 +214,12 @@ final class ServiceTesterTest extends TestCase
     {
         // Fails if the service responds to it
         $this->tester->connect()->disconnect();
+    }
+
+    public function testDisconnectsWithoutASession(): void
+    {
+        // Before any response, there is no context to send
+        $this->tester->disconnect();
     }
 
     public function testFailureShowsTheScreen(): void
