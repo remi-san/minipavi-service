@@ -132,6 +132,23 @@ final readonly class Vdt
     }
 
     /**
+     * A character of text, encoded as text() does, count times in all, as repeat() sends it:
+     * the Minitel repeats the character it showed, one of G2 too (é is SS2, its accent and e,
+     * then REP). It must be shown in one cell: REP would repeat only the last of several (ß is
+     * shown as ss)
+     *
+     * @throws InvalidValueException for text not shown in one cell, or a count below 1
+     */
+    public static function repeatedText(string $character, int $count): self
+    {
+        if (self::textLength($character) !== 1) {
+            throw new InvalidValueException("A character repeated is one shown in one cell, got '{$character}'");
+        }
+
+        return self::repeat(self::text($character)->bytes, $count);
+    }
+
+    /**
      * Contents one after the other
      */
     public static function join(self ...$parts): self

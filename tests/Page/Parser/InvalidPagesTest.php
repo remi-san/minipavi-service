@@ -241,11 +241,20 @@ final class InvalidPagesTest extends TestCase
         ];
         yield 'line of two characters' => [
             '<page type="static"><line char="=-"/></page>',
-            "f.xml line 1: <line>: A line is made of a single character, got '=-'",
+            "f.xml line 1: <line>: A character repeated is one shown in one cell, got '=-'",
         ];
         yield 'line of no character' => [
             '<page type="static"><line char=""/></page>',
-            "f.xml line 1: <line>: A line is made of a single character, got ''",
+            "f.xml line 1: <line>: A character repeated is one shown in one cell, got ''",
+        ];
+        // One character, which the Minitel shows as two: REP would repeat the last one only
+        yield 'line of a character shown as two' => [
+            '<page type="static"><line char="ß"/></page>',
+            "f.xml line 1: <line>: A character repeated is one shown in one cell, got 'ß'",
+        ];
+        yield 'line of a character shown as three' => [
+            '<page type="static"><line char="€"/></page>',
+            "f.xml line 1: <line>: A character repeated is one shown in one cell, got '€'",
         ];
         yield 'image on line 0' => [
             '<page type="static"><image row="0">images/logo.vdt</image></page>',
