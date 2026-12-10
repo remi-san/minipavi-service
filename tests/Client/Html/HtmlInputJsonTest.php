@@ -122,6 +122,14 @@ final class HtmlInputJsonTest extends TestCase
         ));
     }
 
+    public function testACharacterOfEmptyCellsThatIsntOneIsNoInput(): void
+    {
+        // Refused by HtmlField: one character from space to ~, written as it is
+        self::assertNull((new HtmlInputJson())->decode(
+            '{"fields": [{"row": 2, "col": 1, "length": 4, "spaceChar": "\\u001b"}]}',
+        ));
+    }
+
     public function testAFieldWithoutTheCharacterOfItsEmptyCellsHasTheDefaultOne(): void
     {
         $input = (new HtmlInputJson())->decode(
