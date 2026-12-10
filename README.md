@@ -10,8 +10,8 @@ official [`ludosevilla/minipavi-cli`](https://packagist.org/packages/ludosevilla
   `MiniPaviClient` reads from and sends to the gateway, through the static `MiniPaviCli`
 - **`Vdt`**, to read Videotex content (e.g. pictures made with a Videotex editor) and move it on the screen
 
-Requires PHP 8.2, with the extensions ctype, dom, filter, libxml, mbstring, SimpleXML and
-XMLReader (`require` in `composer.json`; most PHP builds have them).
+Requires PHP 8.2, with the extensions listed in `composer.json`'s `require` (`ext-*`, which
+most PHP builds have).
 
 The code (namespace `MiniPaviService`, in `src/`) is organized by layer, each using only those
 below it (`mago guard` checks it, with the rules in `mago.toml`). At the bottom, the helpers
