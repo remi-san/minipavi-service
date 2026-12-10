@@ -210,6 +210,14 @@ final class MessagesTest extends TestCase
         self::assertSame('Dernière page', (new MessagesXmlParser())->defaults()->get(FrameworkMessage::LastPage));
     }
 
+    public function testNoOtherTextsAreTheSameMessages(): void
+    {
+        $messages = (new MessagesXmlParser())->defaults();
+
+        // Not built again: its texts aren't checked again (e.g. for each page without <message>)
+        self::assertSame($messages, $messages->with([]));
+    }
+
     public function testCheckNamesTheMessagesWithoutText(): void
     {
         $this->expectException(MessagesException::class);
