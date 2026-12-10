@@ -90,7 +90,7 @@ final class InputTest extends TestCase
         $oneLine = $this->pages->parse(
             '<page type="static"><input row="20" col="5" length="10" lines="1" validwith="envoi suite"/></page>',
         );
-        $twoLines = $this->pages->parse('<page type="static"><input/></page>');
+        $byDefault = $this->pages->parse('<page type="static"><input/></page>');
 
         self::assertEquals(
             new InputCommand(
@@ -99,19 +99,20 @@ final class InputTest extends TestCase
             ),
             $oneLine->inputCommand(InputValues::lines('abc')),
         );
-        // By default: two lines from row 13, the whole width, validated with Envoi
+        // By default: one line on row 13, the whole width, validated with Envoi, as an
+        // InputField's
         self::assertEquals(
             new InputCommand(
-                new InputField(new Span(new Position(13, 1), 40), lines: 2, validWith: [FunctionKey::Send]),
+                new InputField(new Span(new Position(13, 1), 40), lines: 1, validWith: [FunctionKey::Send]),
             ),
-            $twoLines->inputCommand(),
+            $byDefault->inputCommand(),
         );
         self::assertNull($this->pages->parse('<page type="static"/>')->inputCommand());
     }
 
     public function testInputCommandPrefillsTheFieldsLinesInOrder(): void
     {
-        $page = $this->pages->parse('<page type="static"><input/></page>');
+        $page = $this->pages->parse('<page type="static"><input lines="2"/></page>');
 
         self::assertEquals(
             new InputCommand(new InputField(new Span(new Position(13, 1), 40), lines: 2), InputValues::lines('a', 'b')),
@@ -121,7 +122,8 @@ final class InputTest extends TestCase
 
     public function testAMaskedInputFieldIsMaskedByItsCharacter(): void
     {
-        $masked = $this->pages->parse('<page type="static"><input row="20" lines="1" mask="*"/></page>');
+        // One line by default: a masked one needs no lines="1"
+        $masked = $this->pages->parse('<page type="static"><input row="20" mask="*"/></page>');
         $unmasked = $this->pages->parse('<page type="static"><input row="20" lines="1"/></page>');
 
         self::assertEquals(
@@ -143,7 +145,7 @@ final class InputTest extends TestCase
 
     public function testInputValuesAreTheLinesTyped(): void
     {
-        $values = $this->pages->parse('<page type="static"><input/></page>')->inputValues(['a', 'b']);
+        $values = $this->pages->parse('<page type="static"><input lines="2"/></page>')->inputValues(['a', 'b']);
 
         self::assertSame(['a', 'b'], $values->texts());
         self::assertFalse($values->has('a'));

@@ -375,8 +375,7 @@ final class InvalidPagesTest extends TestCase
             'f.xml line 1: <input>: Input of 3 lines from row 23 goes past row 24',
         ];
         yield 'masked input of several lines' => [
-            // An <input> has 2 lines by default: a masked one says lines="1"
-            '<page type="static"><input mask="*"/></page>',
+            '<page type="static"><input lines="2" mask="*"/></page>',
             'f.xml line 1: <input>: A masked input field is one line (lines="1"), not 2',
         ];
         yield 'mask of two characters' => [
