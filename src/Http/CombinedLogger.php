@@ -10,6 +10,8 @@ use Psr\Log\LoggerInterface;
 /**
  * Logs each record to every logger given to KernelBuilder (withLogger()), in their order;
  * without any, it logs nowhere. Immutable: with() gives a copy logging to one more
+ *
+ * @internal
  */
 final class CombinedLogger extends AbstractLogger
 {
