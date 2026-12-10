@@ -8,9 +8,9 @@ use Psr\Http\Message\ResponseInterface;
 
 /**
  * Sends a PSR-7 response to the client of the web server: its status, its headers, then its
- * body. With the Kernel reading the request, the only place writing headers (through its
- * HeaderSender) and output (what MiniPaviCli writes for the gateway is captured by
- * MiniPaviCliGateway).
+ * body. With the Kernel reading the request, the only place sending the status and headers
+ * (through its HeaderSender) and writing output (what MiniPaviCli writes for the gateway is
+ * captured by MiniPaviCliGateway).
  */
 final readonly class ResponseEmitter
 {
@@ -18,8 +18,8 @@ final readonly class ResponseEmitter
     private const CHUNK = 8192;
 
     /**
-     * @param HeaderSender $headers sends the headers of the response: with PHP's header() by
-     *                              default
+     * @param HeaderSender $headers sends the status and the headers of the response, and says
+     *                              whether output started: with PHP's functions by default
      */
     public function __construct(
         private HeaderSender $headers = new PhpHeaderSender(),
@@ -30,14 +30,12 @@ final readonly class ResponseEmitter
      */
     public function emit(ResponseInterface $response): void
     {
-        // Set by headers_sent()
-        $file = null;
-        $line = null;
-        if (headers_sent($file, $line)) {
-            throw new \LogicException("Cannot send the response: output already started at {$file}:{$line}");
+        $outputStartedAt = $this->headers->outputStartedAt();
+        if ($outputStartedAt !== null) {
+            throw new \LogicException("Cannot send the response: output already started at {$outputStartedAt}");
         }
 
-        http_response_code($response->getStatusCode());
+        $this->headers->status($response->getStatusCode());
         foreach ($response->getHeaders() as $key => $values) {
             // An int key for a numeric name
             $name = (string) $key;

@@ -10,7 +10,6 @@ use MiniPaviService\Core\Context\Signing\ForgedContextException;
 use MiniPaviService\Core\Context\Signing\HmacContextSigner;
 use MiniPaviService\Core\Context\Signing\SystemClock;
 use MiniPaviService\Core\Context\UnreadableContextException;
-use MiniPaviService\Core\Routing\RouterBuilder;
 use MiniPaviService\Core\Routing\UnknownRouteException;
 use MiniPaviService\InvalidValueException;
 use MiniPaviService\Message\Messages;
@@ -22,7 +21,8 @@ use MiniPaviService\Page\Building\PageXmlException;
 use MiniPaviService\Page\Template\TemplateException;
 use MiniPaviService\Tests\Support\Context\FixedClock;
 use MiniPaviService\Tests\Support\Page\ParsedPages;
-use MiniPaviService\Tests\Support\Service\StepController;
+use MiniPaviService\Tests\Support\Service\Routers;
+use MiniPaviService\Vdt\Vdt;
 use MiniPaviService\Xml\XmlDocument;
 use MiniPaviService\Xml\XmlException;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -77,10 +77,7 @@ final class MiniPaviServiceExceptionTest extends TestCase
             \RuntimeException::class,
         ];
         yield 'an unknown route' => [
-            static fn() => (new RouterBuilder('home'))
-                ->addRoute('home', new StepController())
-                ->build()
-                ->route('gone'),
+            static fn() => Routers::showing(new Vdt('home'))->route('gone'),
             UnknownRouteException::class,
             \Exception::class,
         ];
@@ -99,11 +96,7 @@ final class MiniPaviServiceExceptionTest extends TestCase
             \RuntimeException::class,
         ];
         yield 'a context that can\'t be read' => [
-            static fn() => (new ContextSerializer(
-                (new RouterBuilder('home'))
-                    ->addRoute('home', new StepController())
-                    ->build(),
-            ))->unserialize('not a context'),
+            static fn() => (new ContextSerializer(Routers::showing(new Vdt('home'))))->unserialize('not a context'),
             UnreadableContextException::class,
             \RuntimeException::class,
         ];

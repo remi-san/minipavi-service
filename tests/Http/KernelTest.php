@@ -6,6 +6,7 @@ namespace MiniPaviService\Tests\Http;
 
 use MiniPaviService\Http\Kernel;
 use MiniPaviService\Http\ResponseEmitter;
+use MiniPaviService\Tests\Support\Http\HttpRequests;
 use MiniPaviService\Tests\Support\Http\RecordingHandler;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7Server\ServerRequestCreator;
@@ -15,11 +16,25 @@ use PHPUnit\Framework\TestCase;
 use Psr\Http\Server\RequestHandlerInterface;
 
 /**
- * The only place reading the globals and writing the response: in separate processes
+ * The only place reading the globals and writing the response (run()): in separate processes
  */
 #[CoversClass(Kernel::class)]
 final class KernelTest extends TestCase
 {
+    /**
+     * As a PSR-15 handler, e.g. under a runtime giving it each request
+     */
+    public function testHandlesTheRequestItIsGivenWithItsHandler(): void
+    {
+        $handler = new RecordingHandler('page');
+        $request = HttpRequests::to('Mozilla/5.0', ['web' => 'true']);
+
+        $response = self::kernel($handler)->handle($request);
+
+        self::assertSame('page', (string) $response->getBody());
+        self::assertSame([$request], $handler->requests);
+    }
+
     #[RunInSeparateProcess]
     public function testGivesTheHandlerTheRequestOfTheGlobals(): void
     {

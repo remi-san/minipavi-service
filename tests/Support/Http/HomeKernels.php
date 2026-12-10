@@ -4,15 +4,14 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Tests\Support\Http;
 
-use MiniPaviService\Controller\Parameters\NoParameters;
-use MiniPaviService\Controller\Request;
-use MiniPaviService\Controller\Response\DisplayPage;
-use MiniPaviService\Core\Routing\RouterBuilder;
 use MiniPaviService\Http\KernelBuilder;
 use MiniPaviService\Message\MessagesXmlParser;
 use MiniPaviService\Minitel\Position;
-use MiniPaviService\Tests\Support\Service\CallbackController;
+use MiniPaviService\Tests\Support\Service\Routers;
 use MiniPaviService\Vdt\Vdt;
+use Nyholm\Psr7\Factory\Psr17Factory;
+use Nyholm\Psr7Server\ServerRequestCreator;
+use Psr\Http\Message\ResponseInterface;
 
 /**
  * The Kernel of a service whose home page shows HOME, as the KernelBuilder tests build it, and
@@ -38,26 +37,16 @@ final class HomeKernels
      */
     public static function builderWithNothingGiven(): KernelBuilder
     {
-        $routes = new RouterBuilder('home');
-        $routes->addRoute(
-            'home',
-            new CallbackController(
-                NoParameters::class,
-                static fn(Request $request) => new DisplayPage(Vdt::position(new Position(row: 1))->append(Vdt::text(
-                    'HOME',
-                ))),
-            ),
+        return KernelBuilder::for(
+            Routers::showing(Vdt::position(new Position(row: 1))->append(Vdt::text('HOME'))),
+            (new MessagesXmlParser())->defaults(),
         );
-        $router = $routes->build();
-
-        return KernelBuilder::for($router, (new MessagesXmlParser())->defaults());
     }
 
     /**
-     * Output of the Kernel built for a GET of /Svc/ (or of path in it) with this query, by a
-     * browser unless told, the script being /Svc/index.php: the request is set in the globals,
-     * so a test calling it runs in a separate process. From the command line, PHP keeps the
-     * status code, but sends no headers
+     * Response of the Kernel built to a GET of /Svc/ (or of path in it) with this query, by a
+     * browser unless told, the script being /Svc/index.php: the request the Kernel would create
+     * from the globals of the web server, given to it (Kernel::handle())
      *
      * @param string $path asked for in /Svc/, e.g. fonts/Minitel.ttf
      * @param array<string, string> $server server parameters set over these (e.g. PATH_INFO)
@@ -68,27 +57,25 @@ final class HomeKernels
         string $userAgent = 'Mozilla/5.0',
         string $path = '',
         array $server = [],
-    ): string {
-        $_SERVER['REQUEST_METHOD'] = 'GET';
-        $_SERVER['HTTP_USER_AGENT'] = $userAgent;
-        $_SERVER['HTTP_HOST'] = 'example.org';
-        $_SERVER['PHP_SELF'] = '/Svc/index.php';
-        $_SERVER['REQUEST_URI'] = '/Svc/' . $path . ($query === '' ? '' : "?{$query}");
-        $_SERVER['QUERY_STRING'] = $query;
-        foreach ($server as $name => $value) {
-            $_SERVER[$name] = $value;
-        }
+    ): ResponseInterface {
+        $server = [
+            'REQUEST_METHOD' => 'GET',
+            'HTTP_USER_AGENT' => $userAgent,
+            'HTTP_HOST' => 'example.org',
+            'PHP_SELF' => '/Svc/index.php',
+            'REQUEST_URI' => '/Svc/' . $path . ($query === '' ? '' : "?{$query}"),
+            'QUERY_STRING' => $query,
+            ...$server,
+        ];
         $get = [];
         parse_str($query, $get);
-        $_GET = $get;
+        $psr17 = new Psr17Factory();
+        $request = (new ServerRequestCreator($psr17, $psr17, $psr17, $psr17))->fromArrays(
+            $server,
+            ServerRequestCreator::getHeadersFromServer($server),
+            get: $get,
+        );
 
-        ob_start();
-        try {
-            $builder->build()->run();
-        } finally {
-            $output = (string) ob_get_clean();
-        }
-
-        return $output;
+        return $builder->build()->handle($request);
     }
 }

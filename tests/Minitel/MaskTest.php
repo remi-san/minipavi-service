@@ -4,9 +4,14 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Tests\Minitel;
 
+use MiniPaviService\Gateway\Command\InputCommand;
 use MiniPaviService\InvalidValueException;
+use MiniPaviService\Minitel\InputField;
+use MiniPaviService\Minitel\InputValues;
 use MiniPaviService\Minitel\Mask;
+use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\RawCharacter;
+use MiniPaviService\Minitel\Span;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -69,9 +74,10 @@ final class MaskTest extends TestCase
 
     public function testAcceptsNoTextToPrefill(): void
     {
-        $this->expectNotToPerformAssertions();
+        $field = new InputField(new Span(new Position(5, 1), 10), mask: new Mask('*'));
 
-        (new Mask('*'))->checkPrefill('');
+        // The command reading its field, as the gateway is sent it
+        self::assertSame([''], (new InputCommand($field, InputValues::lines('')))->prefill->texts());
     }
 
     public function testShowsItsCharacterForEachOneTyped(): void

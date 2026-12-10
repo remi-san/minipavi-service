@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace MiniPaviService\Tests\Http;
 
 use MiniPaviService\Client\MiniPavi\MiniPaviClient;
-use MiniPaviService\Controller\Parameters\NoParameters;
 use MiniPaviService\Controller\Request;
 use MiniPaviService\Controller\Response\DisplayPage;
 use MiniPaviService\Controller\Response\RunCommand;
@@ -14,7 +13,6 @@ use MiniPaviService\Core\Context\Signing\ContextSigner;
 use MiniPaviService\Core\Context\Signing\ForgedContextException;
 use MiniPaviService\Core\Context\Signing\HmacContextSigner;
 use MiniPaviService\Core\Context\Signing\SystemClock;
-use MiniPaviService\Core\Routing\RouterBuilder;
 use MiniPaviService\Core\Service;
 use MiniPaviService\Core\Sessions;
 use MiniPaviService\Gateway\GatewayRequest;
@@ -28,7 +26,7 @@ use MiniPaviService\Tests\Support\Http\HtmlClients;
 use MiniPaviService\Tests\Support\Http\HttpRequests;
 use MiniPaviService\Tests\Support\Http\MemoryClient;
 use MiniPaviService\Tests\Support\Http\MemoryLogger;
-use MiniPaviService\Tests\Support\Service\CallbackController;
+use MiniPaviService\Tests\Support\Service\Routers;
 use MiniPaviService\Vdt\Vdt;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
@@ -46,15 +44,7 @@ final class ServiceRunnerTest extends TestCase
 
     protected function setUp(): void
     {
-        $routes = new RouterBuilder('home');
-        $routes->addRoute(
-            'home',
-            new CallbackController(
-                NoParameters::class,
-                static fn(Request $request) => new DisplayPage(new Vdt('home')),
-            ),
-        );
-        $router = $routes->build();
+        $router = Routers::showing(new Vdt('home'));
         $this->logger = new MemoryLogger();
         $this->service = new Service(
             new Sessions(new ContextSerializer($router), $router),
@@ -258,13 +248,9 @@ final class ServiceRunnerTest extends TestCase
     public function testTheWebViewConnectsToTheServiceItselfAsANewSession(): void
     {
         $signer = new HmacContextSigner(new SystemClock(), 'secret');
-        $router = (new RouterBuilder('home'))
-            ->addRoute('home', new CallbackController(NoParameters::class, static fn(
-                Request $request,
-            ) => $request->functionKey() === FunctionKey::Send
-                ? RunCommand::connectTo(HtmlClients::SERVICE_URL, Vdt::text('Bye'))
-                : new DisplayPage(Vdt::text('Home'))))
-            ->build();
+        $router = Routers::responding(static fn(Request $request) => $request->functionKey() === FunctionKey::Send
+            ? RunCommand::connectTo(HtmlClients::SERVICE_URL, Vdt::text('Bye'))
+            : new DisplayPage(Vdt::text('Home')));
         $service = new Service(
             new Sessions(new ContextSerializer($router, $signer), $router),
             (new MessagesXmlParser())->defaults(),
@@ -295,15 +281,7 @@ final class ServiceRunnerTest extends TestCase
 
     private function signingService(ContextSigner $signer): Service
     {
-        $router = (new RouterBuilder('home'))
-            ->addRoute(
-                'home',
-                new CallbackController(
-                    NoParameters::class,
-                    static fn(Request $request) => new DisplayPage(new Vdt('home')),
-                ),
-            )
-            ->build();
+        $router = Routers::showing(new Vdt('home'));
 
         return new Service(
             new Sessions(new ContextSerializer($router, $signer), $router),

@@ -4,10 +4,19 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Tests\Page\Building;
 
+use MiniPaviService\Message\MessagesXmlParser;
+use MiniPaviService\Minitel\Terminal;
 use MiniPaviService\Page\Building\AttributeValues;
 use MiniPaviService\Page\Building\PageXmlException;
 use MiniPaviService\Page\Building\Placement;
+use MiniPaviService\Page\Building\PlacementRule;
 use MiniPaviService\Page\Building\Rows;
+use MiniPaviService\Page\Parser\ElementSets;
+use MiniPaviService\Page\Parser\PageXmlParser;
+use MiniPaviService\Page\Parser\StandardElements;
+use MiniPaviService\Tests\Support\Page\ParsedPages;
+use MiniPaviService\Tests\Support\Page\RulesOnly;
+use MiniPaviService\Tests\Support\Vdt\ScreenRows;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -62,13 +71,6 @@ final class PlacementTest extends TestCase
         self::assertSame('3', $placed->string('col'));
     }
 
-    public function testThePageAcceptsWhatRefusesALoop(): void
-    {
-        $this->expectNotToPerformAssertions();
-
-        Placement::page()->refuseInLoop();
-    }
-
     /**
      * @return iterable<string, array{Placement}>
      */
@@ -88,22 +90,66 @@ final class PlacementTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{Placement}>
+     * @return iterable<string, array{string}>
      */
-    public static function withoutSignatureBefore(): iterable
+    public static function endKeyOnThePage(): iterable
     {
-        yield 'first on the page' => [Placement::page()];
-        yield 'on the page after others' => [Placement::page(['text', 'line'])];
-        yield 'in a loop after others' => [Placement::loop(['text'])];
-        yield 'when an item is drawn' => [Placement::loopItem(new Rows(first: 5))];
+        yield 'first on the page' => ['<page type="static"><endkey/></page>'];
+        yield 'on the page after others' => [
+            '<page type="static"><text row="1">A</text><line row="2" length="3"/><endkey/></page>',
+        ];
     }
 
-    #[DataProvider('withoutSignatureBefore')]
-    public function testTheFirstOfItsTagIsAccepted(Placement $placement): void
+    /**
+     * An element drawn once per page (<endkey>), refused in a loop and after another of its
+     * tag, is drawn on the page: alone, or after elements of other tags
+     */
+    #[DataProvider('endKeyOnThePage')]
+    public function testAnElementDrawnOncePerPageIsDrawnOnThePage(string $xml): void
     {
-        $this->expectNotToPerformAssertions();
+        $page = (new ParsedPages())->parse($xml);
 
-        $placement->refuseSecond('signature');
+        self::assertContains(
+            '24|             Connexion/fin              |',
+            ScreenRows::drawn($page->display(new Terminal())),
+        );
+    }
+
+    /**
+     * A service's rule may refuse a second element of a tag without refusing a loop: the first
+     * one in a <foreach>, after elements of other tags, is drawn for each item
+     */
+    public function testTheFirstOfItsTagInALoopIsDrawn(): void
+    {
+        $oncePerPageInLoopsToo = new class implements PlacementRule {
+            public function tag(): string
+            {
+                return 'key';
+            }
+
+            public function check(Placement $placement): void
+            {
+                $placement->refuseSecond('key');
+            }
+        };
+        $page = (new PageXmlParser(
+            (new MessagesXmlParser())->defaults(),
+            new ElementSets(new StandardElements(), new RulesOnly($oncePerPageInLoopsToo)),
+        ))->parse(<<<'XML'
+            <page type="template">
+              <text row="1">Touches</text>
+              <foreach items="keys" as="key" row="3"><line length="1"/><key col="2">{{key}}</key></foreach>
+            </page>
+            XML, ParsedPages::FOLDER, name: 'f.xml');
+
+        self::assertSame(
+            [
+                ' 1|Touches' . str_repeat(' ', times: 33) . '|',
+                ' 3|─  Envoi' . str_repeat(' ', times: 32) . '|',
+                ' 4|─  Suite' . str_repeat(' ', times: 32) . '|',
+            ],
+            ScreenRows::drawn($page->display(new Terminal(), ['keys' => ['Envoi', 'Suite']])),
+        );
     }
 
     /**

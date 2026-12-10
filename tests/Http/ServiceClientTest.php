@@ -5,11 +5,7 @@ declare(strict_types=1);
 namespace MiniPaviService\Tests\Http;
 
 use MiniPaviService\Client\Html\HtmlFont;
-use MiniPaviService\Controller\Parameters\NoParameters;
-use MiniPaviService\Controller\Request;
-use MiniPaviService\Controller\Response\DisplayPage;
 use MiniPaviService\Core\Context\ContextSerializer;
-use MiniPaviService\Core\Routing\RouterBuilder;
 use MiniPaviService\Core\Service;
 use MiniPaviService\Core\Sessions;
 use MiniPaviService\Gateway\GatewayRequest;
@@ -24,7 +20,7 @@ use MiniPaviService\Tests\Support\Http\HttpRequests;
 use MiniPaviService\Tests\Support\Http\MemoryClient;
 use MiniPaviService\Tests\Support\Http\MemoryLogger;
 use MiniPaviService\Tests\Support\Page\MemoryFiles;
-use MiniPaviService\Tests\Support\Service\CallbackController;
+use MiniPaviService\Tests\Support\Service\Routers;
 use MiniPaviService\Vdt\Vdt;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -45,15 +41,7 @@ final class ServiceClientTest extends TestCase
 
     protected function setUp(): void
     {
-        $routes = new RouterBuilder('home');
-        $routes->addRoute(
-            'home',
-            new CallbackController(
-                NoParameters::class,
-                static fn(Request $request) => new DisplayPage(new Vdt('home')),
-            ),
-        );
-        $router = $routes->build();
+        $router = Routers::showing(new Vdt('home'));
         $this->messages = (new MessagesXmlParser())->defaults();
         $this->service = new Service(new Sessions(new ContextSerializer($router), $router), $this->messages);
     }

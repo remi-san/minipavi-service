@@ -37,7 +37,7 @@ interfaces → `Html\` and `MiniPavi\`, which don't use each other).
 | `Vdt\` | Videotex: the content and its codes (`Vdt`, `Videotex`, `G2`), its clear screens (`ClearScreens`), and moving it (`Offset`); in `Playing\`, playing it on a simulated screen (`Parser` and its `Token`s in `Playing\Token\`, `Player`, `Pen`, `ScreenListener`); in `Writing\`, writing it again (`Writer`, `OffsetWriter`); in `Screen\`, the Minitel screen it draws (`Screen`, `Cell`) |
 | `Gateway\` | the requests and responses the service handles (`GatewayRequest`, `GatewayResponse`), what responds to them (`Responder`, which `Core\Service` is), and, in `Command\`, the commands a response sends (`Command`: the `WaitForKeyCommand` waiting for a key, the `ReadingCommand`s reading what the user types, `InputCommand` for a field and `FormCommand` for a form, both `PrefilledCommand`s, the `ServiceCallCommand` calling a service, with its `CallMode`) and the `CommandSender` a client sends them with |
 | `Client\` | the clients, translating between HTTP and the service's values (`Client`, `ClientExchange`): in `MiniPavi\`, `MiniPaviClient` for the MiniPavi gateway (through `MiniPaviCliGateway`); in `Html\`, `HtmlClient` for a browser (`/web`, with its page, `HtmlForm`, and the screen drawn in HTML, `HtmlRenderer`) |
-| `Http\` | the entry point for the web server, on PSR-7 / PSR-15: `Kernel` (built by `KernelBuilder`, which also builds the `WiredService` it runs, to run it without HTTP, as `ServiceTester` does; its loggers combined by `CombinedLogger`), `ResponseEmitter` (with its `HeaderSender`), `ServiceRunner` (and `ServiceClient`, a client with the requests it is for, giving the `Dispatcher` the case running a `ServiceRunner` through it); in `Dispatch\`, who handles the request (`Dispatcher`, `ConditionalRequestHandler`, `RequestMatcher`s); in `Url\`, the request's URLs (`RequestUrl`, their scheme and host from an `Origin`: `ServiceUrl` or `RequestOrigin`; `UrlAttribute`, `WithUrls`); in `Emulator\`, the emulator browsers are sent to (`EmulatorConfig`, `EmulatorRedirect`) |
+| `Http\` | the entry point for the web server, on PSR-7 / PSR-15: `Kernel` (running the request of the globals, or handling one it is given; built by `KernelBuilder`, which also builds the `WiredService` it runs, to run it without HTTP, as `ServiceTester` does; its loggers combined by `CombinedLogger`), `ResponseEmitter` (with its `HeaderSender`), `ServiceRunner` (and `ServiceClient`, a client with the requests it is for, giving the `Dispatcher` the case running a `ServiceRunner` through it); in `Dispatch\`, who handles the request (`Dispatcher`, `ConditionalRequestHandler`, `RequestMatcher`s); in `Url\`, the request's URLs (`RequestUrl`, their scheme and host from an `Origin`: `ServiceUrl` or `RequestOrigin`; `UrlAttribute`, `WithUrls`); in `Emulator\`, the emulator browsers are sent to (`EmulatorConfig`, `EmulatorRedirect`) |
 | `Testing\` | `ServiceTester`, functional tests of a service, for tests only (needs PHPUnit, in the service's `require-dev`), and the `ErrorRecorder` it records the service's errors with |
 
 ## Installing
@@ -167,16 +167,20 @@ KernelBuilder::for($router, $messages)
   $router = $container->get(Router::class);
   ```
 
-- **`Kernel`** is what `public/index.php` runs, and where the globals are read: it
+- **`Kernel`** is what `public/index.php` runs (`run()`), and where the globals are read: it
   creates the PSR-7 request from the globals with the creator it is given (e.g.
   `nyholm/psr7-server`'s `ServerRequestCreator`, with `nyholm/psr7`'s PSR-17 factories), has
   its handler (PSR-15) handle it, and sends the response with **`ResponseEmitter`** (its status,
-  headers and body): every response, the gateway's included. It sends the headers through a
-  **`HeaderSender`**, `PhpHeaderSender` (PHP's `header()`) by default. No other class reads
-  `$_SERVER`, the environment or the request's body, but `MiniPaviCliGateway`, whose
-  `MiniPaviCli::start()` reads the gateway's request from the globals itself (below), nor
-  writes headers (but `PhpHeaderSender`) or output (what `MiniPaviCli` writes for the gateway
-  is captured, below).
+  headers and body): every response, the gateway's included. It is a PSR-15 handler itself:
+  `handle()` gives the response to a request it is given, without sending it (e.g. for a
+  runtime giving it each request, or a test). The emitter sends the status and the headers
+  through a **`HeaderSender`**, which also says whether output started (after which they can't
+  be sent, and the emitter throws): `PhpHeaderSender` (PHP's `http_response_code()`,
+  `header()` and `headers_sent()`) by default. No other class reads `$_SERVER`, the
+  environment or the request's body, but `MiniPaviCliGateway`, whose `MiniPaviCli::start()`
+  reads the gateway's request from the globals itself (below), nor sends a status or headers
+  (but `PhpHeaderSender`) or writes output (what `MiniPaviCli` writes for the gateway is
+  captured, below).
 - **`WithUrls`** computes the service's URLs for the request once, with **`RequestUrl`**, and
   passes it on with them in its attributes (**`UrlAttribute`**): `Service`, the script (without the path after it, `PATH_INFO`, which `PHP_SELF` ends with
   under PHP's built-in server), given to the gateway as the next URL to call, and the folder
