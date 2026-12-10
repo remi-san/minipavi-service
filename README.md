@@ -10,7 +10,8 @@ official [`ludosevilla/minipavi-cli`](https://packagist.org/packages/ludosevilla
   `MiniPaviClient` reads from and sends to the gateway, through the static `MiniPaviCli`
 - **`Vdt`**, to read Videotex content (e.g. pictures made with a Videotex editor) and move it on the screen
 
-Requires PHP 8.2.
+Requires PHP 8.2, with the extensions listed in `composer.json`'s `require` (`ext-*`, which
+most PHP builds have).
 
 The code (namespace `MiniPaviService`, in `src/`) is organized by layer, each using only those
 below it (`mago guard` checks it, with the rules in `mago.toml`). At the bottom, the helpers
@@ -1438,8 +1439,8 @@ noticed) and the covered MSI (among the mutants of covered code), and fails when
 below its minimum in `infection.json5`, fixed at 95%. CI runs it on the pull requests and
 the pushes to `main` that change code: any file but the docs (`README.md`), the Claude files
 (`CLAUDE.md`, `.claude/`), and those neither Infection nor the tests read (`bin/`, `tools/`,
-`stubs/`, `mago.toml`, `.gitignore`). It runs the tests without `UPDATE_GOLDEN`, so it never
-writes the golden files.
+`stubs/`, `mago.toml`, `composer-require-checker.json`, `.github/dependabot.yml`,
+`.gitignore`). It runs the tests without `UPDATE_GOLDEN`, so it never writes the golden files.
 
 Tests are in `tests/`, with their files in `tests/fixtures/`. Pages are checked through the
 screen they draw (`Screen::preview()`). `Offset` is checked in two ways: against the
@@ -1460,4 +1461,10 @@ or `<form>` (`ParsedNodes`).
 
 GitHub Actions runs the three checks on PHP 8.2, 8.3, 8.4 and 8.5 for every change to the
 framework, and the coverage (with its minimum) and the mutation testing (its MSI in the job's
-summary, with its minimum, when the change touches code) on PHP 8.4.
+summary, with its minimum, when the change touches code) on PHP 8.4. It also checks, on PHP
+8.4, that `composer.json` declares every PHP extension and library the code uses
+([ComposerRequireChecker](https://github.com/maglnet/ComposerRequireChecker), configured in
+`composer-require-checker.json`, which allows PHPUnit's `Assert`: `Testing\ServiceTester`
+only suggests PHPUnit, and says so when it is missing). The workflow's actions are pinned to
+a commit, their version in a comment, as a tag can be moved: Dependabot updates them
+(`.github/dependabot.yml`).

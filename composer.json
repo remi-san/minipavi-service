@@ -6,8 +6,13 @@
     "bin": ["bin/minipavi"],
     "require": {
         "php": ">=8.2",
+        "ext-ctype": "*",
+        "ext-dom": "*",
+        "ext-filter": "*",
+        "ext-libxml": "*",
         "ext-mbstring": "*",
         "ext-simplexml": "*",
+        "ext-xmlreader": "*",
         "ludosevilla/minipavi-cli": "^1.1.1",
         "nyholm/psr7": "^1.8",
         "nyholm/psr7-server": "^1.1",

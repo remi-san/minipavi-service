@@ -19,17 +19,12 @@ if ($file === '' || !is_numeric($minimum)) {
     exit(2);
 }
 
-$clover = is_file($file) ? simplexml_load_file($file) : false;
-$metrics = $clover === false ? [] : $clover->xpath('/coverage/project/metrics');
+require __DIR__ . '/clover.php';
 
-if ($metrics === null || $metrics === false || $metrics === []) {
-    fwrite(STDERR, data: "{$file}: no Clover coverage report, or no metrics in it\n");
-    exit(2);
-}
-
-$lines = (int) $metrics[0]['statements'];
-$covered = (int) $metrics[0]['coveredstatements'];
-$percentage = $lines === 0 ? 100.0 : (100 * $covered) / $lines;
+$metrics = clover_project($file)->metrics;
+$lines = (int) $metrics['statements'];
+$covered = (int) $metrics['coveredstatements'];
+$percentage = covered_percentage($covered, $lines);
 $summary = sprintf('Lines covered: %.2f%% (%d/%d), minimum %s%%', $percentage, $covered, $lines, $minimum);
 
 if ($percentage < (float) $minimum) {

@@ -1,0 +1,4 @@
+{
+    "symbol-whitelist": ["PHPUnit\\Framework\\Assert"],
+    "scan-files": ["bin/minipavi"]
+}
