@@ -12,7 +12,7 @@ use MiniPaviService\Vdt\Screen\Attribute\Charset;
  * REPEAT start. An attribute (a colour, a size, inversion...) is written by its class, in
  * Screen\Attribute (Vdt::attributes(), or its code())
  */
-final class Videotex
+final readonly class Videotex
 {
     // Cursor moves: BS, HT, LF, VT and CR
     public const CURSOR_LEFT = "\x08";

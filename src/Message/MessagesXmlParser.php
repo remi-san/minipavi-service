@@ -16,7 +16,7 @@ use MiniPaviService\Xml\XmlLocation;
  * message, format documented in the framework's README.md) over base messages, e.g. a
  * service's file over the framework's defaults. Errors give the file and line.
  */
-final class MessagesXmlParser
+final readonly class MessagesXmlParser
 {
     // The framework's messages
     private const DEFAULTS = __DIR__ . '/../../config/messages.xml';
@@ -25,7 +25,7 @@ final class MessagesXmlParser
      * @param FileReader $files reads the messages files, the framework's included
      */
     public function __construct(
-        private readonly FileReader $files = new Files(),
+        private FileReader $files = new Files(),
     ) {}
 
     /**

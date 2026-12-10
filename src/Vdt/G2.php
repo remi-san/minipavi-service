@@ -13,7 +13,7 @@ namespace MiniPaviService\Vdt;
  *
  * @internal
  */
-final class G2
+final readonly class G2
 {
     // What the Minitel shows for a character it doesn't have
     private const UNKNOWN = '?';

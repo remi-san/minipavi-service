@@ -11,7 +11,7 @@ namespace MiniPaviService\Vdt\Screen;
  *
  * @internal
  */
-final class CoveredCells
+final readonly class CoveredCells
 {
     /**
      * The cells a character drawn at row, col with these attributes covers

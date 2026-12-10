@@ -29,7 +29,7 @@ use MiniPaviService\Vdt\Videotex;
  *
  * @internal
  */
-final class Parser
+final readonly class Parser
 {
     /**
      * @return list<Token>
