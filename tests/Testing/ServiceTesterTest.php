@@ -26,6 +26,7 @@ use MiniPaviService\Vdt\Vdt;
 use PHPUnit\Framework\AssertionFailedError;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\AbstractLogger;
 use Psr\Log\LogLevel;
 
 #[CoversClass(ServiceTester::class)]
@@ -40,12 +41,14 @@ final class ServiceTesterTest extends TestCase
 
     protected function setUp(): void
     {
-        // menu: a code, Envoi goes to the directory ("2") or to another service ("ext");
+        // menu: a code, Envoi goes to the directory ("2") or to another service ("ext"), or fails
+        // ("fail");
         // directory: Suite on its only page shows a message on line 0, Envoi with "ext" goes to
         // another service
         $routes = new RouterBuilder('menu');
         $routes->addRoute('menu', $this->controller(static fn(Request $request) => match ($request->contentAsString()) {
             '2' => new ChangePage('directory'),
+            'fail' => throw new \DomainException('Failing'),
             'ext' => RunCommand::connectTo('https://example.org/', Vdt::line0('Connexion…')),
             default => new DisplayPage(Vdt::join(
                 Vdt::clearScreen(),
@@ -268,7 +271,7 @@ final class ServiceTesterTest extends TestCase
             ->with(['error' => 'Erreur {{missing}}'])));
 
         try {
-            $tester->connect();
+            $tester->expectError()->connect();
         } catch (\LogicException $e) {
             self::assertSame('No response to CNX', $e->getMessage());
 
@@ -301,6 +304,7 @@ final class ServiceTesterTest extends TestCase
         // The menu's "2" changes page once: an error when none is allowed
         ServiceTester::for($this->builder->withMaxPageChanges(0))
             ->connect()
+            ->expectError(\LogicException::class)
             ->type('2')
             ->press(FunctionKey::Send)
             ->assertLine0('Erreur ! Sommaire pour revenir')
@@ -314,6 +318,141 @@ final class ServiceTesterTest extends TestCase
         ServiceTester::for($this->builder->withLogger($logger))->connect();
 
         self::assertContains([LogLevel::INFO, 'Connection', ['fctn' => 'CNX']], $logger->records);
+    }
+
+    public function testRethrowsTheExceptionTheServiceFailedWith(): void
+    {
+        $this->tester->connect()->type('fail');
+
+        $this->expectException(\DomainException::class);
+        $this->expectExceptionMessage('Failing');
+
+        $this->tester->press(FunctionKey::Send);
+    }
+
+    public function testRethrowsTheExceptionAConnectionFailedWith(): void
+    {
+        $router = (new RouterBuilder('menu'))
+            ->addRoute('menu', $this->controller(static fn() => throw new \DomainException('Failing')))
+            ->build();
+        $tester = ServiceTester::for(KernelBuilder::for($router, (new MessagesXmlParser())->defaults()));
+
+        $this->expectException(\DomainException::class);
+        $this->expectExceptionMessage('Failing');
+
+        $tester->connect();
+    }
+
+    public function testRethrowsTheExceptionADisconnectionFailedWith(): void
+    {
+        // The service's logger fails on the disconnection, which the service responds to
+        $logger = new class extends AbstractLogger {
+            /**
+             * @param array<mixed> $context
+             */
+            public function log($level, string|\Stringable $message, array $context = []): void
+            {
+                if ((string) $message === 'Disconnection') {
+                    throw new \DomainException('Failing');
+                }
+            }
+        };
+
+        $this->expectException(\DomainException::class);
+        $this->expectExceptionMessage('Failing');
+
+        ServiceTester::for($this->builder->withLogger($logger))->connect()->disconnect();
+    }
+
+    public function testAnExpectedErrorShowsTheErrorMessage(): void
+    {
+        $this->tester
+            ->connect()
+            ->expectError(\DomainException::class)
+            ->type('fail')
+            ->press(FunctionKey::Send)
+            ->assertLine0('Erreur ! Sommaire pour revenir')
+            ->type('2')
+            ->press(FunctionKey::Send)
+            ->assertRoute('directory');
+    }
+
+    public function testExpectsAnyErrorByDefault(): void
+    {
+        $this->tester
+            ->connect()
+            ->expectError()
+            ->type('fail')
+            ->press(FunctionKey::Send)
+            ->assertLine0('Erreur ! Sommaire pour revenir');
+    }
+
+    public function testExpectsAnErrorForTheNextActionOnly(): void
+    {
+        $this->tester
+            ->connect()
+            ->expectError()
+            ->type('fail')
+            ->press(FunctionKey::Send)
+            ->type('fail');
+
+        $this->expectException(\DomainException::class);
+
+        $this->tester->press(FunctionKey::Send);
+    }
+
+    public function testFailsWhenTheExpectedErrorDoesntHappen(): void
+    {
+        try {
+            $this->tester->expectError()->connect();
+        } catch (AssertionFailedError $e) {
+            self::assertStringStartsWith(
+                'The service did not fail, though an error was expected (expectError())',
+                $e->getMessage(),
+            );
+
+            return;
+        }
+        self::fail('The assertion passed');
+    }
+
+    public function testFailsWhenTheServiceFailsWithAnotherError(): void
+    {
+        $this->tester
+            ->connect()
+            ->expectError(\RuntimeException::class)
+            ->type('fail');
+
+        try {
+            $this->tester->press(FunctionKey::Send);
+        } catch (AssertionFailedError $e) {
+            self::assertStringStartsWith(
+                'The service failed with another error than expected (expectError()): Failing',
+                $e->getMessage(),
+            );
+
+            return;
+        }
+        self::fail('The assertion passed');
+    }
+
+    public function testTheLoggerOfTheKernelKeepsReceivingTheErrors(): void
+    {
+        $logger = new MemoryLogger();
+
+        ServiceTester::for($this->builder->withLogger($logger))
+            ->connect()
+            ->expectError()
+            ->type('fail')
+            ->press(FunctionKey::Send);
+
+        self::assertCount(1, array_filter(
+            $logger->records,
+            static fn(array $record) => (
+                $record[0] === LogLevel::ERROR
+                && ($record[2]['exception'] ?? null) instanceof \DomainException
+            ),
+        ));
     }
 
     public function testKeyBeforeConnectingIsAnError(): void

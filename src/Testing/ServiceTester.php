@@ -21,7 +21,6 @@ use MiniPaviService\Minitel\Terminal;
 use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Vdt;
 use PHPUnit\Framework\Assert;
-use Psr\Log\NullLogger;
 
 /**
  * Scripts a session of a user against a service, without the gateway, for functional tests
@@ -36,12 +35,17 @@ use Psr\Log\NullLogger;
  *         ->type('2')->press(FunctionKey::Send)->assertRoute('games')
  *         ->press(FunctionKey::Next)->assertLine0('Dernière page');
  *
- * Assertions fail with the screen as text, to see what the user would.
+ * Assertions fail with the screen as text, to see what the user would. An action (connect(),
+ * press(), disconnect()) during which the service fails rethrows the exception it logged
+ * (ErrorRecorder), rather than leaving the test to find its error message on the screen,
+ * unless the test expects it (expectError()).
  */
 final class ServiceTester
 {
     // PHPUnit's assertions take no named arguments: their messages are constants
     private const DISCONNECTION_RESPONDED = 'A disconnection got a response';
+    private const NO_ERROR = 'The service did not fail, though an error was expected (expectError())';
+    private const OTHER_ERROR = 'The service failed with another error than expected (expectError())';
 
     // Videotex the session received, since the connection: the screen is all of it, played
     private Vdt $vdt;
@@ -54,9 +58,13 @@ final class ServiceTester
     /** @var list<string> text typed for the next key, one string per line */
     private array $typed = [];
 
+    /** @var ?class-string<\Throwable> error the next action is expected to fail with */
+    private ?string $expectedError = null;
+
     /**
      * @param ContextSerializer $serializer the service's, to read the context of its
      *                                      responses back (context())
+     * @param ErrorRecorder $errors the service's logger, recording its errors
      *
      * @throws \LogicException without PHPUnit, whose assertions it uses: the framework only
      *                         suggests it
@@ -64,6 +72,7 @@ final class ServiceTester
     private function __construct(
         private Service $service,
         private ContextSerializer $serializer,
+        private ErrorRecorder $errors,
         private Terminal $terminal,
     ) {
         if (!class_exists(Assert::class)) {
@@ -76,7 +85,8 @@ final class ServiceTester
 
     /**
      * Tester of the service this builder's Kernel runs (KernelBuilder::wiredService()): with
-     * its context key, maximum of page changes, messages and logger. Without a key nor
+     * its context key, maximum of page changes, messages and logger, the tester recording its
+     * errors besides that logger (ErrorRecorder). Without a key nor
      * withUnsignedContext(), which build() requires, the context isn't signed: it doesn't leave
      * the test
      *
@@ -89,13 +99,31 @@ final class ServiceTester
      */
     public static function for(KernelBuilder $builder, Terminal $terminal = new Terminal()): self
     {
-        $wired = $builder->wiredService(new UnsignedContext(), new NullLogger());
+        $errors = new ErrorRecorder();
+        $wired = $builder->wiredService(new UnsignedContext(), $errors);
 
-        return new self($wired->service, $wired->serializer, $terminal);
+        return new self($wired->service, $wired->serializer, $errors, $terminal);
+    }
+
+    /**
+     * Expects the next action (connect(), press(), disconnect()) to fail with an exception of
+     * this class, which the service responds to with its error message: the action then
+     * doesn't rethrow it, and fails if the service doesn't fail, or fails with another. Only
+     * the next action: the one after it fails on an error again
+     *
+     * @param class-string<\Throwable> $class
+     */
+    public function expectError(string $class = \Throwable::class): self
+    {
+        $this->expectedError = $class;
+
+        return $this;
     }
 
     /**
      * Connects to the service, as a new session: an empty screen, no context, nothing typed
+     *
+     * @throws \Throwable the exception the service failed with, unless expected (expectError())
      */
     public function connect(): self
     {
@@ -118,6 +146,8 @@ final class ServiceTester
 
     /**
      * Presses a function key, with what was typed (type())
+     *
+     * @throws \Throwable the exception the service failed with, unless expected (expectError())
      */
     public function press(FunctionKey $key): self
     {
@@ -129,6 +159,8 @@ final class ServiceTester
 
     /**
      * Disconnects: the service gives no response (Service::handle() gives null)
+     *
+     * @throws \Throwable the exception the service failed with, unless expected (expectError())
      */
     public function disconnect(): self
     {
@@ -140,6 +172,7 @@ final class ServiceTester
                 $this->terminal,
             ),
         );
+        $this->reportErrors();
         Assert::assertNull($response, self::DISCONNECTION_RESPONDED);
 
         return $this;
@@ -246,15 +279,42 @@ final class ServiceTester
         return $this->serializer->unserialize($this->keptContext());
     }
 
+    /**
+     * @throws \Throwable the exception the service failed with, unless expected (expectError())
+     */
     private function send(GatewayRequest $request): self
     {
-        $this->response = $this->service->handle($request) ?? throw new \LogicException(
-            'No response to ' . $request->fctn(),
-        );
+        $response = $this->service->handle($request);
+        $this->reportErrors();
+        $this->response = $response ?? throw new \LogicException('No response to ' . $request->fctn());
         $this->sentContext = $request->context;
         $this->vdt = $this->vdt->append($this->response->vdt);
 
         return $this;
+    }
+
+    /**
+     * Checks how the service handled the last request against what was expected
+     * (expectError()), then expects no error of the next: the first error it logged, the
+     * request's own (the one responding to it may follow), is rethrown when no error was
+     * expected
+     *
+     * @throws \Throwable the exception the service failed with, unless expected
+     */
+    private function reportErrors(): void
+    {
+        $errors = $this->errors->takeErrors();
+        $expected = $this->expectedError;
+        $this->expectedError = null;
+        if ($expected === null) {
+            if ($errors !== []) {
+                throw $errors[0];
+            }
+
+            return;
+        }
+        Assert::assertNotSame([], $errors, self::NO_ERROR);
+        Assert::assertInstanceOf($expected, $errors[0], self::OTHER_ERROR . ': ' . $errors[0]->getMessage());
     }
 
     /**
