@@ -38,22 +38,36 @@ final class HtmlClientPostedSizesTest extends TestCase
     private const CONTEXT = '{"route":"home","states":{},"parameters":{}}';
 
     /**
-     * Hidden values of a page posted back, each from bytes of the size it is read with
+     * Hidden values of a page posted back, each from bytes of the size it is read with, and
+     * its name
      *
-     * @return iterable<string, array{\Closure(string): array<string, mixed>}>
+     * @return iterable<string, array{\Closure(string): array<string, mixed>, string}>
      */
-    public static function hiddenValues(): iterable
+    public static function namedHiddenValues(): iterable
     {
         // As Videotex: its size is that of the Videotex, not of its base64
-        yield 'the screen' => [static fn(string $bytes) => ['screen' => base64_encode($bytes)]];
-        yield 'the input' => [static fn(string $bytes) => ['input' => $bytes]];
+        yield 'the screen' => [static fn(string $bytes) => ['screen' => base64_encode($bytes)], 'screen'];
+        yield 'the input' => [static fn(string $bytes) => ['input' => $bytes], 'input'];
         // The lines all together, not each one
         yield 'the lines' => [
             static fn(string $bytes) => ['content' => [
                 substr($bytes, offset: 1),
                 substr($bytes, offset: 0, length: 1),
             ]],
+            'content',
         ];
+    }
+
+    /**
+     * Hidden values of a page posted back, each from bytes of the size it is read with
+     *
+     * @return iterable<string, array{\Closure(string): array<string, mixed>}>
+     */
+    public static function hiddenValues(): iterable
+    {
+        foreach (self::namedHiddenValues() as $case => [$hidden]) {
+            yield $case => [$hidden];
+        }
     }
 
     /**
@@ -73,10 +87,11 @@ final class HtmlClientPostedSizesTest extends TestCase
     /**
      * @param \Closure(string): array<string, mixed> $hidden
      */
-    #[DataProvider('hiddenValues')]
-    public function testAHiddenValueOverTheBoundIsRefused(\Closure $hidden): void
+    #[DataProvider('namedHiddenValues')]
+    public function testAHiddenValueOverTheBoundIsRefused(\Closure $hidden, string $name): void
     {
         $this->expectException(InvalidValueException::class);
+        $this->expectExceptionMessage("The page posted back its {$name} over 32768 bytes: 32769");
 
         HtmlClients::client()->exchange(
             self::posting($hidden(str_repeat(' ', HtmlForm::MAX_POSTED_BYTES + 1))),
