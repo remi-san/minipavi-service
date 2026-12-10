@@ -80,7 +80,7 @@ StandardElements' constructor or its without()) is still described here, as the 
 			</xs:attribute>
 			<xs:attribute name="scroll" type="onOff">
 				<xs:annotation>
-					<xs:documentation>Whether the screen scrolls up past the last row: off for page mode. Left as it is if missing.</xs:documentation>
+					<xs:documentation>Whether the screen scrolls up past the last row once the page is drawn, which is always in page mode: off (the default) for page mode.</xs:documentation>
 				</xs:annotation>
 			</xs:attribute>
 		</xs:complexType>

@@ -20,6 +20,11 @@ use MiniPaviService\Vdt\Videotex;
  * On the Minitel, a text zone's background, masking and underline wait for a delimiter, a
  * space: they are sent only before one. A space is written as a delimiter of its zone when
  * the cells before it are in another.
+ *
+ * It writes for a Minitel in page mode (a tall character on row 1 is written from the last
+ * row, from which LF wraps to row 1), as Screen models it, and as a page is drawn (Setup).
+ *
+ * @internal
  */
 final class Writer
 {
