@@ -1031,7 +1031,8 @@ own by giving its `PageElements` with the framework's, in an `ElementSets`. For 
 once for the page, though a template builds its elements at each display) and the page's
 messages, and returns a `Page\Building\ElementBuilder` per element: its tag, and how it is
 built from its attributes (an `AttributeValues`, reading them typed: `int()`, `color('color')`
-(white by default), `optionalColor('bg')`, `position()` for `row` and `col`...) and text
+(white by default), `optionalColor()`, `optionalBackground('bg')` (a `BackgroundColor`, or
+`null`), `position()` for `row` and `col`...) and text
 (placeholders already replaced). The builder is also told where the element is, a `Placement`:
 `build()` places it, e.g. with `$placement->placeByRow($attributes)`, whose `row` is then
 relative to the item inside a `<foreach>` (0 by default; when the page is read, the items'
@@ -1164,8 +1165,9 @@ Vdt::attributes(new TextColor(Color::Red), new BackgroundColor(Color::Blue));  /
 Attributes are typed: `Vdt::attributes()` sets those of `Vdt\Screen\Attribute` (a
 `CharacterSize`, `Inversion`, `Underlining`, `Blinking`, `Masking`, a `TextColor` or a
 `BackgroundColor`), in the order given, a colour as any other (the background colour applying
-from the next delimiter); an attribute's `code()` gives its bytes. `Vdt::clearLine()` clears
-the row from the cursor (CAN).
+from the next delimiter); an attribute's `code()` gives its bytes. `Vdt::attributeIfAny()`
+sets an optional one (nothing for `null`), and `Vdt::clearLine()` clears the row from the
+cursor (CAN).
 
 A `Vdt` keeps its bytes, and reads them only to play, show or move them (below).
 
