@@ -8,8 +8,11 @@ use MiniPaviService\Message\MessagesXmlParser;
 use MiniPaviService\Minitel\Terminal;
 use MiniPaviService\Page\Building\AttributeValues;
 use MiniPaviService\Page\Building\PageXmlException;
+use MiniPaviService\Page\Building\Placement;
 use MiniPaviService\Page\Display\Background;
 use MiniPaviService\Page\Display\Display;
+use MiniPaviService\Page\Display\Element;
+use MiniPaviService\Page\Display\Image;
 use MiniPaviService\Page\MinitelPage;
 use MiniPaviService\Page\Parser\Element\BackgroundBuilder;
 use MiniPaviService\Page\Parser\Element\EndKeyBuilder;
@@ -49,6 +52,8 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(AttributeValues::class)]
 #[CoversClass(Background::class)]
 #[CoversClass(Display::class)]
+#[CoversClass(Image::class)]
+#[CoversClass(Placement::class)]
 #[CoversClass(MinitelPage::class)]
 #[CoversClass(ElementFactory::class)]
 #[CoversClass(BackgroundBuilder::class)]
@@ -131,6 +136,42 @@ final class PageFilesTest extends TestCase
             ScreenRows::drawn($vdt),
         );
         self::assertSame(['/pages/home.xml', '/pages/images/logo.vdt'], $files->read);
+    }
+
+    public function testImageAtTheSamePlaceIsMovedOnce(): void
+    {
+        $builder = new ImageBuilder(new PageFiles('/pages', new MemoryFiles(['/pages/images/logo.vdt' => 'ok'])));
+        $place = static fn(string $row, string $col): Element => $builder->build(
+            new AttributeValues(['row' => $row, 'col' => $col]),
+            'images/logo.vdt',
+            Placement::page(),
+        );
+
+        $image = $place('3', col: '2');
+
+        self::assertSame($image, $place('3', col: '2'));
+        self::assertNotSame($image, $place('4', col: '2'));
+        self::assertNotSame($image, $place('3', col: '5'));
+    }
+
+    public function testImageRepeatedInAForeachIsDrawnAtEachItem(): void
+    {
+        $page = $this->pages->parse(
+            '<page type="template"><foreach items="xs" as="x" row="5" step="3">'
+            . '<image row="0">images/logo.vdt</image></foreach></page>',
+        );
+
+        $page->display(new Terminal(), ['xs' => [1, 2]]);
+
+        self::assertSame(
+            [
+                ' 5|##                                      |',
+                ' 6|ok                                      |',
+                ' 8|##                                      |',
+                ' 9|ok                                      |',
+            ],
+            ScreenRows::drawn($page->display(new Terminal(), ['xs' => [1, 2]])),
+        );
     }
 
     public function testReadsThePageAndItsVideotexFilesThroughItsFileReader(): void
