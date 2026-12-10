@@ -122,8 +122,7 @@ KernelBuilder::for($router, $messages)
 
   What else a service doesn't give has a default:
   - `withLogger()`: a logger where every part logs (default: nowhere); each logger given
-    receives everything, in the order they are given (e.g. a file and an alert, through
-    `CombinedLogger`);
+    receives everything, in the order they are given (e.g. a file and an alert);
   - `withEmulator()`: where browsers are sent (default: the minipavi.fr emulator and gateway);
   - `withHandler()`: a `ConditionalRequestHandler` of the service (e.g. an API, a health
     check), tried before the clients, in the order they are added;
