@@ -104,14 +104,14 @@ final class CodesTest extends TestCase
         ], [
             Videotex::CLEAR_LINE,
             Videotex::CURSOR_OFF,
-            Videotex::INVERSE_ON,
-            Videotex::INVERSE_OFF,
-            Videotex::UNDERLINE_ON,
-            Videotex::UNDERLINE_OFF,
-            Videotex::SIZE_NORMAL,
-            Videotex::SIZE_DOUBLE_HEIGHT,
-            Videotex::SIZE_DOUBLE_WIDTH,
-            Videotex::SIZE_DOUBLE,
+            Inversion::Inverse->code(),
+            Inversion::NoInverse->code(),
+            Underlining::Underline->code(),
+            Underlining::NoUnderline->code(),
+            CharacterSize::Normal->code(),
+            CharacterSize::DoubleHeight->code(),
+            CharacterSize::DoubleWidth->code(),
+            CharacterSize::Double->code(),
             Videotex::RESET_CHARSETS,
         ]);
     }
@@ -143,15 +143,15 @@ final class CodesTest extends TestCase
             Videotex::REPEAT,
             Videotex::TEXT_SET,
             Videotex::MOSAIC_SET,
-            Videotex::BLINK_ON,
-            Videotex::BLINK_OFF,
+            Blinking::Blink->code(),
+            Blinking::Fixed->code(),
             Videotex::G2,
         ]);
     }
 
     /**
      * The Minitel starts with every attribute off, and the codes turning them off are
-     * attributes (Videotex's codes are made of Attribute's bytes)
+     * attributes
      */
     public function testAttributesStartOffAndTheirOffCodesAreAttributes(): void
     {
@@ -163,11 +163,11 @@ final class CodesTest extends TestCase
         self::assertFalse($defaults->isUnderlined());
         self::assertFalse($defaults->isInverse());
         foreach ([
-            Videotex::SIZE_NORMAL,
-            Videotex::BLINK_OFF,
-            Videotex::MASK_OFF,
-            Videotex::UNDERLINE_OFF,
-            Videotex::INVERSE_OFF,
+            CharacterSize::Normal->code(),
+            Blinking::Fixed->code(),
+            Masking::Unmask->code(),
+            Underlining::NoUnderline->code(),
+            Inversion::NoInverse->code(),
         ] as $off) {
             self::assertSame(Videotex::ESC, $off[0]);
             self::assertNotNull(AttributeReader::read($off[1]), bin2hex($off));

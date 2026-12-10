@@ -100,18 +100,18 @@ final class TallZonesTest extends TestCase
      */
     public static function zonesOnTheRowAbove(): iterable
     {
-        $tall = Videotex::SIZE_DOUBLE_HEIGHT;
+        $tall = CharacterSize::DoubleHeight->code();
         $blue = (new BackgroundColor(Color::Blue))->code();
         $red = (new BackgroundColor(Color::Red))->code();
         $green = (new BackgroundColor(Color::Green))->code();
-        $mask = Videotex::MASK_ON;
+        $mask = Masking::Mask->code();
         // Row 9, then row 10, at column n
         $row9 = static fn(int $col): string => Videotex::position(9, $col);
         $row10 = static fn(int $col): string => Videotex::position(10, $col);
 
         yield 'a background' => ["{$row9(5)}XYZ{$row10(4)}{$tall}{$blue} ", 9, '   BBBB'];
         yield 'masking' => ["{$row9(5)}MNO{$row10(4)}{$mask}{$tall} ", 9, '   .MMM'];
-        yield 'underline' => ["{$row9(5)}UND{$row10(4)}{$tall}" . Videotex::UNDERLINE_ON . ' ', 9, '   .UUU'];
+        yield 'underline' => ["{$row9(5)}UND{$row10(4)}{$tall}" . Underlining::Underline->code() . ' ', 9, '   .UUU'];
         // Empty cells end the background, not the masking
         yield 'a background up to empty cells' => [
             "{$row9(5)}AB{$row9(10)}CD{$row10(4)}{$tall}{$blue} ",
@@ -121,13 +121,13 @@ final class TallZonesTest extends TestCase
         yield 'masking across empty cells' => ["{$row9(5)}EF{$row9(10)}GH{$row10(4)}{$tall}{$mask} ", 9, '   .MM   MM'];
         // Columns 4 and 5 of rows 9 and 10: P, drawn over by its top half, is in the zone
         yield 'a double-size delimiter' => [
-            "{$row9(5)}PQRSTU{$row10(4)}" . Videotex::SIZE_DOUBLE . "{$blue} ",
+            "{$row9(5)}PQRSTU{$row10(4)}" . CharacterSize::Double->code() . "{$blue} ",
             9,
             '   BBBBBBB',
         ];
         // A space written on the row above afterwards is in the zone, as V after it
         yield 'a space written after it' => [
-            "{$row9(5)}U{$row10(4)}{$tall}" . Videotex::UNDERLINE_ON . " {$row9(6)} V",
+            "{$row9(5)}U{$row10(4)}{$tall}" . Underlining::Underline->code() . " {$row9(6)} V",
             9,
             '   .UUU',
         ];
@@ -161,7 +161,7 @@ final class TallZonesTest extends TestCase
         yield 'not above a CAN delimiter' => ["{$row9(5)}XYZ{$row10(4)}{$blue}" . Videotex::CLEAR_LINE, 9, '    ...'];
         // Its own row, as before
         yield 'the delimiter row' => [
-            "{$row10(4)}{$tall}{$blue} tall" . Videotex::SIZE_NORMAL . 'zz',
+            "{$row10(4)}{$tall}{$blue} tall" . CharacterSize::Normal->code() . 'zz',
             10,
             '   BBBBBBB',
         ];
@@ -179,7 +179,7 @@ final class TallZonesTest extends TestCase
      */
     public static function tallTextOnTheRowAbove(): iterable
     {
-        $tall = Videotex::SIZE_DOUBLE_HEIGHT;
+        $tall = CharacterSize::DoubleHeight->code();
         $blue = (new BackgroundColor(Color::Blue))->code();
         $red = (new BackgroundColor(Color::Red))->code();
         $green = (new BackgroundColor(Color::Green))->code();
@@ -203,7 +203,7 @@ final class TallZonesTest extends TestCase
             ' RRRRRR',
         ];
         yield 'tall text over an underlined gap' => [
-            "{$row9(2)}" . Videotex::UNDERLINE_ON . " AB{$row9(6)}CD{$row10(5)}{$tall}x",
+            "{$row9(2)}" . Underlining::Underline->code() . " AB{$row9(6)}CD{$row10(5)}{$tall}x",
             9,
             ' .UUUUU',
         ];
@@ -235,7 +235,7 @@ final class TallZonesTest extends TestCase
      */
     public static function zonesOnTheStatusRow(): iterable
     {
-        $tall = Videotex::SIZE_DOUBLE_HEIGHT;
+        $tall = CharacterSize::DoubleHeight->code();
         $blue = (new BackgroundColor(Color::Blue))->code();
 
         yield 'not above row 1' => ["\x1F\x41\x44{$tall}{$blue} ", str_repeat('.', times: 20)];

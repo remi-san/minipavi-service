@@ -102,10 +102,10 @@ final class DoubleSizeTest extends TestCase
      */
     public static function sizesOnRow1(): iterable
     {
-        yield 'double size' => [Videotex::SIZE_DOUBLE, 'DS end', 1, 'DS end'];
-        yield 'double height' => [Videotex::SIZE_DOUBLE_HEIGHT, 'DH1', 1, 'DH1'];
+        yield 'double size' => [CharacterSize::Double->code(), 'DS end', 1, 'DS end'];
+        yield 'double height' => [CharacterSize::DoubleHeight->code(), 'DH1', 1, 'DH1'];
         // A character in two cells
-        yield 'double width' => [Videotex::SIZE_DOUBLE_WIDTH, 'W1', 2, 'WW11'];
+        yield 'double width' => [CharacterSize::DoubleWidth->code(), 'W1', 2, 'WW11'];
     }
 
     #[DataProvider('sizesOnRow1')]
@@ -126,7 +126,7 @@ final class DoubleSizeTest extends TestCase
         // ESC M, a, six line feeds (LF), b: both at normal size
         $screen = Screen::of(Vdt::join(
             Vdt::position(new Position(row: 1)),
-            new Vdt(Videotex::SIZE_DOUBLE_HEIGHT . 'a' . str_repeat("\x0A", times: 6) . 'b'),
+            new Vdt(CharacterSize::DoubleHeight->code() . 'a' . str_repeat("\x0A", times: 6) . 'b'),
         ));
 
         self::assertFalse($screen->cell(1, col: 1)?->attributes->isDoubleHeight());
@@ -139,7 +139,7 @@ final class DoubleSizeTest extends TestCase
         // Its top half on row 1
         $screen = Screen::of(Vdt::join(
             Vdt::position(new Position(row: 2, col: 30)),
-            new Vdt(Videotex::SIZE_DOUBLE_HEIGHT),
+            new Vdt(CharacterSize::DoubleHeight->code()),
             Vdt::text('T2'),
         ));
 
@@ -154,9 +154,9 @@ final class DoubleSizeTest extends TestCase
      */
     public static function doubleSizes(): iterable
     {
-        yield 'double height' => [Videotex::SIZE_DOUBLE_HEIGHT];
-        yield 'double width' => [Videotex::SIZE_DOUBLE_WIDTH];
-        yield 'double size' => [Videotex::SIZE_DOUBLE];
+        yield 'double height' => [CharacterSize::DoubleHeight->code()];
+        yield 'double width' => [CharacterSize::DoubleWidth->code()];
+        yield 'double size' => [CharacterSize::Double->code()];
     }
 
     #[DataProvider('doubleSizes')]
@@ -212,19 +212,24 @@ final class DoubleSizeTest extends TestCase
         yield 'mid-screen' => [
             10,
             38,
-            Videotex::SIZE_DOUBLE_HEIGHT . 'ABCDE',
+            CharacterSize::DoubleHeight->code() . 'ABCDE',
             [[10, 40, 'C'], [12, 1, 'D'], [12, 2, 'E']],
         ];
         // R and S in two columns each, on row 13
-        yield 'double size' => [13, 37, Videotex::SIZE_DOUBLE . 'RST', [[13, 39, 'S'], [15, 1, 'T']]];
-        yield 'from the last row' => [24, 38, Videotex::SIZE_DOUBLE_HEIGHT . 'ABCDE', [[2, 1, 'D'], [2, 2, 'E']]];
+        yield 'double size' => [13, 37, CharacterSize::Double->code() . 'RST', [[13, 39, 'S'], [15, 1, 'T']]];
+        yield 'from the last row' => [
+            24,
+            38,
+            CharacterSize::DoubleHeight->code() . 'ABCDE',
+            [[2, 1, 'D'], [2, 2, 'E']],
+        ];
         // Drawn tall on row 1, over row 0
-        yield 'to row 1' => [23, 39, Videotex::SIZE_DOUBLE_HEIGHT . 'abc', [[23, 40, 'b'], [1, 1, 'c']]];
+        yield 'to row 1' => [23, 39, CharacterSize::DoubleHeight->code() . 'abc', [[23, 40, 'b'], [1, 1, 'c']]];
         // Double height set on row 2, brought onto row 1 by a VT
         yield 'from row 1' => [
             2,
             40,
-            Videotex::SIZE_DOUBLE_HEIGHT . Videotex::CURSOR_UP . 'JK',
+            CharacterSize::DoubleHeight->code() . Videotex::CURSOR_UP . 'JK',
             [[1, 40, 'J'], [3, 1, 'K']],
         ];
     }
@@ -250,7 +255,7 @@ final class DoubleSizeTest extends TestCase
         // Row 10, column 40: ESC M, SO, then two mosaic characters, which are never tall
         $screen = Screen::of(Vdt::join(
             Vdt::position(new Position(row: 10, col: 40)),
-            new Vdt(Videotex::SIZE_DOUBLE_HEIGHT . Videotex::MOSAIC_SET . "\x7F\x21"),
+            new Vdt(CharacterSize::DoubleHeight->code() . Videotex::MOSAIC_SET . "\x7F\x21"),
         ));
 
         self::assertSame("\x21", $screen->cell(11, col: 1)?->bytes);
@@ -265,7 +270,7 @@ final class DoubleSizeTest extends TestCase
         $screen = Screen::of(Vdt::join(
             Vdt::position(new Position(row: 10, col: 39)),
             new Vdt(
-                Videotex::SIZE_DOUBLE_HEIGHT
+                CharacterSize::DoubleHeight->code()
                 . 'A'
                 . Videotex::MOSAIC_SET
                 . "\x7F"
@@ -286,7 +291,7 @@ final class DoubleSizeTest extends TestCase
         // Row 20, column 39: ESC M, O, HT from column 40 to row 21 (not 22), Q
         $screen = Screen::of(Vdt::join(
             Vdt::position(new Position(row: 20, col: 39)),
-            new Vdt(Videotex::SIZE_DOUBLE_HEIGHT . 'O' . Videotex::CURSOR_RIGHT . 'Q'),
+            new Vdt(CharacterSize::DoubleHeight->code() . 'O' . Videotex::CURSOR_RIGHT . 'Q'),
         ));
 
         self::assertSame('Q', $screen->cell(21, col: 1)?->bytes);
@@ -298,7 +303,9 @@ final class DoubleSizeTest extends TestCase
         // Rows 2 and 3 full of x and y, then ESC M and AB from row 3, column 1: their top
         // halves are drawn over row 2's x, as in MiniPavi's emulator
         $screen = Screen::of(
-            new Vdt("\x1F\x42\x41x\x12\x67\x1F\x43\x41y\x12\x67\x1F\x43\x41" . Videotex::SIZE_DOUBLE_HEIGHT . 'AB'),
+            new Vdt(
+                "\x1F\x42\x41x\x12\x67\x1F\x43\x41y\x12\x67\x1F\x43\x41" . CharacterSize::DoubleHeight->code() . 'AB',
+            ),
         );
 
         self::assertSame('AB' . str_repeat('x', times: 38), $screen->line(2));
@@ -320,7 +327,7 @@ final class DoubleSizeTest extends TestCase
                 . ' '
                 . Videotex::CLEAR_LINE
                 . "\x1F\x44\x45"
-                . Videotex::SIZE_DOUBLE_HEIGHT
+                . CharacterSize::DoubleHeight->code()
                 . 'ABC',
             ),
         );
@@ -332,7 +339,7 @@ final class DoubleSizeTest extends TestCase
 
     public function testDoubleSizeCharacterShowsAQuarterInEachOfItsCells(): void
     {
-        $screen = Screen::of(new Vdt("\x1F\x46\x41" . Videotex::SIZE_DOUBLE . 'W'));
+        $screen = Screen::of(new Vdt("\x1F\x46\x41" . CharacterSize::Double->code() . 'W'));
 
         // Each cell: right, bottom (1 if so)
         $parts = [];
@@ -349,7 +356,7 @@ final class DoubleSizeTest extends TestCase
     {
         // Row 6, column 40: ESC O and W, its top left quarter on row 5, its bottom left one
         // on row 6, as in MiniPavi's emulator; Z wraps two rows down
-        $screen = Screen::of(new Vdt("\x1F\x46\x68" . Videotex::SIZE_DOUBLE . 'WZ'));
+        $screen = Screen::of(new Vdt("\x1F\x46\x68" . CharacterSize::Double->code() . 'WZ'));
 
         $top = $screen->cell(5, col: 40) ?? self::fail('Nothing at row 5, column 40');
         self::assertSame('W', $top->bytes);
@@ -376,22 +383,22 @@ final class DoubleSizeTest extends TestCase
     public static function tallDelimiters(): iterable
     {
         $blue = (new BackgroundColor(Color::Blue))->code() . ' ';
-        $tallX = "\x1F\x4B\x42" . Videotex::SIZE_DOUBLE_HEIGHT . 'X';
+        $tallX = "\x1F\x4B\x42" . CharacterSize::DoubleHeight->code() . 'X';
 
-        yield 'a delimiter' => [Videotex::SIZE_DOUBLE_HEIGHT . $blue, '', [Color::Blue, null]];
-        yield 'a space' => [Videotex::SIZE_DOUBLE_HEIGHT . ' ', '', [Color::Black, null]];
+        yield 'a delimiter' => [CharacterSize::DoubleHeight->code() . $blue, '', [Color::Blue, null]];
+        yield 'a space' => [CharacterSize::DoubleHeight->code() . ' ', '', [Color::Black, null]];
         yield 'a delimiter, drawn over from the row below' => [
-            Videotex::SIZE_DOUBLE_HEIGHT . $blue,
+            CharacterSize::DoubleHeight->code() . $blue,
             $tallX,
             [Color::Blue, null],
         ];
         yield 'a space, drawn over from the row below' => [
-            Videotex::SIZE_DOUBLE_HEIGHT . ' ',
+            CharacterSize::DoubleHeight->code() . ' ',
             $tallX,
             [Color::Black, null],
         ];
-        yield 'a double-size delimiter' => [Videotex::SIZE_DOUBLE . $blue, '', [Color::Blue, Color::Blue]];
-        yield 'a double-size space' => [Videotex::SIZE_DOUBLE . ' ', '', [Color::Black, Color::Black]];
+        yield 'a double-size delimiter' => [CharacterSize::Double->code() . $blue, '', [Color::Blue, Color::Blue]];
+        yield 'a double-size space' => [CharacterSize::Double->code() . ' ', '', [Color::Black, Color::Black]];
     }
 
     /**
@@ -403,7 +410,7 @@ final class DoubleSizeTest extends TestCase
         string $after,
         array $backgrounds,
     ): void {
-        $screen = Screen::of(new Vdt("\x1F\x4A\x42{$space}" . Videotex::SIZE_NORMAL . "   {$after}"));
+        $screen = Screen::of(new Vdt("\x1F\x4A\x42{$space}" . CharacterSize::Normal->code() . "   {$after}"));
 
         self::assertSame($backgrounds, [
             $screen->cell(9, col: 2)?->attributes->background(),
@@ -415,7 +422,7 @@ final class DoubleSizeTest extends TestCase
     {
         $screen = Screen::of(Vdt::join(
             Vdt::position(new Position(row: 3, col: 40)),
-            new Vdt(Videotex::SIZE_DOUBLE_WIDTH . 'A'),
+            new Vdt(CharacterSize::DoubleWidth->code() . 'A'),
         ));
 
         self::assertSame('A', $screen->cell(3, col: 40)?->bytes);

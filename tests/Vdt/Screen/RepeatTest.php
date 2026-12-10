@@ -118,7 +118,7 @@ final class RepeatTest extends TestCase
         // Two spaces two columns wide over AB, also two columns wide
         yield 'in double width' => [
             "\x1F\x42\x41"
-                . Videotex::SIZE_DOUBLE_WIDTH
+                . CharacterSize::DoubleWidth->code()
                 . 'AB'
                 . Videotex::CLEAR_LINE
                 . $back(4)
@@ -128,7 +128,13 @@ final class RepeatTest extends TestCase
         ];
         // Two spaces in double size over AB, on rows 4 and 5
         yield 'in double size' => [
-            "\x1F\x45\x41" . Videotex::SIZE_DOUBLE . 'AB' . Videotex::CLEAR_LINE . $back(4) . Videotex::REPEAT . "\x42",
+            "\x1F\x45\x41"
+                . CharacterSize::Double->code()
+                . 'AB'
+                . Videotex::CLEAR_LINE
+                . $back(4)
+                . Videotex::REPEAT
+                . "\x42",
             [4 => $spaces, 5 => $spaces],
         ];
         // An empty mosaic cell over the full one
@@ -174,7 +180,7 @@ final class RepeatTest extends TestCase
         ];
         // Two spaces two columns wide, then X in columns 5 and 6
         yield 'in double width' => [
-            "\x1F\x42\x41" . Videotex::SIZE_DOUBLE_WIDTH . Videotex::REPEAT . "\x42X",
+            "\x1F\x42\x41" . CharacterSize::DoubleWidth->code() . Videotex::REPEAT . "\x42X",
             [2 => '    XX' . str_repeat(' ', times: 34)],
         ];
     }

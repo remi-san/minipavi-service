@@ -158,11 +158,11 @@ final class AttributeTest extends TestCase
             [
                 (new TextColor(Color::White))->code(),
                 (new BackgroundColor(Color::Black))->code(),
-                Videotex::SIZE_NORMAL,
-                Videotex::BLINK_OFF,
-                Videotex::MASK_OFF,
-                Videotex::UNDERLINE_OFF,
-                Videotex::INVERSE_OFF,
+                CharacterSize::Normal->code(),
+                Blinking::Fixed->code(),
+                Masking::Unmask->code(),
+                Underlining::NoUnderline->code(),
+                Inversion::NoInverse->code(),
             ],
             array_map(static fn(Attribute $attribute) => $attribute->code(), Attributes::defaults()->settings()),
         );
@@ -186,7 +186,7 @@ final class AttributeTest extends TestCase
 
         self::assertEquals($zone, $others->delimited(Attributes::defaults()));
         self::assertSame(
-            [(new BackgroundColor(Color::Black))->code(), Videotex::MASK_OFF, Videotex::UNDERLINE_OFF],
+            [(new BackgroundColor(Color::Black))->code(), Masking::Unmask->code(), Underlining::NoUnderline->code()],
             array_map(static fn(Attribute $attribute) => $attribute->code(), Zone::none()->settings()),
         );
     }

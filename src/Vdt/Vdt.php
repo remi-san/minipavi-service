@@ -8,6 +8,7 @@ use MiniPaviService\InvalidValueException;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\ScreenSize;
 use MiniPaviService\Vdt\Screen\Attribute\Attribute;
+use MiniPaviService\Vdt\Screen\Attribute\Blinking;
 
 /**
  * Videotex content: what is sent to the Minitel, carried as this value until the gateway
@@ -77,7 +78,7 @@ final readonly class Vdt
         return new self(
             self::position(new Position(row: 0))->bytes
             . G2::encode($text)
-            . Videotex::BLINK_OFF
+            . Blinking::Fixed->code()
             . Videotex::CLEAR_LINE
             . Videotex::CURSOR_DOWN,
         );
