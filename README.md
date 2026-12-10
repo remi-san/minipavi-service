@@ -304,7 +304,7 @@ KernelBuilder::for($router, $messages)
     `null`, for the continuation of the session; `ConnectionCode::DirectConnect` for a new
     connection, `RunCommand::connectTo()` the service itself, which starts a new session at
     the default route), with the context the gateway keeps (the response's, or the one before
-    it for a response without one, as `connectTo()`'s), and the lines typed with
+    it for a response without one: `connectTo()` sends a new session's), and the lines typed with
     the user's key, which the gateway sends again; the page shows its response over the one
     before. The gateway makes 5 such calls in a row at most, then waits for a key: so does the
     page. A key that would **leave the service** (a response calling another service, a
@@ -377,9 +377,12 @@ KernelBuilder::for($router, $messages)
   a key, then calling this service; an `InputCommand` reading a field; a `FormCommand` reading a
   form; a `ServiceCallCommand`
   calling a service at once, with its URL and `CallMode`). The command says which context goes
-  with it (`Command::contextSent()`): the session's when the gateway calls this service back in
-  the session, none (`''`) for a call as a new connection (`CallMode::Connect`), so that the
-  service called doesn't read this one's. Each client sends a command its own
+  with it (`Command::contextSent()`, which picks one of the response's
+  `Gateway\Command\SessionContexts`): the session's when the gateway calls this service back in
+  the session; a new session's (the default route, keeping nothing, signed) for a call as a new
+  connection (`CallMode::Connect`), so that the service called doesn't read this one's. Not an
+  empty one: the gateway keeps the context it had when a response gives none, and would send
+  the session's to the service called. Each client sends a command its own
   way, with its `Gateway\Command\CommandSender`, whose method for it the command calls
   (`Command::sendWith()`). The commands are the framework's: a service sends them, but can't
   add one, since its clients wouldn't know it. The framework adds a command as a class
@@ -428,7 +431,7 @@ KernelBuilder::for($router, $messages)
   | `new DisplayPage($vdt)` | sends Videotex content to the gateway; the next key comes back to this controller. For content that reads no input (a message, a screen drawn without a `Page`) | `ControllerState::ReadInput` |
   | `RunCommand::readInput($vdt, $command)` | sends content and the command reading the page's input (`Page::inputCommand()`, a `ReadingCommand`: an `InputCommand` for the page's `Minitel\InputField`, where it is, its size and the keys validating it, or a `FormCommand` for its `Minitel\InputForm`; and its prefill) to the gateway. For a page, with or without an input: `inputCommand()` is `null` for a page without one, and only the content is sent, as `new DisplayPage($vdt)` does | `ControllerState::ReadInput` |
   | `new ChangePage($route, $parameters)` | switches to another controller, which runs at once: at its initial state (`Controller::initialState()`), with `$parameters` (a `Parameters` object, or none), without the user's input; this controller is reset | none: this controller is reset (its initial state, the defaults of its parameters) |
-  | `RunCommand::connectTo($url, $vdt)` | sends the user to another service, as a new connection (a `ServiceCallCommand` with `CallMode::Connect`), without the context: the other service gets none of this one's. A user coming back from it is a new connection too, starting a new session at the default route | none: nothing is kept for the return |
+  | `RunCommand::connectTo($url, $vdt)` | sends the user to another service, as a new connection (a `ServiceCallCommand` with `CallMode::Connect`), with a new session's context (the default route, keeping nothing) instead of this one's: the other service gets nothing of this session's context. What the user typed last still goes to it: the gateway sends it with each call, and only a command reading an input clears it, so this can't be cleared from the service's side. A user coming back from it is a new connection too, starting a new session at the default route | none: nothing is kept for the return |
 
   Every response but `ChangePage` responds to the gateway and ends the request. Their state and
   parameters are what this controller keeps for its next run: a `State` (a case of the
@@ -438,7 +441,7 @@ KernelBuilder::for($router, $messages)
   `RunCommand::readInput($vdt, $command, parameters: new DirectoryParameters(2))`.
   `new RunCommand($vdt, $command, $state)` sends any other `Command`, keeping the state
   given, which it requires (`null`: the initial state), in the context the command sends
-  (none for a call to another service).
+  (not in a call to another service, which sends a new session's).
   `Response` doesn't know these classes: a response of your own (see below) is built the
   same way.
   They are readonly, and don't change the context. `Response` is an interface: `Service`
