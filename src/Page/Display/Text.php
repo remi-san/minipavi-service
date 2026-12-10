@@ -52,13 +52,12 @@ final readonly class Text implements Element
 
     public function toVdt(Terminal $terminal): Vdt
     {
-        $size = $this->style->size;
         [$start, $spaces] = $this->lead();
 
         return Vdt::join(
             Vdt::position(new Position($this->position->row, $start)),
-            $size === null ? new Vdt() : Vdt::attributes($size),
-            $this->style->bg === null ? new Vdt() : Vdt::attributes(new BackgroundColor($this->style->bg)),
+            Vdt::attributeIfAny($this->style->size),
+            Vdt::attributeIfAny($this->style->bg),
             Vdt::attributes(new TextColor($this->style->color)),
             Vdt::text(str_repeat(' ', $spaces)),
             Vdt::text($this->text),
@@ -118,11 +117,9 @@ final readonly class Text implements Element
     {
         $charWidth = $this->charWidth();
         if ($this->fill) {
-            $size = $this->style->size;
-
             return $next > ScreenSize::COLS
                 ? new Vdt()
-                : Vdt::join($size === null ? new Vdt() : Vdt::attributes($size->narrowed()), Vdt::clearLine());
+                : Vdt::join(Vdt::attributeIfAny($this->style->size?->narrowed()), Vdt::clearLine());
         }
         if ($this->style->bg === null || ($next + $charWidth - 1) > ScreenSize::COLS) {
             return new Vdt();

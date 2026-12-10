@@ -146,6 +146,14 @@ final class VdtTest extends TestCase
         self::assertSame(Color::Blue, $screen->cell(3, 3)?->attributes->background());
     }
 
+    public function testAnOptionalAttributeIsSetWhenGivenAndNothingIsWrittenForNone(): void
+    {
+        $vdt = Vdt::position(new Position(row: 3))->append(Vdt::attributeIfAny(Inversion::Inverse), Vdt::text('a'));
+
+        self::assertTrue(Screen::of($vdt)->cell(3, 1)?->attributes->isInverse());
+        self::assertTrue(Vdt::attributeIfAny(null)->isEmpty());
+    }
+
     public function testClearLineClearsTheRowFromTheCursor(): void
     {
         $before = Vdt::position(new Position(row: 3))->append(Vdt::text('Before'));

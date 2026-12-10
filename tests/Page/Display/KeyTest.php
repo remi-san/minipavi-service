@@ -10,6 +10,7 @@ use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Terminal;
 use MiniPaviService\Page\Display\EndKey;
 use MiniPaviService\Page\Display\Key;
+use MiniPaviService\Vdt\Screen\Attribute\BackgroundColor;
 use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Vdt;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -124,7 +125,7 @@ final class KeyTest extends TestCase
             "Key 'Retour' doesn't fit on its row: from column 34, its label would end in column 41, past column 40",
         );
 
-        new Key('Retour', new Position(17, 34), Color::Green, bg: Color::Red);
+        new Key('Retour', new Position(17, 34), Color::Green, bg: new BackgroundColor(Color::Red));
     }
 
     public function testKeyInTheLastColumnIsRefusedEvenWithoutALabel(): void

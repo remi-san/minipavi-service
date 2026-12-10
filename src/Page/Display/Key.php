@@ -29,8 +29,8 @@ final readonly class Key implements Element
 
     /**
      * @param Position $position of the badge's first character, a space
-     * @param ?Color $bg background around the badge, e.g. to draw it on a colored bar; it applies
-     * from the badge's first character, a space
+     * @param ?BackgroundColor $bg background around the badge, e.g. to draw it on a colored
+     * bar; it applies from the badge's first character, a space
      *
      * @throws InvalidValueException for a label going past the last column (maxLabelLength())
      */
@@ -38,7 +38,7 @@ final readonly class Key implements Element
         private string $label,
         private Position $position,
         private Color $color,
-        private ?Color $bg,
+        private ?BackgroundColor $bg,
     ) {
         $max = self::maxLabelLength($position);
         $length = Vdt::textLength($label);
@@ -79,7 +79,7 @@ final readonly class Key implements Element
     {
         return Vdt::join(
             Vdt::position($this->position),
-            $this->bg === null ? new Vdt() : Vdt::attributes(new BackgroundColor($this->bg)),
+            Vdt::attributeIfAny($this->bg),
             self::badge($this->label, $this->color, $this->position),
         );
     }

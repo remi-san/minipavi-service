@@ -62,6 +62,15 @@ final readonly class Vdt
     }
 
     /**
+     * Sets an optional attribute (e.g. a text's size or background colour) as attributes()
+     * does: nothing for none
+     */
+    public static function attributeIfAny(?Attribute $attribute): self
+    {
+        return $attribute === null ? new self() : self::attributes($attribute);
+    }
+
+    /**
      * Clears the row from the cursor to its end (CAN), with the current background colour
      */
     public static function clearLine(): self

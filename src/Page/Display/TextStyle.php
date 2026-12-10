@@ -6,6 +6,7 @@ namespace MiniPaviService\Page\Display;
 
 use MiniPaviService\InvalidValueException;
 use MiniPaviService\Minitel\Color;
+use MiniPaviService\Vdt\Screen\Attribute\BackgroundColor;
 use MiniPaviService\Vdt\Screen\Attribute\CharacterSize;
 
 /**
@@ -15,12 +16,12 @@ final readonly class TextStyle
 {
     /**
      * @param Color $color of the characters
-     * @param ?Color $bg behind them; null: none written
+     * @param ?BackgroundColor $bg behind them; null: none written
      * @param ?CharacterSize $size of the characters; null: normal, none written
      */
     public function __construct(
         public Color $color,
-        public ?Color $bg,
+        public ?BackgroundColor $bg,
         public ?CharacterSize $size,
     ) {}
 
