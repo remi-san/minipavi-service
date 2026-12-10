@@ -303,8 +303,8 @@ KernelBuilder::for($router, $messages)
     the service gets the key of the call's mode (`CallMode::key()`: `DIRECT`, which is no key,
     `null`, for the continuation of the session; `ConnectionCode::DirectConnect` for a new
     connection, `RunCommand::connectTo()` the service itself, which starts a new session at
-    the default route), with the context the gateway keeps (the response's, or the one before
-    it for a response without one: `connectTo()` sends a new session's), and the lines typed with
+    the default route), with the context the gateway keeps (the response's, as `connectTo()`'s
+    new session's, or the one before it for a response without one), and the lines typed with
     the user's key, which the gateway sends again; the page shows its response over the one
     before. The gateway makes 5 such calls in a row at most, then waits for a key: so does the
     page. A key that would **leave the service** (a response calling another service, a
