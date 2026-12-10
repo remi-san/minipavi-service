@@ -164,6 +164,14 @@ final class HtmlFormTest extends TestCase
         self::assertSame($lines, $posted?->page->lines);
     }
 
+    public function testAScreenPostedBackThatIsntBase64IsEmpty(): void
+    {
+        $posted = self::form()
+            ->read(HttpRequests::posting('Mozilla/5.0', [], ['key' => 'ENVOI', 'screen' => 'not base64!']));
+
+        self::assertSame('', $posted?->page->screen->toString());
+    }
+
     /**
      * @return iterable<string, array{array<string, string>}>
      */

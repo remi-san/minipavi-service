@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Core;
 
+use MiniPaviService\Core\Context\RefusedContextException;
 use MiniPaviService\Gateway\GatewayRequest;
 use MiniPaviService\Gateway\GatewayResponse;
 use MiniPaviService\Gateway\Responder;
@@ -30,8 +31,8 @@ final readonly class Service implements Responder
      *                           context
      * @param Messages $messages the service's, for the message of a failed request
      *                           (FrameworkMessage::Error), e.g. MessagesXmlParser::defaults()
-     * @param LoggerInterface $logger where connections, disconnections and errors are logged;
-     *                                none by default
+     * @param LoggerInterface $logger where connections, disconnections, refused contexts and
+     *                                errors are logged; none by default
      *
      * @throws MessagesException if the messages miss some of the framework's
      */
@@ -46,12 +47,14 @@ final readonly class Service implements Responder
     /**
      * Response to a request of the gateway, null for a disconnection or a background call
      * (nothing to respond to). An error (exception or PHP error) is logged and responded to:
-     * see error()
+     * see error(); so is a context refused (see refused())
      */
     public function handle(GatewayRequest $request): ?GatewayResponse
     {
         try {
             return $this->respond($request);
+        } catch (RefusedContextException $e) {
+            return $this->refused($e);
         } catch (\Throwable $e) {
             return $this->error($e);
         }
@@ -67,13 +70,34 @@ final readonly class Service implements Responder
     }
 
     /**
-     * Response to a request that failed: the error logged and shown on line 0, the next key
-     * running the default route (not now, in case it is the one failing). Null if even that
-     * fails
+     * Response to a request that failed: the error logged, and the error response
+     * (errorResponse())
      */
     private function error(\Throwable $error): ?GatewayResponse
     {
         $this->logger->error('Error serving the request', ['exception' => $error]);
+
+        return $this->errorResponse();
+    }
+
+    /**
+     * Response to a request whose context is refused (forged, expired, unreadable), as to one
+     * that failed (error()), but logged as a warning: anyone can send one, so it isn't an
+     * error of the service
+     */
+    private function refused(RefusedContextException $refusal): ?GatewayResponse
+    {
+        $this->logger->warning('Context refused', ['exception' => $refusal]);
+
+        return $this->errorResponse();
+    }
+
+    /**
+     * The error shown on line 0, the next key running the default route (not now, in case it
+     * is the one failing). Null if even that fails
+     */
+    private function errorResponse(): ?GatewayResponse
+    {
         try {
             // The context keeps nothing: the default controller starts at its initial state
             return $this->sessions

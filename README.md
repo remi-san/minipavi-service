@@ -26,7 +26,7 @@ interfaces → `Html\` and `MiniPavi\`, which don't use each other).
 | Namespace | Holds |
 |---|---|
 | `MiniPaviService` | the `Controller` and `Page` interfaces, the `MiniPaviServiceException` every error of the framework implements (see [Errors](#errors)), and the `InvalidValueException` of a value the framework can't take (e.g. a `Position` off the screen) |
-| `Core\` | the runtime: `Service` and its `Sessions`, `RequestFlow`, `RequestServer`; in `Routing\`, the `Router` (built by `RouterBuilder`), its `Route`s and the `RouteContext` each keeps, `UnknownRouteException`; in `Context\`, the user's `Context`, its `KeptRoute`s and its `ContextSerializer`, which signs it with a `Signing\ContextSigner` (`HmacContextSigner`, `UnsignedContext`), and the `UnreadableContextException`, `Signing\ForgedContextException` and `Signing\ExpiredContextException` of a context it can't restore; `Signing\SystemClock`, the PSR-20 clock `HmacContextSigner` reads the time from |
+| `Core\` | the runtime: `Service` and its `Sessions`, `RequestFlow`, `RequestServer`; in `Routing\`, the `Router` (built by `RouterBuilder`), its `Route`s and the `RouteContext` each keeps, `UnknownRouteException`; in `Context\`, the user's `Context`, its `KeptRoute`s and its `ContextSerializer`, which signs it with a `Signing\ContextSigner` (`HmacContextSigner`, `UnsignedContext`), and the `UnreadableContextException`, `Signing\ForgedContextException` and `Signing\ExpiredContextException` of a context it can't restore, each a `RefusedContextException`; `Signing\SystemClock`, the PSR-20 clock `HmacContextSigner` reads the time from |
 | `Controller\` | `AbstractController`, `Request`, `Response` and the response types, `Flow`, the states (`State`, `ControllerState`) |
 | `Controller\Parameters\` | what a controller keeps: `Parameters`, `NoParameters`, their `ParametersType` (what `Controller::parametersType()` returns), and the raw `Values` they are read from |
 | `Controller\Pagination\` | `PaginatedController`, the `PaginatedList` it shows, the `OtherKeys` handling the keys it doesn't (`StayOnPage`), and its `ShownPage`, `Paginator`, `PageParameters`, `OpeningPage` |
@@ -236,8 +236,10 @@ KernelBuilder::for($router, $messages)
   `KernelBuilder`), **`UnsignedContext`** doesn't. A context the signer didn't sign
   (`ForgedContextException`), or one past its expiry (`ExpiredContextException`), is
   responded to as one that can't be read (`UnreadableContextException`: not a JSON object),
-  with the error response of `Service` (below): logged as an error, `FrameworkMessage::Error`
-  on line 0. Each response signs its context again, expiring its lifetime later
+  with the error response of `Service` (below), `FrameworkMessage::Error` on line 0, but
+  logged as a warning (`Context refused`), not as an error: anyone can send one, so it isn't
+  an error of the service (the three are `Core\Context\RefusedContextException`s). Each
+  response signs its context again, expiring its lifetime later
   (`HmacContextSigner::LIFETIME`, 4 hours, or `KernelBuilder::withContextLifetime()`): the
   lifetime bounds the time between two keys of a session, not its length. The gateway
   disconnects an idle Minitel long before (MiniPavi's inactivity timeout, 600 s on the local
@@ -247,6 +249,12 @@ KernelBuilder::for($router, $messages)
   Keep the key out of the repository: the services read it from the environment,
   **`CONTEXT_SECRET`** (`openssl rand -base64 32`); `KernelBuilder::build()` refuses to run
   without it, unless the service says the context isn't signed (`withUnsignedContext()`).
+  **Give each service its own key**: what is signed is the context alone, so two services
+  signing with the same key accept each other's contexts (one of the first sent back to the
+  second is restored, typed by its routes). The framework doesn't mix the service's name or
+  URL into the signature: a name each service would have to give is as much configuration as
+  a key of its own, and protects no more, and the URL isn't known where the service is built
+  without HTTP (`buildService()`), nor fixed when taken from each request.
   Changing the key makes the contexts of sessions in progress forged: the next function key of
   their users gets the error response, and the one after it runs the default route; so does
   updating from a version of the framework signing another format (before the expiry was
@@ -296,7 +304,15 @@ KernelBuilder::for($router, $messages)
       screen (e.g. "Dernière page" on line 0) is drawn over it, as on a Minitel (kept from its
       last clear screen, with what still shows of what came before it: row 0, and the
       character a REP after it repeats; `ClearScreens::fromLast()`). The page's screen, input
-      and context come back with the key as the client's state (`HtmlPageState`).
+      and context come back with the key as the client's state (`HtmlPageState`). A browser
+      can post anything there, so each is read up to 32 KB (`HtmlForm::MAX_POSTED_BYTES`,
+      `PostedBound`): the screen's Videotex (its base64 isn't decoded beyond that of 32 KB),
+      the input's JSON, and the lines typed all together, which are also no more than an
+      input has (30, a form's fields at most, `InputForm::MAX_FIELDS`). A page posting one
+      back over it is refused as a request that can't be read: logged as an
+      error, it gets a blank page with `FrameworkMessage::Error` on line 0, and its next key
+      starts again at the default route. A real page posts far less, unless its service draws
+      more than 32 KB without clearing the screen.
 
     **What was typed** stays, as the gateway keeps it: it empties the lines typed in an input
     only for a new input command, and sends them again with each key until then. So a page
@@ -375,8 +391,8 @@ KernelBuilder::for($router, $messages)
   `KernelBuilder::withMaxPageChanges(20)` (or `new Sessions($serializer, $router, 20)`), 0 to
   forbid page changes.
   If serving a request fails (an exception or a PHP error, in a controller, a template, the
-  context...), the error is logged, and the user gets a message on line 0
-  (`FrameworkMessage::Error`, from the `$messages` of the constructor; see
+  context...), the error is logged (a refused context as a warning), and the user gets a
+  message on line 0 (`FrameworkMessage::Error`, from the `$messages` of the constructor; see
   [Messages](#messages)): their next function key starts again at the default route.
 - **`GatewayRequest`** is what the gateway sends: `key` (a `Minitel\Key`: a `FunctionKey` or a
   `ConnectionCode`, or null for another key; `GatewayRequest::keyOf()` reads it from what the
@@ -404,8 +420,10 @@ KernelBuilder::for($router, $messages)
 - **Logging:** `Service`, `ServiceRunner`, `Dispatcher` and `EmulatorRedirect` take an optional PSR-3 logger (`KernelBuilder::withLogger()` gives it to all of them, each logger given; e.g.
   Monolog, with its `ErrorLogHandler` for PHP's error log, as [the skeleton](https://github.com/remi-san/minipavi-service-skeleton) does) and log
   connections, disconnections and browsers sent to the emulator at info level, the handler
-  of each request at debug level, and errors at error level. Each message is always the same,
-  what varies being in its context (the exception, the function key, the route...), so that
+  of each request at debug level, a refused context (forged, expired or unreadable, which
+  anyone can send) and a context at a route the service doesn't have at warning level, and
+  errors at error level, a request that can't be read included. Each message is always the
+  same, what varies being in its context (the exception, the function key, the route...), so that
   a log analyzer can group them:
   `new Service($sessions, $messages, $logger)`, `new ServiceRunner($service, $client, $logger)`,
   `new Dispatcher($handlers, $fallback, $logger)`, `new EmulatorRedirect($emulator, $logger)`.
@@ -769,7 +787,7 @@ parent.
 
 | Exception | Is a | For |
 |---|---|---|
-| `InvalidValueException` | `\InvalidArgumentException` | a value the framework can't take: a `Position` off the screen, a `Paginator` with a negative item count or no item per page, an empty `HmacContextSigner` key or a context lifetime under a second or over a year (`HmacContextSigner::MAX_LIFETIME`), a `SERVICE_URL` that `ServiceUrl` can't read or `TRUSTED_PROXIES` that `RequestOrigin` can't read, a font file that `KernelBuilder::withFont()` or `HtmlFont` can't read, parameters the context can't write (text that isn't UTF-8), a context longer than the 64,000 characters the gateway gives back (`GatewayResponse`)... |
+| `InvalidValueException` | `\InvalidArgumentException` | a value the framework can't take: a `Position` off the screen, a `Paginator` with a negative item count or no item per page, an empty `HmacContextSigner` key or a context lifetime under a second or over a year (`HmacContextSigner::MAX_LIFETIME`), a `SERVICE_URL` that `ServiceUrl` can't read or `TRUSTED_PROXIES` that `RequestOrigin` can't read, a font file that `KernelBuilder::withFont()` or `HtmlFont` can't read, a page the browser posts back with a hidden value over 32 KB (`HtmlForm::MAX_POSTED_BYTES`), parameters the context can't write (text that isn't UTF-8), a context longer than the 64,000 characters the gateway gives back (`GatewayResponse`)... |
 | `Page\Building\PageXmlException` | `\RuntimeException` | a page file missing, or invalid, with its file and line (see [Page XML format](#page-xml-format)) |
 | `Page\Template\TemplateException` | `\RuntimeException` | a template that can't be displayed with its data, with its file and line |
 | `Xml\XmlException` | `\RuntimeException` | an XML file read with `XmlDocument` that isn't well-formed, or whose root is another element, with its file and line (see [XML files of a service](#xml-files-of-a-service)); the framework's parsers throw theirs instead |
@@ -778,6 +796,7 @@ parent.
 | `Core\Context\UnreadableContextException` | `\RuntimeException` | a context that isn't a JSON object |
 | `Core\Context\Signing\ForgedContextException` | `\RuntimeException` | a context the signer didn't sign |
 | `Core\Context\Signing\ExpiredContextException` | `\RuntimeException` | a context the signer signed, past its lifetime |
+| `Core\Context\RefusedContextException` | an interface | the three of a context that isn't restored: `UnreadableContextException`, `ForgedContextException`, `ExpiredContextException` (logged as a warning) |
 
 A mistake in the service's code that the framework finds is a `\LogicException`, not one of
 these: it is fixed in the code, not caught. It is found at boot for two display elements of
@@ -839,9 +858,11 @@ $tester->connect()->assertRoute('home')->assertScreenContains('BIENVENUE')
   screen, the exception lost. The tester records what the service logs at `error` and above
   (`Testing\ErrorRecorder`), besides the builder's loggers, which keep receiving everything,
   and the action during which the service fails (`connect()`, `press()` or `disconnect()`)
-  rethrows the exception, with its message and trace. A test of an error says so before the
-  action, with `expectError()` (any exception) or `expectError(SomeException::class)`: the
-  action then fails if the service doesn't fail, or fails with another exception, and the test
+  rethrows the exception, with its message and trace. A refused context (forged, expired or
+  unreadable: `RefusedContextException`) isn't rethrown, as it is logged as a warning, not an
+  error: the test sees the error response, `FrameworkMessage::Error` on line 0. A test of an
+  error says so before the action, with `expectError()` (any exception) or
+  `expectError(SomeException::class)`: the action then fails if the service doesn't fail, or fails with another exception, and the test
   goes on with the screen the user sees (a failed disconnection gets the error response
   too). It is for the next action only, and checked by it: `expectError()` with no action
   after it fails nothing:

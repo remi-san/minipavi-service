@@ -1,0 +1,178 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MiniPaviService\Tests\Client\Html\HtmlClient;
+
+use MiniPaviService\Client\Html\HtmlClient;
+use MiniPaviService\Client\Html\HtmlForm;
+use MiniPaviService\Client\Html\PostedBound;
+use MiniPaviService\Core\Context\ContextSerializer;
+use MiniPaviService\Core\Service;
+use MiniPaviService\Core\Sessions;
+use MiniPaviService\Http\ServiceRunner;
+use MiniPaviService\InvalidValueException;
+use MiniPaviService\Message\FrameworkMessage;
+use MiniPaviService\Message\MessagesXmlParser;
+use MiniPaviService\Minitel\FunctionKey;
+use MiniPaviService\Minitel\InputForm;
+use MiniPaviService\Tests\Support\Http\BrowserPages;
+use MiniPaviService\Tests\Support\Http\HtmlClients;
+use MiniPaviService\Tests\Support\Http\HttpRequests;
+use MiniPaviService\Tests\Support\Http\MemoryLogger;
+use MiniPaviService\Tests\Support\Service\Routers;
+use MiniPaviService\Vdt\Vdt;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use Psr\Http\Message\ServerRequestInterface;
+use Psr\Log\LogLevel;
+
+/**
+ * The size of what the browser posts back with the HTML view's page, which may be anything:
+ * each hidden value is read up to HtmlForm::MAX_POSTED_BYTES, and a page posted with one over
+ * it is refused, as a request that can't be read
+ */
+#[CoversClass(HtmlClient::class)]
+#[CoversClass(HtmlForm::class)]
+#[CoversClass(PostedBound::class)]
+final class HtmlClientPostedSizesTest extends TestCase
+{
+    private const CONTEXT = '{"route":"home","states":{},"parameters":{}}';
+
+    /**
+     * Hidden values of a page posted back, each from bytes of the size it is read with, and
+     * its name
+     *
+     * @return iterable<string, array{\Closure(string): array<string, mixed>, string}>
+     */
+    public static function namedHiddenValues(): iterable
+    {
+        // As Videotex: its size is that of the Videotex, not of its base64
+        yield 'the screen' => [static fn(string $bytes) => ['screen' => base64_encode($bytes)], 'screen'];
+        yield 'the input' => [static fn(string $bytes) => ['input' => $bytes], 'input'];
+        // The lines all together, not each one
+        yield 'the lines' => [
+            static fn(string $bytes) => ['content' => [
+                substr($bytes, offset: 1),
+                substr($bytes, offset: 0, length: 1),
+            ]],
+            'content',
+        ];
+    }
+
+    /**
+     * Hidden values of a page posted back, each from bytes of the size it is read with
+     *
+     * @return iterable<string, array{\Closure(string): array<string, mixed>}>
+     */
+    public static function hiddenValues(): iterable
+    {
+        foreach (self::namedHiddenValues() as $case => [$hidden]) {
+            yield $case => [$hidden];
+        }
+    }
+
+    /**
+     * @param \Closure(string): array<string, mixed> $hidden
+     */
+    #[DataProvider('hiddenValues')]
+    public function testAHiddenValueOfTheBoundIsRead(\Closure $hidden): void
+    {
+        $request = HtmlClients::client()
+            ->exchange(self::posting($hidden(str_repeat(' ', HtmlForm::MAX_POSTED_BYTES))), HtmlClients::SERVICE_URL)
+            ->request();
+
+        self::assertSame(FunctionKey::Send, $request->key);
+        self::assertSame(self::CONTEXT, $request->context);
+    }
+
+    /**
+     * @param \Closure(string): array<string, mixed> $hidden
+     */
+    #[DataProvider('namedHiddenValues')]
+    public function testAHiddenValueOverTheBoundIsRefused(\Closure $hidden, string $name): void
+    {
+        $this->expectException(InvalidValueException::class);
+        $this->expectExceptionMessage("Posted {$name} over 32768 bytes: 32769");
+
+        HtmlClients::client()->exchange(
+            self::posting($hidden(str_repeat(' ', HtmlForm::MAX_POSTED_BYTES + 1))),
+            HtmlClients::SERVICE_URL,
+        );
+    }
+
+    public function testAPagePostedOverTheBoundGetsTheErrorOnABlankPage(): void
+    {
+        $router = Routers::showing(new Vdt('home'));
+        $logger = new MemoryLogger();
+        $service = new Service(
+            new Sessions(new ContextSerializer($router), $router),
+            (new MessagesXmlParser())->defaults(),
+            logger: $logger,
+        );
+        $posted = self::posting(['screen' => base64_encode(str_repeat('A', HtmlForm::MAX_POSTED_BYTES + 1))]);
+
+        $html = (string) (new ServiceRunner($service, HtmlClients::client()))
+            ->handle($posted)
+            ->getBody();
+
+        self::assertStringContainsString(
+            (new MessagesXmlParser())->defaults()->get(FrameworkMessage::Error),
+            BrowserPages::shownLine($html, 0),
+        );
+        // Not drawn over the screen posted: a blank page
+        self::assertStringNotContainsString('AAAA', BrowserPages::shownText($html));
+        self::assertSame([LogLevel::ERROR, 'Error serving the request'], [
+            $logger->records[0][0] ?? null,
+            $logger->records[0][1] ?? null,
+        ]);
+        self::assertInstanceOf(InvalidValueException::class, $logger->records[0][2]['exception'] ?? null);
+    }
+
+    public function testAScreenIsRefusedBeforeItIsDecodedWhenItsBase64IsTooLong(): void
+    {
+        // The base64 of MAX_POSTED_BYTES, and one more character: not even decoded (it isn't
+        // base64, which would be read as an empty screen)
+        $encoded = str_repeat('A', \strlen(base64_encode(str_repeat(' ', HtmlForm::MAX_POSTED_BYTES))) + 1);
+
+        $this->expectException(InvalidValueException::class);
+        $this->expectExceptionMessage('Posted screen over 43692 bytes: 43693');
+
+        HtmlClients::client()->exchange(self::posting(['screen' => $encoded]), HtmlClients::SERVICE_URL);
+    }
+
+    public function testAPageIsReadWithAsManyLinesAsAFormHasFields(): void
+    {
+        $request = HtmlClients::client()
+            ->exchange(self::posting(['content' => array_fill(
+                0,
+                InputForm::MAX_FIELDS,
+                value: '',
+            )]), HtmlClients::SERVICE_URL)
+            ->request();
+
+        self::assertSame(array_fill(0, InputForm::MAX_FIELDS, value: ''), $request->content);
+    }
+
+    public function testAPageWithMoreLinesIsRefused(): void
+    {
+        // Empty: the lines are bounded by their number too, not only by their bytes
+        $lines = array_fill(0, InputForm::MAX_FIELDS + 1, value: '');
+
+        $this->expectException(InvalidValueException::class);
+        $this->expectExceptionMessage('Posted 31 values of content, over 30');
+
+        HtmlClients::client()->exchange(self::posting(['content' => $lines]), HtmlClients::SERVICE_URL);
+    }
+
+    /**
+     * Envoi pressed on a page posted back with these hidden values, and its context
+     *
+     * @param array<string, mixed> $hidden
+     */
+    private static function posting(array $hidden): ServerRequestInterface
+    {
+        return HttpRequests::posting('Mozilla/5.0', [], ['key' => 'ENVOI', 'context' => self::CONTEXT] + $hidden);
+    }
+}

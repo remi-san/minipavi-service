@@ -12,8 +12,11 @@ use Psr\Clock\ClockInterface;
  * "<signature>.<expiry>.<context>", the signature (of "<expiry>.<context>") in unpadded
  * base64url (43 characters), the expiry in seconds since the Unix epoch. Only who has the key
  * can sign a context: keep it out of the repository (e.g. in the environment, CONTEXT_SECRET).
+ * Give each service its own key: only the context is signed, so two services signing with the
+ * same key accept each other's contexts (a name of the service mixed in would be as much
+ * configuration as a key of its own, and protect no more).
  * Changing it makes the contexts of sessions in progress forged (ForgedContextException): the
- * next function key of their users gets Service's error response (logged as an error,
+ * next function key of their users gets Service's error response (logged as a warning,
  * FrameworkMessage::Error on line 0), and the one after it runs the default route.
  *
  * The context can't be changed without the key, but it isn't encrypted (anyone can read it),
