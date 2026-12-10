@@ -4,14 +4,10 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Tests\Support\Http;
 
-use MiniPaviService\Controller\Parameters\NoParameters;
-use MiniPaviService\Controller\Request;
-use MiniPaviService\Controller\Response\DisplayPage;
-use MiniPaviService\Core\Routing\RouterBuilder;
 use MiniPaviService\Http\KernelBuilder;
 use MiniPaviService\Message\MessagesXmlParser;
 use MiniPaviService\Minitel\Position;
-use MiniPaviService\Tests\Support\Service\CallbackController;
+use MiniPaviService\Tests\Support\Service\Routers;
 use MiniPaviService\Vdt\Vdt;
 
 /**
@@ -38,19 +34,10 @@ final class HomeKernels
      */
     public static function builderWithNothingGiven(): KernelBuilder
     {
-        $routes = new RouterBuilder('home');
-        $routes->addRoute(
-            'home',
-            new CallbackController(
-                NoParameters::class,
-                static fn(Request $request) => new DisplayPage(Vdt::position(new Position(row: 1))->append(Vdt::text(
-                    'HOME',
-                ))),
-            ),
+        return KernelBuilder::for(
+            Routers::showing(Vdt::position(new Position(row: 1))->append(Vdt::text('HOME'))),
+            (new MessagesXmlParser())->defaults(),
         );
-        $router = $routes->build();
-
-        return KernelBuilder::for($router, (new MessagesXmlParser())->defaults());
     }
 
     /**

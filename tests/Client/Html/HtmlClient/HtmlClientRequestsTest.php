@@ -39,6 +39,7 @@ use MiniPaviService\Tests\Support\Http\HttpRequests;
 use MiniPaviService\Tests\Support\Http\MemoryLogger;
 use MiniPaviService\Tests\Support\Http\QueuedResponder;
 use MiniPaviService\Tests\Support\Service\CallbackController;
+use MiniPaviService\Tests\Support\Service\Routers;
 use MiniPaviService\Vdt\Vdt;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -239,8 +240,7 @@ final class HtmlClientRequestsTest extends TestCase
     {
         // Home connects to the service itself on Envoi, and again on each new connection that
         // makes: past the gateway's five calls in a row, the page waits for a key
-        $routes = new RouterBuilder('home');
-        $routes->addRoute('home', new CallbackController(NoParameters::class, static function (Request $request) {
+        $router = Routers::responding(static function (Request $request) {
             if ($request->connectionCode() === ConnectionCode::Connect) {
                 return new DisplayPage(Vdt::text('HOME'));
             }
@@ -249,8 +249,7 @@ final class HtmlClientRequestsTest extends TestCase
             }
 
             return RunCommand::connectTo(HtmlClients::SERVICE_URL, Vdt::text('BYE'));
-        }));
-        $router = $routes->build();
+        });
         $logger = new MemoryLogger();
         $runner = new ServiceRunner(
             new Service(

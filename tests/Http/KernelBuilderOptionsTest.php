@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace MiniPaviService\Tests\Http;
 
 use MiniPaviService\Client\Html\HtmlFont;
-use MiniPaviService\Controller\Parameters\NoParameters;
 use MiniPaviService\Controller\Request;
 use MiniPaviService\Controller\Response\ChangePage;
-use MiniPaviService\Core\Routing\RouterBuilder;
 use MiniPaviService\Gateway\GatewayRequest;
 use MiniPaviService\Http\CombinedLogger;
 use MiniPaviService\Http\Dispatch\QueryParameterEquals;
@@ -26,7 +24,7 @@ use MiniPaviService\Minitel\ConnectionCode;
 use MiniPaviService\Tests\Support\Http\HomeKernels;
 use MiniPaviService\Tests\Support\Http\MemoryClient;
 use MiniPaviService\Tests\Support\Http\MemoryLogger;
-use MiniPaviService\Tests\Support\Service\CallbackController;
+use MiniPaviService\Tests\Support\Service\Routers;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
@@ -77,15 +75,11 @@ final class KernelBuilderOptionsTest extends TestCase
     public function testTheServiceAllowsTheMaxPageChangesGiven(): void
     {
         // home goes to itself, endlessly
-        $routes = new RouterBuilder('home');
-        $routes->addRoute(
-            'home',
-            new CallbackController(NoParameters::class, static fn(Request $request) => new ChangePage('home')),
-        );
+        $router = Routers::responding(static fn(Request $request) => new ChangePage('home'));
         $logger = new MemoryLogger();
 
         HomeKernels::serve(
-            KernelBuilder::for($routes->build(), (new MessagesXmlParser())->defaults())
+            KernelBuilder::for($router, (new MessagesXmlParser())->defaults())
                 ->withLogger($logger)
                 ->withContextKey('secret')
                 ->withServiceUrlFromRequest()

@@ -6,26 +6,21 @@ namespace MiniPaviService\Tests\Core\Context;
 
 use MiniPaviService\Controller\ControllerState;
 use MiniPaviService\Controller\Pagination\PageParameters;
-use MiniPaviService\Controller\Parameters\NoParameters;
 use MiniPaviService\Controller\Parameters\Values;
-use MiniPaviService\Controller\Request;
-use MiniPaviService\Controller\Response\DisplayPage;
 use MiniPaviService\Core\Context\Context;
 use MiniPaviService\Core\Context\ContextSerializer;
 use MiniPaviService\Core\Context\KeptRoute;
 use MiniPaviService\Core\Routing\Route;
 use MiniPaviService\Core\Routing\RouteContext;
 use MiniPaviService\Core\Routing\Router;
-use MiniPaviService\Core\Routing\RouterBuilder;
 use MiniPaviService\Core\Routing\UnknownRouteException;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\Terminal;
-use MiniPaviService\Tests\Support\Service\CallbackController;
 use MiniPaviService\Tests\Support\Service\FromParameters;
 use MiniPaviService\Tests\Support\Service\RespondingFlow;
+use MiniPaviService\Tests\Support\Service\Routers;
 use MiniPaviService\Tests\Support\Service\SearchController;
 use MiniPaviService\Tests\Support\Service\SearchState;
-use MiniPaviService\Vdt\Vdt;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -40,45 +35,7 @@ final class ContextTest extends TestCase
 
     protected function setUp(): void
     {
-        // home: built-in states, a page; search: states of its own, a page; menu: nothing;
-        // origin: the route it was opened from
-        $routes = new RouterBuilder('home');
-        $routes->addRoute(
-            'home',
-            new CallbackController(
-                PageParameters::class,
-                /** @param Request<ControllerState, PageParameters> $request */
-                static fn(Request $request) => new DisplayPage(Vdt::text(
-                    'home '
-                    . $request->state->value
-                    . ' '
-                    . $request->parameters->page
-                    . ' '
-                    . (string) $request->key?->value
-                    . ' '
-                    . $request->contentAsString()
-                    . ' '
-                    . $request->terminal->remoteAddr,
-                )),
-            ),
-        );
-        $routes->addRoute('search', new SearchController());
-        $routes->addRoute(
-            'menu',
-            new CallbackController(
-                NoParameters::class,
-                static fn(Request $request) => new DisplayPage(new Vdt('menu')),
-            ),
-        );
-        $routes->addRoute(
-            'origin',
-            new CallbackController(
-                FromParameters::class,
-                /** @param Request<ControllerState, FromParameters> $request */
-                static fn(Request $request) => new DisplayPage(Vdt::text('from ' . $request->parameters->from)),
-            ),
-        );
-        $this->router = $routes->build();
+        $this->router = Routers::forContexts();
     }
 
     public function testANewSessionIsAtTheDefaultRouteKeepingNothing(): void
