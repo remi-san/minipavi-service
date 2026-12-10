@@ -94,12 +94,13 @@ final class ServiceTester
     }
 
     /**
-     * Connects to the service, as a new session: an empty screen, no context
+     * Connects to the service, as a new session: an empty screen, no context, nothing typed
      */
     public function connect(): self
     {
         $this->vdt = new Vdt();
         $this->response = null;
+        $this->typed = [];
 
         return $this->send(new GatewayRequest(ConnectionCode::Connect, terminal: $this->terminal));
     }

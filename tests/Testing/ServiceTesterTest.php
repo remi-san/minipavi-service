@@ -105,6 +105,13 @@ final class ServiceTesterTest extends TestCase
         self::assertSame([], $this->requests[2]->content);
     }
 
+    public function testConnectForgetsWhatWasTyped(): void
+    {
+        $this->tester->connect()->type('2')->connect()->press(FunctionKey::Send);
+
+        self::assertSame([], $this->requests[2]->content);
+    }
+
     public function testTypedLinesAreAListWhateverTheirKeys(): void
     {
         $this->tester->connect()->type(...['first' => 'a', 'second' => 'b'])->press(FunctionKey::Send);
