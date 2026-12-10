@@ -251,6 +251,24 @@ final class InvalidPagesTest extends TestCase
             '<page type="template"><foreach items="a" as="b"><endkey/></foreach></page>',
             'f.xml line 1: <endkey>: not inside <foreach>',
         ];
+        // Drawn once per page: the second is refused, where it is
+        yield 'two endkeys' => [
+            "<page type=\"static\">\n<endkey/>\n<endkey/></page>",
+            'f.xml line 3: <endkey>: only one <endkey> per page',
+        ];
+        yield 'endkey after one in an if' => [
+            "<page type=\"template\"><if test=\"a\"><endkey/></if>\n<endkey/></page>",
+            'f.xml line 2: <endkey>: only one <endkey> per page',
+        ];
+        yield 'endkey in an if after one' => [
+            "<page type=\"template\"><endkey/><if test=\"a\">\n<endkey/></if></page>",
+            'f.xml line 2: <endkey>: only one <endkey> per page',
+        ];
+        // Though only one is drawn: the <endkey> goes outside the <if>
+        yield 'endkeys in an if and its opposite' => [
+            "<page type=\"template\"><if test=\"a\"><endkey/></if>\n<if test=\"!a\"><endkey/></if></page>",
+            'f.xml line 2: <endkey>: only one <endkey> per page',
+        ];
     }
 
     /**

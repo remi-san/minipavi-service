@@ -9,14 +9,18 @@ use MiniPaviService\Page\Building\Placement;
 
 /**
  * Where the elements a TagParser reads are: in a page of type="template" or not, inside a
- * <foreach> or not, at the top level of the page or not
+ * <foreach> or not, at the top level of the page or not, and after which display elements
  */
 final readonly class TagPosition
 {
+    /**
+     * @param list<string> $tagsBefore tags of the display elements before them in the page
+     */
     private function __construct(
         public bool $template,
         public bool $inLoop,
         private bool $topLevel,
+        private array $tagsBefore = [],
     ) {}
 
     /**
@@ -34,7 +38,7 @@ final readonly class TagPosition
      */
     public function inLoop(): self
     {
-        return new self($this->template, inLoop: true, topLevel: false);
+        return new self($this->template, inLoop: true, topLevel: false, tagsBefore: $this->tagsBefore);
     }
 
     /**
@@ -42,7 +46,15 @@ final readonly class TagPosition
      */
     public function placement(): Placement
     {
-        return $this->inLoop ? Placement::loop() : Placement::page();
+        return $this->inLoop ? Placement::loop($this->tagsBefore) : Placement::page($this->tagsBefore);
+    }
+
+    /**
+     * Where the elements after those read here are
+     */
+    public function after(ParsedNodes $read): self
+    {
+        return new self($this->template, $this->inLoop, $this->topLevel, [...$this->tagsBefore, ...$read->tags]);
     }
 
     /**
@@ -74,6 +86,6 @@ final readonly class TagPosition
      */
     public function nested(): self
     {
-        return new self($this->template, $this->inLoop, topLevel: false);
+        return new self($this->template, $this->inLoop, topLevel: false, tagsBefore: $this->tagsBefore);
     }
 }

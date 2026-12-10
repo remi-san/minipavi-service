@@ -39,6 +39,6 @@ final readonly class ForeachTagParser implements TagParser
         });
         $children = $nodes->parse($tag->element, $position->inLoop());
 
-        return ParsedNodes::node(new ForeachNode($loop, new Nodes($children->nodes), $tag->location));
+        return $children->heldBy(new ForeachNode($loop, new Nodes($children->nodes), $tag->location));
     }
 }

@@ -182,6 +182,19 @@ final class ServiceElementsTest extends TestCase
         );
     }
 
+    public function testServiceElementDrawnOncePerPageIsRefusedASecondTime(): void
+    {
+        $this->expectException(PageXmlException::class);
+        $this->expectExceptionMessage('f.xml line 2: <signature>: only one <signature> per page');
+
+        self::parser()
+            ->parse(
+                "<page type=\"template\"><if test=\"a\"><signature/></if><stars count=\"1\"/>\n<signature/></page>",
+                ParsedPages::FOLDER,
+                name: 'f.xml',
+            );
+    }
+
     /**
      * @return iterable<string, array{string}>
      */

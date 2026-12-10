@@ -103,11 +103,9 @@ final readonly class NodesParser
         $parsed = ParsedNodes::none();
         foreach (XmlElements::children($parent) as $name => $element) {
             $tag = new XmlTag($name, $element, $this->file);
-            $parsed = $parsed->with(($this->parsers[$name] ?? $this->elements)->parse(
-                $tag,
-                $position,
-                $this,
-            )) ?? throw $tag->error('only one <input> or <form> per page');
+            $read = ($this->parsers[$name] ?? $this->elements)->parse($tag, $position, $this);
+            $parsed = $parsed->with($read) ?? throw $tag->error('only one <input> or <form> per page');
+            $position = $position->after($read);
         }
 
         return $parsed;

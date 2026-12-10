@@ -126,6 +126,10 @@ final class PageXsdTest extends TestCase
         'input past the last row',
         'masked input of several lines',
         'image on line 0',
+        'two endkeys',
+        'endkey after one in an if',
+        'endkey in an if after one',
+        'endkeys in an if and its opposite',
         'message of no service',
         'message with a malformed placeholder',
     ];
