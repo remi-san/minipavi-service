@@ -1210,6 +1210,9 @@ echo $moved->toString();                         // the Videotex content
 echo Screen::of($moved)->preview();              // the screen, as text
 ```
 
+- **`new Offset($x, $y)`** moves by a whole screen at most: `x` from -40 to 40, `y` from -24
+  to 24 (`ScreenSize::COLS`, `ScreenSize::ROWS`). Further, the content would already be off the
+  screen: it throws an `InvalidValueException`.
 - **`(new Offset($x, $y))->apply($vdt)`**: Videotex positions are mostly absolute, but text also flows from cell
   to cell and wraps at column 40, so the content is played on a simulated screen (`Vdt\Playing\Player`) rather than
   having its positions patched. Characters that end up off the screen are dropped instead of
@@ -1393,7 +1396,8 @@ vendor/bin/minipavi vdt-offset --preview -- images/background.vdt 8 -2 # move a 
   of a JSON object (e.g. `{"games": [{"name": "Rocket Rescue"}]}`).
 - **`vdt-offset [--preview] <input.vdt> <x> <y> [<output.vdt>]`** moves the content of a
   Videotex page by `x` columns and `y` rows (negative: left, up), with `Offset` (see
-  [Videotex content](#videotex-content)): to the output file, or the standard output; input `-`
+  [Videotex content](#videotex-content)), a whole screen at most (`x` from -40 to 40, `y`
+  from -24 to 24, or it fails): to the output file, or the standard output; input `-`
   reads the standard input. `--preview` prints the screen as text, before and after: with an
   output file, the file is written too; without one, only the preview is printed, not the
   moved page. A negative number would be read as an option: put `--` before the arguments
