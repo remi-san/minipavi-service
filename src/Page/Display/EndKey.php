@@ -22,18 +22,22 @@ final readonly class EndKey implements Element
     /**
      * @param string $label label of the key
      * @param string $shiftLabel shown before it, for adapters
+     * @param ?int $row of the key, centered on it; null for the last row (the one above it for
+     *                  an adapter)
      *
-     * @throws InvalidValueException for labels going past the last column together, as for
-     *                               an adapter (Shift's, then the key's): the terminal is
-     *                               known only when it is displayed
+     * @throws InvalidValueException for a row off the screen, or for labels going past the
+     *                               last column together, as for an adapter (Shift's, then
+     *                               the key's): the terminal is known only when it is
+     *                               displayed
      */
     public function __construct(
         private string $label,
         private string $shiftLabel,
-        private ?Position $position,
+        private ?int $row,
         private Color $color,
     ) {
-        // Too wide to be centered, Shift's label starts in column 1, the badge right after it
+        // Too wide to be centered, Shift's label starts in column 1, the badge right after it;
+        // its Position checks the row is on the screen
         $max = Key::maxLabelLength(new Position($this->adapterRow()));
         $length = Vdt::textLength($shiftLabel) + Vdt::textLength($label);
         if ($length > $max) {
@@ -57,7 +61,7 @@ final readonly class EndKey implements Element
             );
         }
 
-        $start = Position::centered($this->position->row ?? ScreenSize::ROWS, $this->badgeWidth());
+        $start = Position::centered($this->row ?? ScreenSize::ROWS, $this->badgeWidth());
 
         return Vdt::position($start)->append(Key::badge($this->label, $this->color, $start));
     }
@@ -75,7 +79,7 @@ final readonly class EndKey implements Element
      */
     private function adapterRow(): int
     {
-        return $this->position->row ?? (ScreenSize::ROWS - 1);
+        return $this->row ?? (ScreenSize::ROWS - 1);
     }
 
     /**

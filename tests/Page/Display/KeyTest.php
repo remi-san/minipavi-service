@@ -13,6 +13,7 @@ use MiniPaviService\Page\Display\Key;
 use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Vdt;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(EndKey::class)]
@@ -141,7 +142,7 @@ final class KeyTest extends TestCase
     {
         // "Shift" in columns 1 to 5, the badge from column 6, its label ending in column 40
         $label = str_repeat('a', times: 33);
-        $screen = Screen::of((new EndKey($label, 'Shift', position: null, color: Color::Green))->toVdt(new Terminal(
+        $screen = Screen::of((new EndKey($label, 'Shift', row: null, color: Color::Green))->toVdt(new Terminal(
             '192.0.2.1',
             'websocket',
             'Cv5',
@@ -155,7 +156,7 @@ final class KeyTest extends TestCase
     {
         // "Entrée" in columns 1 to 6, the badge from column 7, its label ending in column 40
         $label = str_repeat('a', times: 32);
-        $screen = Screen::of((new EndKey($label, 'Entrée', position: null, color: Color::Green))->toVdt(new Terminal(
+        $screen = Screen::of((new EndKey($label, 'Entrée', row: null, color: Color::Green))->toVdt(new Terminal(
             '192.0.2.1',
             'websocket',
             'Cv5',
@@ -169,7 +170,7 @@ final class KeyTest extends TestCase
         // "Maj…" shown as "Maj..." in columns 1 to 6, the badge from column 7, its label,
         // "a…" shown as "a" and 31 dots, in columns 9 to 40
         $label = 'a' . str_repeat('…', times: 10) . '.';
-        $screen = Screen::of((new EndKey($label, 'Maj…', position: null, color: Color::Green))->toVdt(new Terminal(
+        $screen = Screen::of((new EndKey($label, 'Maj…', row: null, color: Color::Green))->toVdt(new Terminal(
             '192.0.2.1',
             'websocket',
             'Cv5',
@@ -191,14 +192,14 @@ final class KeyTest extends TestCase
             . '38 characters at most, 39 given',
         );
 
-        new EndKey('a' . str_repeat('…', times: 10) . '..', 'Maj…', position: null, color: Color::Green);
+        new EndKey('a' . str_repeat('…', times: 10) . '..', 'Maj…', row: null, color: Color::Green);
     }
 
     public function testEndKeyCountsACellPerAccentedCharacterOfItsLabel(): void
     {
         // "Shift" in columns 1 to 5, the badge from column 6, its label ending in column 40
         $label = str_repeat('a', times: 32) . 'é';
-        $screen = Screen::of((new EndKey($label, 'Shift', position: null, color: Color::Green))->toVdt(new Terminal(
+        $screen = Screen::of((new EndKey($label, 'Shift', row: null, color: Color::Green))->toVdt(new Terminal(
             '192.0.2.1',
             'websocket',
             'Cv5',
@@ -220,7 +221,7 @@ final class KeyTest extends TestCase
             . 'the two labels are 38 characters at most, 41 given',
         );
 
-        new EndKey(str_repeat('a', times: 34), '[Maj] +', position: null, color: Color::Green);
+        new EndKey(str_repeat('a', times: 34), '[Maj] +', row: null, color: Color::Green);
     }
 
     public function testEndKeyAsWideAsTheRowWritesNothingOnTheNextOne(): void
@@ -228,7 +229,7 @@ final class KeyTest extends TestCase
         // 37 characters, without a label for Shift so that it fits an adapter: the badge,
         // 41 cells, starts in column 1, the label ends in column 39
         $label = str_repeat('a', times: 37);
-        $screen = Screen::of((new EndKey($label, '', new Position(22), Color::Green))->toVdt(new Terminal(
+        $screen = Screen::of((new EndKey($label, '', 22, Color::Green))->toVdt(new Terminal(
             'CALLFROM 0102030405',
             'other',
             '???',
@@ -242,7 +243,7 @@ final class KeyTest extends TestCase
     {
         // "Shift" in columns 1 to 5, the badge from column 6, its label ending in column 39
         $label = str_repeat('a', times: 32);
-        $screen = Screen::of((new EndKey($label, 'Shift', position: null, color: Color::Green))->toVdt(new Terminal(
+        $screen = Screen::of((new EndKey($label, 'Shift', row: null, color: Color::Green))->toVdt(new Terminal(
             '192.0.2.1',
             'websocket',
             'Cv5',
@@ -254,7 +255,7 @@ final class KeyTest extends TestCase
 
     public function testEndKeyIsOnTheLastRowForAMinitel(): void
     {
-        $vdt = (new EndKey('Connexion/fin', '[Maj] +', position: null, color: Color::Green))->toVdt(new Terminal(
+        $vdt = (new EndKey('Connexion/fin', '[Maj] +', row: null, color: Color::Green))->toVdt(new Terminal(
             'CALLFROM 0102030405',
             'other',
             '???',
@@ -267,7 +268,7 @@ final class KeyTest extends TestCase
     public function testEndKeyTellsAdaptersToPressShift(): void
     {
         // ESP32 / Minimit adapters: a websocket with a known Minitel
-        $vdt = (new EndKey('Connexion/fin', '[Maj] +', position: null, color: Color::Green))->toVdt(new Terminal(
+        $vdt = (new EndKey('Connexion/fin', '[Maj] +', row: null, color: Color::Green))->toVdt(new Terminal(
             '192.0.2.1',
             'websocket',
             'Cv5',
@@ -279,12 +280,12 @@ final class KeyTest extends TestCase
 
     public function testEndKeyIsCenteredWhateverItsLabels(): void
     {
-        $minitel = (new EndKey('Fin', 'Shift', position: null, color: Color::Green))->toVdt(new Terminal(
+        $minitel = (new EndKey('Fin', 'Shift', row: null, color: Color::Green))->toVdt(new Terminal(
             'CALLFROM 0102030405',
             'other',
             '???',
         ));
-        $adapter = (new EndKey('Fin', 'Shift', position: null, color: Color::Green))->toVdt(new Terminal(
+        $adapter = (new EndKey('Fin', 'Shift', row: null, color: Color::Green))->toVdt(new Terminal(
             '192.0.2.1',
             'websocket',
             'Cv5',
@@ -300,13 +301,46 @@ final class KeyTest extends TestCase
     public function testEndKeyOfAnEmulatorIsOnTheLastRow(): void
     {
         // An emulator is a websocket without a known Minitel
-        $vdt = (new EndKey('Connexion/fin', '[Maj] +', new Position(22), Color::Green))->toVdt(new Terminal(
+        $vdt = (new EndKey('Connexion/fin', '[Maj] +', 22, Color::Green))->toVdt(new Terminal(
             '192.0.2.1',
             'websocket',
             '???',
         ));
 
         self::assertSame('Connexion/fin', self::text($vdt, row: 22, col: 14, length: 13));
+    }
+
+    /**
+     * @return iterable<string, array{int}>
+     */
+    public static function rowsOffTheScreen(): iterable
+    {
+        yield 'below the last row' => [25];
+        yield 'above the status line' => [-1];
+    }
+
+    #[DataProvider('rowsOffTheScreen')]
+    public function testEndKeyOnARowOffTheScreenIsRefused(int $row): void
+    {
+        $this->expectException(InvalidValueException::class);
+        $this->expectExceptionMessage("Row {$row} is off the screen (0 to 24)");
+
+        new EndKey('Connexion/fin', '[Maj] +', $row, Color::Green);
+    }
+
+    /**
+     * Shift's label and the badge on the row given, for an adapter too
+     */
+    public function testEndKeyOfAnAdapterIsOnItsRow(): void
+    {
+        $vdt = (new EndKey('Connexion/fin', '[Maj] +', 22, Color::Green))->toVdt(new Terminal(
+            '192.0.2.1',
+            'websocket',
+            'Cv5',
+        ));
+
+        self::assertSame('[Maj] +', self::text($vdt, row: 22, col: 9, length: 7));
+        self::assertSame('Connexion/fin', self::text($vdt, row: 22, col: 18, length: 13));
     }
 
     private static function text(Vdt $vdt, int $row, int $col, int $length): string

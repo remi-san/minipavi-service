@@ -6,7 +6,6 @@ namespace MiniPaviService\Page\Parser\Element;
 
 use MiniPaviService\Message\FrameworkMessage;
 use MiniPaviService\Message\Messages;
-use MiniPaviService\Minitel\Position;
 use MiniPaviService\Page\Building\AttributeValues;
 use MiniPaviService\Page\Building\ElementBuilder;
 use MiniPaviService\Page\Building\Placement;
@@ -39,16 +38,8 @@ final readonly class EndKeyBuilder implements ElementBuilder
         return new EndKey(
             $this->messages->get(FrameworkMessage::EndKey),
             $this->messages->get(FrameworkMessage::EndKeyShift),
-            self::position($attributes->optionalInt('row')),
+            $attributes->optionalInt('row'),
             color: $attributes->color('color', default: Key::DEFAULT_COLOR),
         );
-    }
-
-    /**
-     * Row of the key; without one, the bottom of the screen (EndKey)
-     */
-    private static function position(?int $row): ?Position
-    {
-        return $row === null ? null : new Position($row);
     }
 }
