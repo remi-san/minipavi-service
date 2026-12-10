@@ -1018,8 +1018,8 @@ instructions, filled in with the data given to `Page::display($terminal, $data)`
 | Syntax | Meaning |
 |---|---|
 | `{{name}}`, `{{service.code}}` | placeholder, in any text or attribute (not in `<input>`); dotted paths go through arrays and public object properties (or those an object gives through `__isset()` and `__get()`): any other is an unknown variable. A `{{...}}` that isn't a placeholder (`{{1}}`, `{{user-name}}`, `{{user.}}`), which would be shown as it is, is refused in any page, static or template, in any text or attribute, when the page is read |
-| `<foreach items="services" as="service" row="5" step="2">…</foreach>` | repeats its content for each item of the variable `items` (a name or a dotted path, as an `<if>`'s `test`, not a `{{placeholder}}`), `step` rows apart (default 1), from `row` (default 1, 0 inside another `<foreach>`). Inside, rows are relative to the item (0 = its first row), and `loop.index` (from 1), `loop.count`, `loop.first` and `loop.last` are available |
-| `<if test="loop.last">…</if>` | content shown only if the variable is set and not empty |
+| `<foreach items="services" as="service" row="5" step="2">…</foreach>` | repeats its content for each item of the variable `items` (a name or a dotted path, as an `<if>`'s `test`, not a `{{placeholder}}`), `step` rows apart (default 1), from `row` (default 1, 0 inside another `<foreach>`). Inside, rows are relative to the item (0 = its first row), and `loop.index` (from 1), `loop.count`, `loop.first` and `loop.last` are available. The items are an array or any iterable: a generator, or another `Traversable`, is read once when the page is displayed, so that every `<if>` and `<foreach>` naming it sees the same items |
+| `<if test="loop.last">…</if>` | content shown only if the variable is set and not empty (as PHP tests it; a collection, or an iterable such as a generator, when it has items) |
 | `<if test="!loop.last">…</if>` | … or only if it is not |
 
 ### Elements of a service
