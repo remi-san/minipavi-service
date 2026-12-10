@@ -58,6 +58,7 @@ jobs:
         with:
           php-version: '8.4'
           coverage: none
+          # A release's phar, at a fixed version: updated by hand (Dependabot doesn't see it)
           tools: composer-require-checker:4.25.0
 
       - name: Install
