@@ -21,6 +21,7 @@ use MiniPaviService\Minitel\Terminal;
 use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Vdt;
 use PHPUnit\Framework\Assert;
+use Psr\Log\NullLogger;
 
 /**
  * Scripts a session of a user against a service, without the gateway, for functional tests
@@ -88,7 +89,7 @@ final class ServiceTester
      */
     public static function for(KernelBuilder $builder, Terminal $terminal = new Terminal()): self
     {
-        $wired = $builder->wiredService(fallbackSigner: new UnsignedContext());
+        $wired = $builder->wiredService(new UnsignedContext(), new NullLogger());
 
         return new self($wired->service, $wired->serializer, $terminal);
     }

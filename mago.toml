@@ -371,6 +371,7 @@ permit = [
     "@layer:core",
     "@layer:http",
     "@layer:testing",
+    "@layer:psr-log",
     "@layer:phpunit",
 ]
 
