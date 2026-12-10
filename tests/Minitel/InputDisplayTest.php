@@ -63,4 +63,15 @@ final class InputDisplayTest extends TestCase
 
         new InputDisplay(spaceChar: $character);
     }
+
+    public function testChecksACharacterForTheEmptyCellsOfAFieldBuiltElsewhere(): void
+    {
+        // As HtmlField does with one the browser posts back
+        $this->expectException(InvalidValueException::class);
+        $this->expectExceptionMessage(
+            'The empty cells of a field show one character from space to ~ (U+0020 to U+007E), not "é"',
+        );
+
+        InputDisplay::checkSpaceChar('é');
+    }
 }
