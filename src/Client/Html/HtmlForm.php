@@ -8,6 +8,8 @@ use MiniPaviService\InvalidValueException;
 use MiniPaviService\Message\FrameworkMessage;
 use MiniPaviService\Message\Messages;
 use MiniPaviService\Minitel\FunctionKey;
+use MiniPaviService\Minitel\InputForm;
+use MiniPaviService\Minitel\ScreenSize;
 use MiniPaviService\Vdt\ClearScreens;
 use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Vdt;
@@ -23,8 +25,9 @@ final readonly class HtmlForm
 {
     /**
      * The most bytes read of each hidden value the page posts back (read()): its screen's
-     * Videotex, its input's JSON, and its lines all together. What the browser posts may be
-     * anything, and the screen is parsed again to draw the next page; a real page posts far
+     * Videotex (its base64 not decoded beyond that of these bytes), its input's JSON, and its
+     * lines all together, which are also no more than an input has. What the browser posts
+     * may be anything, and the screen is parsed again to draw the next page; a real page posts far
      * less (a screen from its last clear, an input of 30 fields at most), unless its service
      * draws more than 32 KB without clearing the screen
      */
@@ -118,7 +121,9 @@ final readonly class HtmlForm
      * What the page posted back with a key; null without a key (e.g. the first request)
      *
      * @throws InvalidValueException for a page posted back with a hidden value over
-     *                               MAX_POSTED_BYTES: its screen, its input or its lines
+     *                               MAX_POSTED_BYTES (its screen, before it is decoded too;
+     *                               its input; its lines), or with more lines than an input
+     *                               has
      */
     public function read(ServerRequestInterface $request): ?PostedForm
     {
@@ -127,30 +132,16 @@ final readonly class HtmlForm
         if ($key === null) {
             return null;
         }
-        $screen = (string) base64_decode($form->text(self::SCREEN), strict: true);
-        $input = $form->text(self::INPUT);
-        $lines = $form->texts(self::CONTENT);
-        self::checkSize(self::SCREEN, $screen);
-        self::checkSize(self::INPUT, $input);
-        self::checkSize(self::CONTENT, implode('', $lines));
+        $bound = new PostedBound(self::MAX_POSTED_BYTES);
+        $screen = $bound->base64($form, self::SCREEN);
+        $input = $bound->text($form, self::INPUT);
+        // No more lines than an input has: a form's fields, or a message's, one per row
+        $lines = $bound->texts($form, self::CONTENT, max(InputForm::MAX_FIELDS, ScreenSize::ROWS));
 
         return new PostedForm(
             $key,
             new HtmlPageState(new Vdt($screen), $this->inputs->decode($input), $form->text(self::CONTEXT), $lines),
         );
-    }
-
-    /**
-     * @throws InvalidValueException if the hidden value posted back is over MAX_POSTED_BYTES
-     */
-    private static function checkSize(string $name, string $value): void
-    {
-        $bytes = \strlen($value);
-        if ($bytes > self::MAX_POSTED_BYTES) {
-            throw new InvalidValueException(
-                "The page posted back its {$name} over " . self::MAX_POSTED_BYTES . " bytes: {$bytes}",
-            );
-        }
     }
 
     /**
