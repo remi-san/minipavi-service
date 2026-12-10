@@ -19,7 +19,6 @@ use MiniPaviService\Message\MessagesXmlParser;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7Server\ServerRequestCreator;
 use Psr\Log\LoggerInterface;
-use Psr\Log\NullLogger;
 
 /**
  * Builds the Kernel a service's public/index.php runs, from its router and messages: the
@@ -36,12 +35,12 @@ final readonly class KernelBuilder
     /**
      * @param ServiceWiring $serviceWiring what the Service is wired from
      * @param HandlerWiring $handlerWiring what the handler of the requests is wired from
-     * @param LoggerInterface $logger where every part logs
+     * @param CombinedLogger $logger where every part logs: each logger given (withLogger())
      */
     private function __construct(
         private ServiceWiring $serviceWiring,
         private HandlerWiring $handlerWiring,
-        private LoggerInterface $logger,
+        private CombinedLogger $logger,
     ) {}
 
     /**
@@ -51,17 +50,19 @@ final readonly class KernelBuilder
     {
         $serviceWiring = new ServiceWiring($router, $messages);
 
-        return (new self($serviceWiring, new HandlerWiring(), new NullLogger()))
+        return (new self($serviceWiring, new HandlerWiring(), CombinedLogger::none()))
             ->withClient(ServiceClient::gateway())
             ->withClient($serviceWiring->webClient(new HtmlFont()));
     }
 
     /**
-     * Where connections, disconnections, errors and the handler of each request are logged
+     * A logger where connections, disconnections, errors and the handler of each request are
+     * logged: each logger given receives everything, in the order they are given (e.g. a file
+     * and an alert); without any, nothing is logged
      */
     public function withLogger(LoggerInterface $logger): self
     {
-        return new self($this->serviceWiring, $this->handlerWiring, $logger);
+        return new self($this->serviceWiring, $this->handlerWiring, $this->logger->with($logger));
     }
 
     /**
@@ -251,7 +252,7 @@ final readonly class KernelBuilder
     {
         return $this->serviceWiring->wired(
             $this->serviceWiring->chosenSigner($this->logger) ?? $fallbackSigner,
-            new CombinedLogger($this->logger, $errorLogger),
+            $this->logger->with($errorLogger),
         );
     }
 

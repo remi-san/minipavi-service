@@ -8,24 +8,43 @@ use Psr\Log\AbstractLogger;
 use Psr\Log\LoggerInterface;
 
 /**
- * Logs each record to two loggers, in their order: the builder's, and the one ServiceTester
- * records the service's errors with (KernelBuilder::wiredService())
+ * Logs each record to every logger given to KernelBuilder (withLogger()), in their order;
+ * without any, it logs nowhere. Immutable: with() gives a copy logging to one more
  */
 final class CombinedLogger extends AbstractLogger
 {
-    public function __construct(
-        private readonly LoggerInterface $first,
-        private readonly LoggerInterface $second,
+    /**
+     * @param list<LoggerInterface> $loggers where each record is logged, in this order
+     */
+    private function __construct(
+        private readonly array $loggers,
     ) {}
 
     /**
-     * Logs the record to both loggers
+     * A logger logging nowhere, until given loggers (with())
+     */
+    public static function none(): self
+    {
+        return new self([]);
+    }
+
+    /**
+     * This logger, logging to logger too, after the others
+     */
+    public function with(LoggerInterface $logger): self
+    {
+        return new self([...$this->loggers, $logger]);
+    }
+
+    /**
+     * Logs the record to each logger
      *
      * @param array<mixed> $context
      */
     public function log($level, string|\Stringable $message, array $context = []): void
     {
-        $this->first->log($level, $message, $context);
-        $this->second->log($level, $message, $context);
+        foreach ($this->loggers as $logger) {
+            $logger->log($level, $message, $context);
+        }
     }
 }
