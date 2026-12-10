@@ -36,6 +36,10 @@ final class PhpHeaderSenderTest extends TestCase
         self::assertSame(302, http_response_code());
     }
 
+    /**
+     * Only that the header reaches PHP: that it is added rather than replacing the lines of its
+     * name can't be seen from the command line, which keeps no header
+     */
     #[RunInSeparateProcess]
     public function testSendsAHeaderAddedWithPhp(): void
     {
