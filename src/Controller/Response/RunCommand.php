@@ -19,8 +19,8 @@ use MiniPaviService\Vdt\Vdt;
 /**
  * Sends Videotex content and a command to the gateway: reading an input field or a form
  * (readInput()), what the user types coming back to this controller; or calling another
- * service (connectTo()), which leaves the session: the context isn't sent, and the user comes
- * back as a new connection
+ * service (connectTo()), which leaves the session: a new session's context is sent instead of
+ * this one's, and the user comes back as a new connection
  *
  * @template-covariant TState of State
  *
@@ -35,7 +35,8 @@ final readonly class RunCommand extends KeepingResponse
      * @param ?TState $state state this controller keeps (null: its initial state); given, as
      *                      it depends on the command: ControllerState::ReadInput to read
      *                      what a ReadingCommand brings back. Kept in the context the command
-     *                      sends (Command::contextSent()): none for a call to another service
+     *                      sends (Command::contextSent()): not in a call to another service,
+     *                      which sends a new session's
      * @param ?Parameters $parameters parameters this controller keeps; null: their defaults
      */
     public function __construct(
@@ -72,9 +73,11 @@ final readonly class RunCommand extends KeepingResponse
 
     /**
      * Connects the user to another service, at url, after showing vdt (e.g. a message on
-     * line 0), as a new connection: without the context (CallMode::contextSent()), which the
-     * other service mustn't read. Nothing is kept for when the user comes back: that is a new
-     * connection too, starting a new session at the default route.
+     * line 0), as a new connection: with a new session's context (CallMode::contextSent()), at
+     * the default route and keeping nothing, rather than this one's, which the other service
+     * mustn't read. What the user typed last still goes to it: the gateway sends it with each
+     * call, and only a command reading an input clears it. Nothing is kept for when the user
+     * comes back: that is a new connection too, starting a new session at the default route.
      *
      * @return self<never>
      */

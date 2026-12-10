@@ -32,8 +32,8 @@ abstract readonly class PrefilledCommand implements ReadingCommand
     /**
      * The session's: this service is called back with what was typed, in this session
      */
-    final public function contextSent(string $context): string
+    final public function contextSent(SessionContexts $contexts): string
     {
-        return $context;
+        return $contexts->session();
     }
 }

@@ -17,16 +17,16 @@ enum CallMode: string
     case Direct = 'yes';
 
     /**
-     * The context sent to the gateway with a call in this mode, of the session's (context):
-     * none for a new connection, as the service called mustn't read it (another one, and a new
-     * session anyway); all of it for the continuation of the session, read back with the next
-     * request (DIRECT)
+     * The context sent to the gateway with a call in this mode, of the response's (contexts):
+     * a new session's for a new connection, carrying nothing of this one, as the service
+     * called mustn't read it (another one, and a new session anyway); the session's for the
+     * continuation of the session, read back with the next request (DIRECT)
      */
-    public function contextSent(string $context): string
+    public function contextSent(SessionContexts $contexts): string
     {
         return match ($this) {
-            self::Connect => '',
-            self::Direct => $context,
+            self::Connect => $contexts->newSession(),
+            self::Direct => $contexts->session(),
         };
     }
 

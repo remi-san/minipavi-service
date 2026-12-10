@@ -60,8 +60,12 @@ final class HtmlClientLeavingTest extends TestCase
         );
         $form = ['key' => 'ENVOI'] + BrowserPages::hiddenValues($page);
 
-        // Without a context, as a call to another service is sent (CallMode::contextSent())
-        $html = HtmlClients::page(new GatewayResponse(Vdt::line0('Cnx en cours'), '', HtmlClients::leaving()), $form);
+        // With a new session's context, as a call to another service is sent
+        // (CallMode::contextSent())
+        $html = HtmlClients::page(
+            new GatewayResponse(Vdt::line0('Cnx en cours'), '{"route":"home"}', HtmlClients::leaving()),
+            $form,
+        );
 
         $shown = BrowserPages::shownText($html);
         self::assertStringContainsString('Annuaire', $shown);

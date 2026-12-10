@@ -252,8 +252,8 @@ final class ServiceRunnerTest extends TestCase
      */
     /**
      * In the web view, a connectTo() the service's own URL is a new connection, as the
-     * gateway's DIRECTCNX: made at once, its context sent empty, it starts a new session at
-     * the default route, whose context the next key goes on with
+     * gateway's DIRECTCNX: made at once, with a new session's context, it starts a new session
+     * at the default route, whose context the next key goes on with
      */
     public function testTheWebViewConnectsToTheServiceItselfAsANewSession(): void
     {

@@ -22,6 +22,7 @@ use MiniPaviService\Minitel\Terminal;
 use MiniPaviService\Testing\ServiceTester;
 use MiniPaviService\Tests\Support\Http\MemoryLogger;
 use MiniPaviService\Tests\Support\Service\CallbackController;
+use MiniPaviService\Tests\Support\Service\ContextlessCommand;
 use MiniPaviService\Vdt\Vdt;
 use PHPUnit\Framework\AssertionFailedError;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -44,7 +45,7 @@ final class ServiceTesterTest extends TestCase
         // menu: a code, Envoi goes to the directory ("2") or to another service ("ext"), or fails
         // ("fail");
         // directory: Suite on its only page shows a message on line 0, Envoi with "ext" goes to
-        // another service
+        // another service, with "quiet" sends no context
         $routes = new RouterBuilder('menu');
         $routes->addRoute('menu', $this->controller(static fn(Request $request) => match ($request->contentAsString()) {
             '2' => new ChangePage('directory'),
@@ -59,6 +60,7 @@ final class ServiceTesterTest extends TestCase
         $routes->addRoute('directory', $this->controller(static fn(Request $request) => match (true) {
             $request->functionKey() === FunctionKey::Next => new DisplayPage(Vdt::line0('Dernière page')),
             $request->contentAsString() === 'ext' => RunCommand::connectTo('https://example.org/'),
+            $request->contentAsString() === 'quiet' => new RunCommand(new Vdt(), new ContextlessCommand(), null),
             default => new DisplayPage(Vdt::join(
                 Vdt::clearScreen(),
                 Vdt::position(new Position(row: 2)),
@@ -156,12 +158,12 @@ final class ServiceTesterTest extends TestCase
 
     public function testSendsTheContextKeptWhenAResponseHasNone(): void
     {
-        // RunCommand::connectTo() gives no context: the gateway keeps the one it had
+        // A command sending no context: the gateway keeps the one it had
         $this->tester
             ->connect()
             ->type('2')
             ->press(FunctionKey::Send)
-            ->type('ext')
+            ->type('quiet')
             ->press(FunctionKey::Send);
         self::assertSame('', $this->tester->response()->context);
 
@@ -175,12 +177,31 @@ final class ServiceTesterTest extends TestCase
             ->connect()
             ->type('2')
             ->press(FunctionKey::Send)
-            ->type('ext')
+            ->type('quiet')
             ->press(FunctionKey::Send)
             ->context();
 
         self::assertSame('directory', $context->route());
         self::assertSame(ControllerState::ReadInput, $context->state());
+    }
+
+    /**
+     * As the gateway sends it to the other service: the response's context, which replaces
+     * the one it kept (GatewayResponse::contextKept())
+     */
+    public function testAnotherServiceGetsNothingOfTheSession(): void
+    {
+        $context = $this->tester
+            ->connect()
+            ->type('2')
+            ->press(FunctionKey::Send)
+            ->type('ext')
+            ->press(FunctionKey::Send)
+            ->context();
+
+        // A new session's: at the default route, keeping nothing of the directory
+        self::assertSame('menu', $context->route());
+        self::assertSame([], $context->kept());
     }
 
     public function testConnectStartsANewSession(): void

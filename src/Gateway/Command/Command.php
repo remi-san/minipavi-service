@@ -23,9 +23,10 @@ interface Command
     public function sendWith(CommandSender $sender): mixed;
 
     /**
-     * The context sent to the gateway with this command, of the session's (context): all of
-     * it when the gateway calls this service back in this session, which reads it; none (an
-     * empty context) when it calls a service as a new connection, which mustn't
+     * The context sent to the gateway with this command, of the response's (contexts): the
+     * session's when the gateway calls this service back in this session, which reads it; a new
+     * session's, carrying nothing of this one, when it calls a service as a new connection,
+     * which mustn't read it
      */
-    public function contextSent(string $context): string;
+    public function contextSent(SessionContexts $contexts): string;
 }

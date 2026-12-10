@@ -168,8 +168,10 @@ final class PaginatedControllerTest extends TestCase
             ->press(FunctionKey::Correction)
             ->assertConnectsTo(ListKeys::HELP);
 
-        // Nothing of the list goes to the other service
-        self::assertSame('', $tester->response()->context);
+        // Nothing of the list goes to the other service: a new session's context, at the
+        // menu, keeping nothing
+        self::assertSame('menu', $tester->context()->route());
+        self::assertSame([], $tester->context()->kept());
         // Back from it, a new connection: the menu, where sessions start
         $tester->connect()->assertRoute('menu')->assertScreenContains('MENU');
     }

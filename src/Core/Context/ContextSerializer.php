@@ -59,6 +59,15 @@ final readonly class ContextSerializer
     }
 
     /**
+     * The context of a new session of the router (Context::newSession()), serialized: at its
+     * default route, keeping nothing
+     */
+    public function serializeNewSession(): string
+    {
+        return $this->serialize(Context::newSession($this->router));
+    }
+
+    /**
      * The context serialize() gave, typed by the router's routes: a state their enum doesn't
      * have is the initial one, invalid parameters get their defaults, and kept routes the
      * router doesn't have are dropped. A context without route (e.g. sent by another version
