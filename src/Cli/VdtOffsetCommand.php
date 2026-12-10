@@ -8,6 +8,7 @@ use MiniPaviService\InvalidValueException;
 use MiniPaviService\Io\FileReader;
 use MiniPaviService\Io\Files;
 use MiniPaviService\Io\FileWriter;
+use MiniPaviService\Minitel\ScreenSize;
 use MiniPaviService\Vdt\Offset;
 use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Vdt;
@@ -54,9 +55,13 @@ final class VdtOffsetCommand extends Command
             ->addArgument(
                 'x',
                 InputArgument::REQUIRED,
-                description: 'Columns to move right (negative: left), -40 to 40',
+                description: 'Columns to move right (negative: left), -' . ScreenSize::COLS . ' to ' . ScreenSize::COLS,
             )
-            ->addArgument('y', InputArgument::REQUIRED, description: 'Rows to move down (negative: up), -24 to 24')
+            ->addArgument(
+                'y',
+                InputArgument::REQUIRED,
+                description: 'Rows to move down (negative: up), -' . ScreenSize::ROWS . ' to ' . ScreenSize::ROWS,
+            )
             ->addArgument(
                 'output',
                 InputArgument::OPTIONAL,

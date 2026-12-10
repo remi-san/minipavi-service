@@ -268,4 +268,18 @@ final class VdtOffsetCommandTest extends TestCase
             $this->tester->getDisplay(),
         );
     }
+
+    public function testHelpGivesHowFarItMoves(): void
+    {
+        $definition = (new VdtOffsetCommand())->getDefinition();
+
+        self::assertSame(
+            'Columns to move right (negative: left), -40 to 40',
+            $definition->getArgument('x')->getDescription(),
+        );
+        self::assertSame(
+            'Rows to move down (negative: up), -24 to 24',
+            $definition->getArgument('y')->getDescription(),
+        );
+    }
 }
