@@ -95,6 +95,48 @@ final class VdtOffsetCommandTest extends TestCase
         self::assertSame([], $this->files->written);
     }
 
+    public function testWritesTheOutputFileAndPreviewsTheScreen(): void
+    {
+        $vdt = VdtFixtures::content('background');
+
+        self::assertSame(Command::SUCCESS, $this->tester->execute([
+            'input' => 'background.vdt',
+            'x' => '8',
+            'y' => '-2',
+            'output' => 'moved.vdt',
+            '--preview' => true,
+        ]));
+        self::assertSame(
+            ['moved.vdt' => (string) file_get_contents(VdtFixtures::FOLDER . '/background.offset_8_-2.vdt')],
+            $this->files->written,
+        );
+        self::assertSame(
+            "Before:\n" . Screen::of($vdt)->preview() . "After (8, -2):\n"
+                . Screen::of((new Offset(8, -2))->apply($vdt))->preview(),
+            $this->tester->getDisplay(),
+        );
+    }
+
+    public function testFailsWithoutAPreviewOnAnOutputFileItCannotWrite(): void
+    {
+        $tester = new CommandTester(new VdtOffsetCommand($this->files, new class implements FileWriter {
+            public function write(string $file, string $content): bool
+            {
+                return false;
+            }
+        }));
+
+        self::assertSame(Command::FAILURE, $tester->execute([
+            'input' => 'background.vdt',
+            'x' => '1',
+            'y' => '1',
+            'output' => 'moved.vdt',
+            '--preview' => true,
+        ], ['capture_stderr_separately' => true]));
+        self::assertSame("cannot write moved.vdt\n", $tester->getErrorOutput());
+        self::assertSame('', $tester->getDisplay());
+    }
+
     public function testFailsOnAFileItCannotRead(): void
     {
         self::assertSame(Command::FAILURE, $this->tester->execute([

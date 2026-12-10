@@ -1386,8 +1386,9 @@ vendor/bin/minipavi vdt-offset --preview -- images/background.vdt 8 -2 # move a 
 - **`vdt-offset [--preview] <input.vdt> <x> <y> [<output.vdt>]`** moves the content of a
   Videotex page by `x` columns and `y` rows (negative: left, up), with `Offset` (see
   [Videotex content](#videotex-content)): to the output file, or the standard output; input `-`
-  reads the standard input. `--preview` prints the screen as text, before and after. A
-  negative number would be read as an option: put `--` before the arguments
+  reads the standard input. `--preview` prints the screen as text, before and after: with an
+  output file, the file is written too; without one, only the preview is printed, not the
+  moved page. A negative number would be read as an option: put `--` before the arguments
   (`vdt-offset -- background.vdt 8 -2`).
 
 Exit codes: 0 on success, 1 when the command fails (an error in a page, a file it can't read
