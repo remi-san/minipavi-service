@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
 
+# The actions are pinned to a commit, their version in a comment: Dependabot updates them
+# (.github/dependabot.yml)
+
 permissions:
   contents: read
 
@@ -22,9 +25,9 @@ jobs:
         # From the framework's minimum (8.2) to the latest PHP (8.5)
         php: ['8.2', '8.3', '8.4', '8.5']
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: shivammathur/setup-php@v2
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: ${{ matrix.php }}
           extensions: ${{ env.PHP_EXTENSIONS }}
@@ -50,9 +53,9 @@ jobs:
     name: Declared dependencies
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: shivammathur/setup-php@v2
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '8.4'
           extensions: ${{ env.PHP_EXTENSIONS }}
@@ -71,9 +74,9 @@ jobs:
     name: Coverage
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: shivammathur/setup-php@v2
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '8.4'
           extensions: ${{ env.PHP_EXTENSIONS }}
@@ -89,7 +92,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: php tools/coverage-summary.php coverage.xml >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
           name: coverage
@@ -97,7 +100,8 @@ jobs:
 
   # Whether the change touches code: any file but those listed here (the docs, the Claude
   # files, and what neither Infection nor the tests read: the CLI's entry point, the coverage
-  # tools, Mago's stubs and configuration, ComposerRequireChecker's configuration). A new file counts as code unless it is listed.
+  # tools, Mago's stubs and configuration, ComposerRequireChecker's and Dependabot's
+  # configurations). A new file counts as code unless it is listed.
   # On a pull request, the files it changes; on a push to main, those of the pushed commits
   changes:
     name: Changes
@@ -108,9 +112,9 @@ jobs:
     outputs:
       code: ${{ steps.filter.outputs.code }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: dorny/paths-filter@v4
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: filter
         with:
           # A file is code when it matches every rule: '**', and none of the excluded paths
@@ -126,6 +130,7 @@ jobs:
               - '!stubs/**'
               - '!mago.toml'
               - '!composer-require-checker.json'
+              - '!.github/dependabot.yml'
               - '!.gitignore'
 
   # Mutation testing (Infection, infection.json5), on one PHP version, when the change touches
@@ -138,9 +143,9 @@ jobs:
     if: ${{ needs.changes.outputs.code == 'true' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: shivammathur/setup-php@v2
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '8.4'
           extensions: ${{ env.PHP_EXTENSIONS }}
@@ -160,7 +165,7 @@ jobs:
             "| \(.msi)% | \(.coveredCodeMsi)% | \(.totalMutantsCount) | \(.killedCount) | \(.escapedCount) | \(.notCoveredCount) | \(.timeOutCount) |"' \
             build/infection/summary.json >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
           name: mutation

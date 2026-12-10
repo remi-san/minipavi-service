@@ -1439,8 +1439,8 @@ noticed) and the covered MSI (among the mutants of covered code), and fails when
 below its minimum in `infection.json5`, fixed at 95%. CI runs it on the pull requests and
 the pushes to `main` that change code: any file but the docs (`README.md`), the Claude files
 (`CLAUDE.md`, `.claude/`), and those neither Infection nor the tests read (`bin/`, `tools/`,
-`stubs/`, `mago.toml`, `composer-require-checker.json`, `.gitignore`). It runs the tests
-without `UPDATE_GOLDEN`, so it never writes the golden files.
+`stubs/`, `mago.toml`, `composer-require-checker.json`, `.github/dependabot.yml`,
+`.gitignore`). It runs the tests without `UPDATE_GOLDEN`, so it never writes the golden files.
 
 Tests are in `tests/`, with their files in `tests/fixtures/`. Pages are checked through the
 screen they draw (`Screen::preview()`). `Offset` is checked in two ways: against the
@@ -1465,4 +1465,6 @@ summary, with its minimum, when the change touches code) on PHP 8.4. It also che
 8.4, that `composer.json` declares every PHP extension and library the code uses
 ([ComposerRequireChecker](https://github.com/maglnet/ComposerRequireChecker), configured in
 `composer-require-checker.json`, which allows PHPUnit's `Assert`: `Testing\ServiceTester`
-only suggests PHPUnit, and says so when it is missing).
+only suggests PHPUnit, and says so when it is missing). The workflow's actions are pinned to
+a commit, their version in a comment, as a tag can be moved: Dependabot updates them
+(`.github/dependabot.yml`).

@@ -1,0 +1,13 @@
+# Updates the actions of the workflows, pinned to a commit (the version in a comment): a tag
+# can be moved by its owner, a commit can't
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore(ci)
+    groups:
+      actions:
+        patterns: ['*']
