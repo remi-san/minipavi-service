@@ -201,6 +201,14 @@ final class InvalidPagesTest extends TestCase
             '<page type="static"><text row="a">x</text></page>',
             'f.xml line 1: <text>: row="a" is not a number',
         ];
+        yield 'negative number' => [
+            '<page type="static"><text row="-1">x</text></page>',
+            'f.xml line 1: <text>: row="-1" must be a number from 0',
+        ];
+        yield 'number too large' => [
+            '<page type="static"><text row="99999999999999999999">x</text></page>',
+            'f.xml line 1: <text>: row="99999999999999999999" is too large a number',
+        ];
         yield 'unknown color' => [
             '<page type="static"><text color="pink">x</text></page>',
             'f.xml line 1: <text>: unknown color "pink" (black, red, green, yellow, blue, magenta, cyan, white)',
