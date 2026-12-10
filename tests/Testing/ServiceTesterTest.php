@@ -69,7 +69,7 @@ final class ServiceTesterTest extends TestCase
         }));
         $router = $routes->build();
 
-        $this->builder = KernelBuilder::for($router, (new MessagesXmlParser())->defaults());
+        $this->builder = KernelBuilder::for($router, (new MessagesXmlParser())->defaults())->withUnsignedContext();
         $this->tester = ServiceTester::for($this->builder, new Terminal('192.0.2.1', 'websocket', 'Cv5'));
     }
 
@@ -287,9 +287,11 @@ final class ServiceTesterTest extends TestCase
         $router = (new RouterBuilder('menu'))
             ->addRoute('menu', $this->controller(static fn() => throw new \RuntimeException('Failing')))
             ->build();
-        $tester = ServiceTester::for(KernelBuilder::for($router, (new MessagesXmlParser())
-            ->defaults()
-            ->with(['error' => 'Erreur {{missing}}'])));
+        $tester = ServiceTester::for(
+            KernelBuilder::for($router, (new MessagesXmlParser())
+                ->defaults()
+                ->with(['error' => 'Erreur {{missing}}']))->withUnsignedContext(),
+        );
 
         try {
             $tester->expectError()->connect();
@@ -312,12 +314,27 @@ final class ServiceTesterTest extends TestCase
         $tester->type('2')->press(FunctionKey::Send)->assertRoute('directory');
     }
 
-    public function testRunsTheServiceWithAnUnsignedContextWithoutKey(): void
+    public function testRunsTheServiceWithAnUnsignedContext(): void
     {
         self::assertSame(
             '{"route":"menu","states":{"menu":"read-input"},"parameters":{"menu":{}}}',
             ServiceTester::for($this->builder)->connect()->response()->context,
         );
+    }
+
+    public function testTestingWithoutAKeyIsAMistake(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage(
+            'No key signing the context: give one (withContextKey()), or say it is not signed (withUnsignedContext())',
+        );
+
+        ServiceTester::for(KernelBuilder::for(
+            (new RouterBuilder('menu'))
+                ->addRoute('menu', $this->controller(static fn() => throw new \RuntimeException('Not run')))
+                ->build(),
+            (new MessagesXmlParser())->defaults(),
+        ));
     }
 
     public function testRunsTheServiceWithTheMaxPageChangesOfTheKernel(): void
@@ -356,7 +373,9 @@ final class ServiceTesterTest extends TestCase
         $router = (new RouterBuilder('menu'))
             ->addRoute('menu', $this->controller(static fn() => throw new \DomainException('Failing')))
             ->build();
-        $tester = ServiceTester::for(KernelBuilder::for($router, (new MessagesXmlParser())->defaults()));
+        $tester = ServiceTester::for(
+            KernelBuilder::for($router, (new MessagesXmlParser())->defaults())->withUnsignedContext(),
+        );
 
         $this->expectException(\DomainException::class);
         $this->expectExceptionMessage('Failing');

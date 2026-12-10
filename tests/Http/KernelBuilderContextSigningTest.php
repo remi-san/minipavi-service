@@ -7,7 +7,6 @@ namespace MiniPaviService\Tests\Http;
 use MiniPaviService\Core\Context\Signing\ExpiredContextException;
 use MiniPaviService\Core\Context\Signing\HmacContextSigner;
 use MiniPaviService\Core\Context\Signing\SystemClock;
-use MiniPaviService\Core\Context\Signing\UnsignedContext;
 use MiniPaviService\Gateway\GatewayRequest;
 use MiniPaviService\Http\CombinedLogger;
 use MiniPaviService\Http\HandlerWiring;
@@ -27,7 +26,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LogLevel;
-use Psr\Log\NullLogger;
 
 /**
  * How the context is signed: with the key given, or not signed when the service says so, the
@@ -49,30 +47,6 @@ final class KernelBuilderContextSigningTest extends TestCase
     protected function setUp(): void
     {
         $this->builder = HomeKernels::builder();
-    }
-
-    public function testTheWiredServiceSignsWithTheFallbackSignerWithoutAKey(): void
-    {
-        // As ServiceTester runs it, without HTTP
-        $wired = $this->builder->wiredService(new UnsignedContext(), new NullLogger());
-
-        self::assertSame(
-            HomeKernels::HOME_CONTEXT,
-            $wired->service->handle(new GatewayRequest(ConnectionCode::Connect))?->context,
-        );
-    }
-
-    public function testTheWiredServiceLogsToTheBuildersLoggerAndToTheErrorLogger(): void
-    {
-        $builderLogger = new MemoryLogger();
-        $errorLogger = new MemoryLogger();
-
-        $this
-            ->builder->withLogger($builderLogger)->wiredService(new UnsignedContext(), $errorLogger)
-            ->service->handle(new GatewayRequest(ConnectionCode::Connect));
-
-        self::assertContains([LogLevel::INFO, 'Connection', ['fctn' => 'CNX']], $builderLogger->records);
-        self::assertSame($builderLogger->records, $errorLogger->records);
     }
 
     public function testTheBuiltServiceSignsWithTheKeyGiven(): void

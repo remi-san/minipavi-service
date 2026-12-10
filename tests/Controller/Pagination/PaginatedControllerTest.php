@@ -115,7 +115,7 @@ final class PaginatedControllerTest extends TestCase
             new PaginatedController($page, new ListItems(['a', 'b', 'c']), new ListKeys(), self::ITEMS_PER_PAGE),
         );
 
-        ServiceTester::for(KernelBuilder::for($router, (new MessagesXmlParser())->defaults()))
+        ServiceTester::for(KernelBuilder::for($router, (new MessagesXmlParser())->defaults())->withUnsignedContext())
             ->connect()
             ->press(FunctionKey::Send)
             ->press(FunctionKey::Next)
@@ -345,10 +345,9 @@ final class PaginatedControllerTest extends TestCase
      */
     private function testerOf(PaginatedController $list): ServiceTester
     {
-        return ServiceTester::for(KernelBuilder::for(
-            $this->router($list),
-            (new MessagesXmlParser())->defaults(),
-        ))->connect()->press(FunctionKey::Send);
+        return ServiceTester::for(
+            KernelBuilder::for($this->router($list), (new MessagesXmlParser())->defaults())->withUnsignedContext(),
+        )->connect()->press(FunctionKey::Send);
     }
 
     // The menu's Envoi goes to the list with these parameters

@@ -6,7 +6,6 @@ namespace MiniPaviService\Testing;
 
 use MiniPaviService\Core\Context\Context;
 use MiniPaviService\Core\Context\ContextSerializer;
-use MiniPaviService\Core\Context\Signing\UnsignedContext;
 use MiniPaviService\Core\Service;
 use MiniPaviService\Gateway\Command\CallMode;
 use MiniPaviService\Gateway\Command\ServiceCallCommand;
@@ -27,10 +26,10 @@ use PHPUnit\Framework\Assert;
  * (PHPUnit): it runs the service on requests built in memory, plays the responses on a
  * simulated Screen, and gives the context of each response back with the next request, as the
  * gateway does: it keeps the one before when a response has none
- * (GatewayResponse::contextKept()). The service is the one its KernelBuilder wires, as its
- * Kernel runs it.
+ * (GatewayResponse::contextKept()). The service is the one its KernelBuilder builds
+ * (KernelBuilder::buildService()), as its Kernel runs it.
  *
- *     $tester = ServiceTester::for(KernelBuilder::for($router, $messages));
+ *     $tester = ServiceTester::for(KernelBuilder::for($router, $messages)->withUnsignedContext());
  *     $tester->connect()->assertScreenContains('BIENVENUE')
  *         ->type('2')->press(FunctionKey::Send)->assertRoute('games')
  *         ->press(FunctionKey::Next)->assertLine0('Dernière page');
@@ -84,23 +83,24 @@ final class ServiceTester
     }
 
     /**
-     * Tester of the service this builder's Kernel runs (KernelBuilder::wiredService()): with
-     * its context key, maximum of page changes, messages and logger, the tester recording its
-     * errors besides that logger (ErrorRecorder). Without a key nor
-     * withUnsignedContext(), which build() requires, the context isn't signed: it doesn't leave
-     * the test
+     * Tester of the service this builder's Kernel runs (KernelBuilder::buildService()): with
+     * its context key (or withUnsignedContext()), maximum of page changes, messages and
+     * loggers, the tester recording its errors besides them (ErrorRecorder, given to
+     * KernelBuilder::withLogger())
      *
      * @param Terminal $terminal the user's, sent with each request
      *
      * @throws \LogicException without PHPUnit, whose assertions it uses: the framework only
-     *                         suggests it
+     *                         suggests it; or without a key signing the context, nor
+     *                         withUnsignedContext(), as for build()
      * @throws MessagesException if the messages miss some of the framework's
-     * @throws InvalidValueException if the max page changes are negative (Sessions)
+     * @throws InvalidValueException if the max page changes are negative (Sessions), or the
+     *                               context's lifetime under a second or over a year with a key
      */
     public static function for(KernelBuilder $builder, Terminal $terminal = new Terminal()): self
     {
         $errors = new ErrorRecorder();
-        $wired = $builder->wiredService(new UnsignedContext(), $errors);
+        $wired = $builder->withLogger($errors)->buildService();
 
         return new self($wired->service, $wired->serializer, $errors, $terminal);
     }
