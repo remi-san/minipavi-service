@@ -6,6 +6,7 @@ namespace MiniPaviService\Client\Html;
 
 use MiniPaviService\Client\Client;
 use MiniPaviService\Gateway\GatewayRequest;
+use MiniPaviService\InvalidValueException;
 use MiniPaviService\Minitel\ConnectionCode;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -30,6 +31,10 @@ final readonly class HtmlClient implements Client
      * The key posted, with the lines typed in the last input and the context of the last
      * response that had one (HtmlPageState), and the page they were posted from; without a
      * key, a connection
+     *
+     * @throws InvalidValueException for a page posted back with a hidden value over
+     *                               HtmlForm::MAX_POSTED_BYTES (refused as a request that
+     *                               can't be read, by ServiceRunner)
      */
     public function exchange(ServerRequestInterface $request, string $serviceUrl): HtmlExchange
     {
