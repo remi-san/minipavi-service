@@ -13,7 +13,7 @@ use Psr\Clock\ClockInterface;
  * base64url (43 characters), the expiry in seconds since the Unix epoch. Only who has the key
  * can sign a context: keep it out of the repository (e.g. in the environment, CONTEXT_SECRET).
  * Changing it makes the contexts of sessions in progress forged (ForgedContextException): the
- * next function key of their users gets Service's error response (logged as an error,
+ * next function key of their users gets Service's error response (logged as a warning,
  * FrameworkMessage::Error on line 0), and the one after it runs the default route.
  *
  * The context can't be changed without the key, but it isn't encrypted (anyone can read it),

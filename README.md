@@ -26,7 +26,7 @@ interfaces → `Html\` and `MiniPavi\`, which don't use each other).
 | Namespace | Holds |
 |---|---|
 | `MiniPaviService` | the `Controller` and `Page` interfaces, the `MiniPaviServiceException` every error of the framework implements (see [Errors](#errors)), and the `InvalidValueException` of a value the framework can't take (e.g. a `Position` off the screen) |
-| `Core\` | the runtime: `Service` and its `Sessions`, `RequestFlow`, `RequestServer`; in `Routing\`, the `Router` (built by `RouterBuilder`), its `Route`s and the `RouteContext` each keeps, `UnknownRouteException`; in `Context\`, the user's `Context`, its `KeptRoute`s and its `ContextSerializer`, which signs it with a `Signing\ContextSigner` (`HmacContextSigner`, `UnsignedContext`), and the `UnreadableContextException`, `Signing\ForgedContextException` and `Signing\ExpiredContextException` of a context it can't restore; `Signing\SystemClock`, the PSR-20 clock `HmacContextSigner` reads the time from |
+| `Core\` | the runtime: `Service` and its `Sessions`, `RequestFlow`, `RequestServer`; in `Routing\`, the `Router` (built by `RouterBuilder`), its `Route`s and the `RouteContext` each keeps, `UnknownRouteException`; in `Context\`, the user's `Context`, its `KeptRoute`s and its `ContextSerializer`, which signs it with a `Signing\ContextSigner` (`HmacContextSigner`, `UnsignedContext`), and the `UnreadableContextException`, `Signing\ForgedContextException` and `Signing\ExpiredContextException` of a context it can't restore, each a `RefusedContextException`; `Signing\SystemClock`, the PSR-20 clock `HmacContextSigner` reads the time from |
 | `Controller\` | `AbstractController`, `Request`, `Response` and the response types, `Flow`, the states (`State`, `ControllerState`) |
 | `Controller\Parameters\` | what a controller keeps: `Parameters`, `NoParameters`, their `ParametersType` (what `Controller::parametersType()` returns), and the raw `Values` they are read from |
 | `Controller\Pagination\` | `PaginatedController`, the `PaginatedList` it shows, the `OtherKeys` handling the keys it doesn't (`StayOnPage`), and its `ShownPage`, `Paginator`, `PageParameters`, `OpeningPage` |
@@ -236,8 +236,10 @@ KernelBuilder::for($router, $messages)
   `KernelBuilder`), **`UnsignedContext`** doesn't. A context the signer didn't sign
   (`ForgedContextException`), or one past its expiry (`ExpiredContextException`), is
   responded to as one that can't be read (`UnreadableContextException`: not a JSON object),
-  with the error response of `Service` (below): logged as an error, `FrameworkMessage::Error`
-  on line 0. Each response signs its context again, expiring its lifetime later
+  with the error response of `Service` (below), `FrameworkMessage::Error` on line 0, but
+  logged as a warning (`Context refused`), not as an error: anyone can send one, so it isn't
+  an error of the service (the three are `Core\Context\RefusedContextException`s). Each
+  response signs its context again, expiring its lifetime later
   (`HmacContextSigner::LIFETIME`, 4 hours, or `KernelBuilder::withContextLifetime()`): the
   lifetime bounds the time between two keys of a session, not its length. The gateway
   disconnects an idle Minitel long before (MiniPavi's inactivity timeout, 600 s on the local
@@ -375,8 +377,8 @@ KernelBuilder::for($router, $messages)
   `KernelBuilder::withMaxPageChanges(20)` (or `new Sessions($serializer, $router, 20)`), 0 to
   forbid page changes.
   If serving a request fails (an exception or a PHP error, in a controller, a template, the
-  context...), the error is logged, and the user gets a message on line 0
-  (`FrameworkMessage::Error`, from the `$messages` of the constructor; see
+  context...), the error is logged (a refused context as a warning), and the user gets a
+  message on line 0 (`FrameworkMessage::Error`, from the `$messages` of the constructor; see
   [Messages](#messages)): their next function key starts again at the default route.
 - **`GatewayRequest`** is what the gateway sends: `key` (a `Minitel\Key`: a `FunctionKey` or a
   `ConnectionCode`, or null for another key; `GatewayRequest::keyOf()` reads it from what the
@@ -404,8 +406,10 @@ KernelBuilder::for($router, $messages)
 - **Logging:** `Service`, `ServiceRunner`, `Dispatcher` and `EmulatorRedirect` take an optional PSR-3 logger (`KernelBuilder::withLogger()` gives it to all of them, each logger given; e.g.
   Monolog, with its `ErrorLogHandler` for PHP's error log, as [the skeleton](https://github.com/remi-san/minipavi-service-skeleton) does) and log
   connections, disconnections and browsers sent to the emulator at info level, the handler
-  of each request at debug level, and errors at error level. Each message is always the same,
-  what varies being in its context (the exception, the function key, the route...), so that
+  of each request at debug level, a refused context (forged, expired or unreadable, which
+  anyone can send) and a context at a route the service doesn't have at warning level, and
+  errors at error level, a request that can't be read included. Each message is always the
+  same, what varies being in its context (the exception, the function key, the route...), so that
   a log analyzer can group them:
   `new Service($sessions, $messages, $logger)`, `new ServiceRunner($service, $client, $logger)`,
   `new Dispatcher($handlers, $fallback, $logger)`, `new EmulatorRedirect($emulator, $logger)`.
@@ -778,6 +782,7 @@ parent.
 | `Core\Context\UnreadableContextException` | `\RuntimeException` | a context that isn't a JSON object |
 | `Core\Context\Signing\ForgedContextException` | `\RuntimeException` | a context the signer didn't sign |
 | `Core\Context\Signing\ExpiredContextException` | `\RuntimeException` | a context the signer signed, past its lifetime |
+| `Core\Context\RefusedContextException` | an interface | the three of a context that isn't restored: `UnreadableContextException`, `ForgedContextException`, `ExpiredContextException` (logged as a warning) |
 
 A mistake in the service's code that the framework finds is a `\LogicException`, not one of
 these: it is fixed in the code, not caught. It is found at boot for two display elements of
