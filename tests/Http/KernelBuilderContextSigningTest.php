@@ -13,7 +13,6 @@ use MiniPaviService\Http\HandlerWiring;
 use MiniPaviService\Http\KernelBuilder;
 use MiniPaviService\Http\KeyContextSigning;
 use MiniPaviService\Http\NoContextSigning;
-use MiniPaviService\Http\PhpHeaderSender;
 use MiniPaviService\Http\ServiceWiring;
 use MiniPaviService\Http\WiredService;
 use MiniPaviService\InvalidValueException;
@@ -23,21 +22,18 @@ use MiniPaviService\Tests\Support\Http\HomeKernels;
 use MiniPaviService\Tests\Support\Http\MemoryLogger;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LogLevel;
 
 /**
  * How the context is signed: with the key given, or not signed when the service says so, the
- * last one given winning, and building with neither a mistake. Served in separate processes
- * (HomeKernels::serve())
+ * last one given winning, and building with neither a mistake
  */
 #[CoversClass(CombinedLogger::class)]
 #[CoversClass(HandlerWiring::class)]
 #[CoversClass(KernelBuilder::class)]
 #[CoversClass(KeyContextSigning::class)]
 #[CoversClass(NoContextSigning::class)]
-#[CoversClass(PhpHeaderSender::class)]
 #[CoversClass(ServiceWiring::class)]
 #[CoversClass(WiredService::class)]
 final class KernelBuilderContextSigningTest extends TestCase
@@ -169,12 +165,15 @@ final class KernelBuilderContextSigningTest extends TestCase
         $this->builder->withUnsignedContext()->withContextKey('')->build();
     }
 
-    #[RunInSeparateProcess]
     public function testAnUnsignedContextIsLoggedWithAWarning(): void
     {
         $logger = new MemoryLogger();
 
-        $html = HomeKernels::serve($this->builder->withLogger($logger)->withUnsignedContext(), query: '', path: 'web');
+        $html = (string) HomeKernels::serve(
+            $this->builder->withLogger($logger)->withUnsignedContext(),
+            query: '',
+            path: 'web',
+        )->getBody();
 
         self::assertStringContainsString('value="' . htmlspecialchars(HomeKernels::HOME_CONTEXT) . '"', $html);
         self::assertSame([LogLevel::WARNING, 'The context is not signed: it can be forged'], [
@@ -185,14 +184,13 @@ final class KernelBuilderContextSigningTest extends TestCase
         self::assertContains([LogLevel::INFO, 'Connection', ['fctn' => 'CNX']], $logger->records);
     }
 
-    #[RunInSeparateProcess]
     public function testTheKeyGivenAfterAnUnsignedContextSignsIt(): void
     {
-        $html = HomeKernels::serve(
+        $html = (string) HomeKernels::serve(
             $this->builder->withUnsignedContext()->withContextKey('secret'),
             query: '',
             path: 'web',
-        );
+        )->getBody();
 
         $context = [];
         preg_match('#name="context" value="([^"]*)"#', $html, $context);
@@ -202,19 +200,17 @@ final class KernelBuilderContextSigningTest extends TestCase
         );
     }
 
-    #[RunInSeparateProcess]
     public function testAnUnsignedContextAfterTheKeyIsNotSigned(): void
     {
-        $html = HomeKernels::serve(
+        $html = (string) HomeKernels::serve(
             $this->builder->withContextKey('secret')->withUnsignedContext(),
             query: '',
             path: 'web',
-        );
+        )->getBody();
 
         self::assertStringContainsString('value="' . htmlspecialchars(HomeKernels::HOME_CONTEXT) . '"', $html);
     }
 
-    #[RunInSeparateProcess]
     public function testDoesNotWarnWithAKey(): void
     {
         $logger = new MemoryLogger();

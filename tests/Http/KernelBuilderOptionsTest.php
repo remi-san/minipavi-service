@@ -14,7 +14,6 @@ use MiniPaviService\Http\HandlerWiring;
 use MiniPaviService\Http\KernelBuilder;
 use MiniPaviService\Http\KeyContextSigning;
 use MiniPaviService\Http\NoContextSigning;
-use MiniPaviService\Http\PhpHeaderSender;
 use MiniPaviService\Http\ServiceClient;
 use MiniPaviService\Http\ServiceWiring;
 use MiniPaviService\Http\WiredService;
@@ -26,7 +25,6 @@ use MiniPaviService\Tests\Support\Http\MemoryClient;
 use MiniPaviService\Tests\Support\Http\MemoryLogger;
 use MiniPaviService\Tests\Support\Service\Routers;
 use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Psr\Log\LoggerInterface;
@@ -34,14 +32,13 @@ use Psr\Log\LogLevel;
 
 /**
  * The options the Kernel built runs with: the font of the HTML view, the page changes a
- * request allows, and the loggers (the service's URL: KernelBuilderServiceUrlTest). Served in separate processes (HomeKernels::serve())
+ * request allows, and the loggers (the service's URL: KernelBuilderServiceUrlTest)
  */
 #[CoversClass(CombinedLogger::class)]
 #[CoversClass(HandlerWiring::class)]
 #[CoversClass(KernelBuilder::class)]
 #[CoversClass(KeyContextSigning::class)]
 #[CoversClass(NoContextSigning::class)]
-#[CoversClass(PhpHeaderSender::class)]
 #[CoversClass(ServiceWiring::class)]
 #[CoversClass(WiredService::class)]
 final class KernelBuilderOptionsTest extends TestCase
@@ -53,25 +50,23 @@ final class KernelBuilderOptionsTest extends TestCase
         $this->builder = HomeKernels::builder();
     }
 
-    #[RunInSeparateProcess]
     public function testTheFontGivenReplacesTheBrowsersClient(): void
     {
         $replaced = new MemoryClient(new GatewayRequest(ConnectionCode::Connect));
 
-        $html = HomeKernels::serve(
+        $html = (string) HomeKernels::serve(
             $this->builder
                 ->withContextKey('secret')
                 ->withClient(new ServiceClient('web', new QueryParameterEquals('web', 'true'), $replaced))
                 ->withFont(HtmlFont::MINITEL_FONT),
             query: '',
             path: 'web',
-        );
+        )->getBody();
 
         self::assertSame([], $replaced->responded);
         self::assertStringContainsString('<title>http://example.org/Svc/index.php', $html);
     }
 
-    #[RunInSeparateProcess]
     public function testTheServiceAllowsTheMaxPageChangesGiven(): void
     {
         // home goes to itself, endlessly
@@ -100,20 +95,18 @@ final class KernelBuilderOptionsTest extends TestCase
         );
     }
 
-    #[RunInSeparateProcess]
     public function testTheHtmlClientServesTheMinitelFontAtItsOwnUrl(): void
     {
         $font = HomeKernels::serve($this->builder->withContextKey('secret'), query: '', path: 'fonts/Minitel.ttf');
 
-        self::assertSame(200, http_response_code());
-        self::assertSame(file_get_contents(HtmlFont::MINITEL_FONT), $font);
+        self::assertSame(200, $font->getStatusCode());
+        self::assertSame(file_get_contents(HtmlFont::MINITEL_FONT), (string) $font->getBody());
     }
 
     /**
      * As PHP's built-in server (php -S) gives it, with or without a router script: the path
      * after the script, as PATH_INFO, and in PHP_SELF
      */
-    #[RunInSeparateProcess]
     public function testTheHtmlClientServesItsFontAsAPathAfterTheScript(): void
     {
         $font = HomeKernels::serve(
@@ -126,35 +119,36 @@ final class KernelBuilderOptionsTest extends TestCase
             ],
         );
 
-        self::assertSame(200, http_response_code());
-        self::assertSame(file_get_contents(HtmlFont::MINITEL_FONT), $font);
+        self::assertSame(200, $font->getStatusCode());
+        self::assertSame(file_get_contents(HtmlFont::MINITEL_FONT), (string) $font->getBody());
     }
 
     /**
      * A page asked for at a path after the script, as php -S gives it: its font's URL is the
      * one served, next to the script (testTheHtmlClientServesItsFontAsAPathAfterTheScript())
      */
-    #[RunInSeparateProcess]
     public function testTheHtmlClientsPageAskedAsAPathAfterTheScriptLinksTheFontServed(): void
     {
-        $html = HomeKernels::serve($this->builder->withContextKey('secret'), query: '', path: 'web', server: [
+        $html = (string) HomeKernels::serve($this->builder->withContextKey('secret'), query: '', path: 'web', server: [
             'PHP_SELF' => '/Svc/index.php/web',
             'PATH_INFO' => '/web',
-        ]);
+        ])->getBody();
 
         self::assertStringContainsString('src: url("http://example.org/Svc/fonts/Minitel.ttf")', $html);
     }
 
-    #[RunInSeparateProcess]
     public function testTheHtmlClientsPageLinksItsFontRatherThanEmbeddingIt(): void
     {
-        $html = HomeKernels::serve($this->builder->withContextKey('secret'), query: '', path: 'web');
+        $html = (string) HomeKernels::serve(
+            $this->builder->withContextKey('secret'),
+            query: '',
+            path: 'web',
+        )->getBody();
 
         self::assertStringContainsString('src: url("http://example.org/Svc/fonts/Minitel.ttf")', $html);
         self::assertStringNotContainsString('base64,', $html);
     }
 
-    #[RunInSeparateProcess]
     public function testTheHtmlClientServesTheFontGiven(): void
     {
         // Served as it is: any bytes do
@@ -165,11 +159,11 @@ final class KernelBuilderOptionsTest extends TestCase
         file_put_contents($font, data: 'not the Minitel font');
 
         try {
-            $served = HomeKernels::serve(
+            $served = (string) HomeKernels::serve(
                 $this->builder->withContextKey('secret')->withFont($font),
                 query: '',
                 path: 'fonts/Minitel.ttf',
-            );
+            )->getBody();
         } finally {
             unlink($font);
         }
@@ -193,7 +187,6 @@ final class KernelBuilderOptionsTest extends TestCase
         $this->builder->withFont(__DIR__);
     }
 
-    #[RunInSeparateProcess]
     public function testEachLoggerGivenReceivesEverythingInTheirOrder(): void
     {
         $records = new MemoryLogger();

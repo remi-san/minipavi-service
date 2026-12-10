@@ -15,7 +15,6 @@ use MiniPaviService\Http\HandlerWiring;
 use MiniPaviService\Http\KernelBuilder;
 use MiniPaviService\Http\KeyContextSigning;
 use MiniPaviService\Http\NoContextSigning;
-use MiniPaviService\Http\PhpHeaderSender;
 use MiniPaviService\Http\ServiceClient;
 use MiniPaviService\Http\ServiceWiring;
 use MiniPaviService\Http\WiredService;
@@ -32,14 +31,12 @@ use Psr\Log\LogLevel;
 
 /**
  * Where the Kernel built sends each request: the browsers to the HTML view or to the emulator,
- * the gateway's to its client, and those of the handlers and clients the service gives.
- * Served in separate processes (HomeKernels::serve())
+ * the gateway's to its client, and those of the handlers and clients the service gives
  */
 #[CoversClass(HandlerWiring::class)]
 #[CoversClass(KernelBuilder::class)]
 #[CoversClass(KeyContextSigning::class)]
 #[CoversClass(NoContextSigning::class)]
-#[CoversClass(PhpHeaderSender::class)]
 #[CoversClass(ServiceWiring::class)]
 #[CoversClass(WiredService::class)]
 final class KernelBuilderDispatchTest extends TestCase
@@ -51,10 +48,13 @@ final class KernelBuilderDispatchTest extends TestCase
         $this->builder = HomeKernels::builder();
     }
 
-    #[RunInSeparateProcess]
     public function testBrowsersAskingWebGetTheServiceWithASignedContext(): void
     {
-        $html = HomeKernels::serve($this->builder->withContextKey('secret'), query: '', path: 'web');
+        $html = (string) HomeKernels::serve(
+            $this->builder->withContextKey('secret'),
+            query: '',
+            path: 'web',
+        )->getBody();
 
         $context = [];
         preg_match('#name="context" value="([^"]*)"#', $html, $context);
@@ -70,10 +70,9 @@ final class KernelBuilderDispatchTest extends TestCase
      * As PHP's built-in server (php -S) gives it: the path after the script, as PATH_INFO, and
      * in PHP_SELF
      */
-    #[RunInSeparateProcess]
     public function testBrowsersAskingWebAsAPathAfterTheScriptGetTheService(): void
     {
-        $html = HomeKernels::serve(
+        $response = HomeKernels::serve(
             $this->builder->withContextKey('secret'),
             query: 'route=games',
             path: 'web',
@@ -82,8 +81,9 @@ final class KernelBuilderDispatchTest extends TestCase
                 'PATH_INFO' => '/web',
             ],
         );
+        $html = (string) $response->getBody();
 
-        self::assertSame(200, http_response_code());
+        self::assertSame(200, $response->getStatusCode());
         self::assertStringContainsString('<title>http://example.org/Svc/index.php</title>', $html);
         // The page posts back where it is: /Svc/web, its query kept
         self::assertStringContainsString('<form method="post" class="page">', $html);
@@ -102,73 +102,58 @@ final class KernelBuilderDispatchTest extends TestCase
     }
 
     #[DataProvider('notTheHtmlView')]
-    #[RunInSeparateProcess]
     public function testOtherPathsAreNotTheHtmlView(string $path, string $query): void
     {
-        HomeKernels::serve($this->builder->withContextKey('secret'), query: $query, path: $path);
+        $response = HomeKernels::serve($this->builder->withContextKey('secret'), query: $query, path: $path);
 
-        self::assertSame(302, http_response_code());
+        self::assertSame(302, $response->getStatusCode());
     }
 
-    #[RunInSeparateProcess]
     public function testOtherBrowsersAreSentToTheEmulator(): void
     {
-        $page = HomeKernels::serve(
+        $response = HomeKernels::serve(
             $this->builder
                 ->withContextKey('secret')
                 ->withEmulator(new EmulatorConfig('http://localhost:8081/', 'ws://localhost:8182/', 'services')),
             query: '',
         );
 
-        self::assertSame(302, http_response_code());
-        self::assertSame('', $page);
+        self::assertSame(302, $response->getStatusCode());
+        self::assertStringStartsWith('http://localhost:8081/', $response->getHeaderLine('Location'));
+        self::assertSame('', (string) $response->getBody());
     }
 
-    /**
-     * The emulator last given: logged, as the redirection's Location isn't kept from the command
-     * line
-     */
-    #[RunInSeparateProcess]
     public function testTheEmulatorLastGivenIsUsed(): void
     {
-        $logger = new MemoryLogger();
-        HomeKernels::serve(
+        $response = HomeKernels::serve(
             $this->builder
                 ->withContextKey('secret')
                 ->withEmulator(new EmulatorConfig('http://first:8081/', 'ws://first:8182/', 'services'))
-                ->withEmulator(new EmulatorConfig('http://second:8081/', 'ws://second:8182/', 'services'))
-                ->withLogger($logger),
+                ->withEmulator(new EmulatorConfig('http://second:8081/', 'ws://second:8182/', 'services')),
             query: '',
         );
 
-        $urls = array_column(
-            array_filter($logger->records, static fn(array $record) => $record[1] === 'Browser sent to the emulator'),
-            2,
-        );
-        self::assertCount(1, $urls);
-        self::assertStringStartsWith('http://second:8081/', (string) ($urls[0]['url'] ?? ''));
+        self::assertStringStartsWith('http://second:8081/', $response->getHeaderLine('Location'));
     }
 
-    #[RunInSeparateProcess]
     public function testHandlersOfTheServiceAreTriedFirst(): void
     {
         $api = new RecordingHandler('api');
 
-        $page = HomeKernels::serve(
+        $page = (string) HomeKernels::serve(
             $this->builder
                 ->withContextKey('secret')
                 ->withHandler(new ConditionalRequestHandler('api', new QueryParameterEquals('web', 'true'), $api)),
             query: 'web=true',
-        );
+        )->getBody();
 
         self::assertSame('api', $page);
         self::assertCount(1, $api->requests);
     }
 
-    #[RunInSeparateProcess]
     public function testEveryHandlerGivenIsKept(): void
     {
-        $page = HomeKernels::serve(
+        $page = (string) HomeKernels::serve(
             $this->builder
                 ->withContextKey('secret')
                 ->withHandler(
@@ -186,14 +171,19 @@ final class KernelBuilderDispatchTest extends TestCase
                     ),
                 ),
             query: 'api=first',
-        );
+        )->getBody();
 
         self::assertSame('first', $page);
     }
 
+    /**
+     * In a separate process: the gateway's client (MiniPaviCli) reads the request's User-Agent
+     * and body from the globals itself
+     */
     #[RunInSeparateProcess]
     public function testTheGatewaysRequestsGoToTheGatewaysClient(): void
     {
+        $_SERVER['HTTP_USER_AGENT'] = 'MiniPAVI';
         $logger = new MemoryLogger();
 
         HomeKernels::serve(
@@ -205,10 +195,9 @@ final class KernelBuilderDispatchTest extends TestCase
         self::assertContains([LogLevel::DEBUG, 'Request dispatched', ['handler' => 'gateway']], $logger->records);
     }
 
-    #[RunInSeparateProcess]
     public function testAClientOfTheServiceRunsIt(): void
     {
-        $page = HomeKernels::serve(
+        $page = (string) HomeKernels::serve(
             $this->builder
                 ->withContextKey('secret')
                 ->withClient(
@@ -219,7 +208,7 @@ final class KernelBuilderDispatchTest extends TestCase
                     ),
                 ),
             query: 'api=true',
-        );
+        )->getBody();
 
         self::assertStringContainsString('HOME', $page);
     }
@@ -228,7 +217,6 @@ final class KernelBuilderDispatchTest extends TestCase
      * The framework's clients come before the service's: a service's client for the requests
      * of one of them only gets them by taking its name
      */
-    #[RunInSeparateProcess]
     public function testAClientNamedLikeAnotherReplacesItInItsPlace(): void
     {
         $other = new MemoryClient(new GatewayRequest(ConnectionCode::Connect));
@@ -246,7 +234,6 @@ final class KernelBuilderDispatchTest extends TestCase
         self::assertSame([], $other->responded);
     }
 
-    #[RunInSeparateProcess]
     public function testAClientNamedGatewayReplacesTheGatewaysClient(): void
     {
         $gateway = new MemoryClient(new GatewayRequest(ConnectionCode::Connect));
@@ -265,7 +252,6 @@ final class KernelBuilderDispatchTest extends TestCase
     /**
      * A name PHP would take as an integer key
      */
-    #[RunInSeparateProcess]
     public function testAClientNamedLikeANumberReplacesTheOneOfThatName(): void
     {
         $first = new MemoryClient(new GatewayRequest(ConnectionCode::Connect));
