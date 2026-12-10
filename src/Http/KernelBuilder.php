@@ -226,16 +226,19 @@ final readonly class KernelBuilder
      *                                      neither withContextKey() nor
      *                                      withUnsignedContext() (ignored otherwise), e.g.
      *                                      UnsignedContext
+     * @param LoggerInterface $errorLogger where the Service logs too, after this builder's
+     *                                     logger (withLogger()), which keeps receiving
+     *                                     everything: ServiceTester's, recording its errors
      *
      * @throws MessagesException if the messages miss some of the framework's
      * @throws InvalidValueException if the max page changes are negative (Sessions), or the
      *                               context's lifetime under a second or over a year with a key
      */
-    public function wiredService(ContextSigner $fallbackSigner): WiredService
+    public function wiredService(ContextSigner $fallbackSigner, LoggerInterface $errorLogger): WiredService
     {
         return $this->serviceWiring->wired(
             $this->serviceWiring->chosenSigner($this->logger) ?? $fallbackSigner,
-            $this->logger,
+            new CombinedLogger($this->logger, $errorLogger),
         );
     }
 
