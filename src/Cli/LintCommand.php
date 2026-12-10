@@ -71,7 +71,7 @@ final class LintCommand extends Command
                 }
                 $pages++;
                 try {
-                    $parser->parseFileContent($file, $xml);
+                    $parser->parseFileContent($file, $xml ?? throw PageXmlException::fileNotFound($file));
                 } catch (PageXmlException $e) {
                     $errors->report($e->getMessage());
                     $errorCount++;

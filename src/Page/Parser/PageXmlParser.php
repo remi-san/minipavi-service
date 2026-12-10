@@ -54,20 +54,15 @@ final readonly class PageXmlParser
      */
     public function parseFile(string $file): Page
     {
-        return $this->parseFileContent($file, $this->files->read($file));
+        return $this->parseFileContent($file, $this->files->read($file) ?? throw PageXmlException::fileNotFound($file));
     }
 
     /**
      * Page from the content of a file, already read (e.g. by `minipavi lint`, to tell pages
      * from the other XML files); <background> and <image> files are read from the same folder
-     *
-     * @param ?string $xml the file's content, null if it couldn't be read (FileReader::read())
      */
-    public function parseFileContent(string $file, ?string $xml): Page
+    public function parseFileContent(string $file, string $xml): Page
     {
-        if ($xml === null) {
-            throw new PageXmlException("{$file}: file not found");
-        }
         return $this->parse($xml, dirname($file), basename($file));
     }
 

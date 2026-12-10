@@ -67,6 +67,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(PageSettings::class)]
 #[CoversClass(PageType::class)]
 #[CoversClass(PageXmlParser::class)]
+#[CoversClass(PageXmlException::class)]
 #[CoversClass(StandardElement::class)]
 #[CoversClass(StandardElements::class)]
 #[CoversClass(ElementTagParser::class)]
@@ -226,16 +227,6 @@ final class PageFilesTest extends TestCase
         $this->expectExceptionMessage('home.xml line 1: ');
 
         $parser->parseFileContent('/pages/home.xml', '<page type="static"><unknown/></page>');
-    }
-
-    public function testContentOfAFileThatCouldntBeReadIsNotFound(): void
-    {
-        $parser = new PageXmlParser((new MessagesXmlParser())->defaults(), files: new MemoryFiles([]));
-
-        $this->expectException(PageXmlException::class);
-        $this->expectExceptionMessage('/pages/home.xml: file not found');
-
-        $parser->parseFileContent('/pages/home.xml', null);
     }
 
     public function testParseFileReadsFilesFromTheFolderOfThePage(): void
