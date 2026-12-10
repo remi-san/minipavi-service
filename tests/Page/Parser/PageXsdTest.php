@@ -126,6 +126,8 @@ final class PageXsdTest extends TestCase
         'input past the last row',
         'masked input of several lines',
         'image on line 0',
+        'line of a character shown as two',
+        'line of a character shown as three',
         'two endkeys',
         'endkey after one in an if',
         'endkey in an if after one',
@@ -157,6 +159,8 @@ final class PageXsdTest extends TestCase
               <line char="middle"/>
               <line char="bottom"/>
               <line char="*"/>
+              <line char="é"/>
+              <line char="→"/>
               <key row="24" col="30" color="white" bg="blue">Envoi</key>
               <endkey row="23" color="red"/>
               <input row="20" col="5" length="10" lines="1" validwith="envoi suite retour sommaire repetition guide annulation correction"/>

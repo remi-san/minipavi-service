@@ -14,13 +14,14 @@ every rule of the parser, which remains the reference. The schema accepts, and t
 rejects:
   - <foreach>, <if> and {{placeholders}} in a page of type="static";
   - more than one <input> or <form>, or both;
+  - more than one <endkey>;
   - two fields of a <form> sharing a cell, a {{placeholder}} as a field's name;
   - <foreach as="loop">;
   - positions past the screen once added up (col + length past column 40, a <key>'s
     label past column 40, an <endkey> whose labels, its own message's and Shift's, don't
     fit on a row, a row relative to a <foreach> item, an input's lines past row 24);
-  - a mask on an <input> of several lines (lines is 2 by default: a masked <input> says
-    lines="1");
+  - a mask on an <input> of several lines;
+  - a <line char> that the Minitel shows as several characters (ß as ss, € as EUR);
   - an <image> on row 0 (the status line) outside a <foreach>;
   - a {{...}} that isn't a placeholder (e.g. {{1}}) in a <message>;
   - values a placeholder is replaced with, only known when the page is displayed.
@@ -277,7 +278,7 @@ StandardElements' constructor or its without()) is still described here, as the 
 
 	<xs:complexType name="endKey">
 		<xs:annotation>
-			<xs:documentation>"Connexion/fin" hint, with "[Maj] +" for ESP32/Minimit adapters. Not inside a foreach.</xs:documentation>
+			<xs:documentation>"Connexion/fin" hint, with "[Maj] +" for ESP32/Minimit adapters. Once per page (even in an if and its opposite: put it outside them), not inside a foreach.</xs:documentation>
 		</xs:annotation>
 		<xs:attribute name="row" type="row"/>
 		<xs:attribute name="color" type="color">
@@ -304,7 +305,7 @@ StandardElements' constructor or its without()) is still described here, as the 
 		</xs:attribute>
 		<xs:attribute name="lines">
 			<xs:annotation>
-				<xs:documentation>default 2</xs:documentation>
+				<xs:documentation>default 1</xs:documentation>
 			</xs:annotation>
 			<xs:simpleType>
 				<xs:restriction base="xs:nonNegativeInteger">
@@ -329,7 +330,7 @@ StandardElements' constructor or its without()) is still described here, as the 
 		</xs:attribute>
 		<xs:attribute name="mask" type="mask">
 			<xs:annotation>
-				<xs:documentation>Shown for each character typed, instead of it (a password's), on a one-line input only (lines="1"); the gateway sends back what was typed. Not masked if missing.</xs:documentation>
+				<xs:documentation>Shown for each character typed, instead of it (a password's), on a one-line input only (the default); the gateway sends back what was typed. Not masked if missing.</xs:documentation>
 			</xs:annotation>
 		</xs:attribute>
 	</xs:complexType>
@@ -533,7 +534,7 @@ StandardElements' constructor or its without()) is still described here, as the 
 
 	<xs:simpleType name="lineChar">
 		<xs:annotation>
-			<xs:documentation>top (_, a line across the bottom of each cell), middle (`, default, across the middle of each cell), bottom (~, across the top of each cell): the Minitel draws these three as lines; or any single ASCII character</xs:documentation>
+			<xs:documentation>top (_, a line across the bottom of each cell), middle (`, default, across the middle of each cell), bottom (~, across the top of each cell): the Minitel draws these three as lines; or any character shown in one cell, written as any text (é, £ or → in G2, ü as u, ? for one the Minitel doesn't have), not one shown as several (ß as ss, € as EUR)</xs:documentation>
 		</xs:annotation>
 		<xs:union memberTypes="placeholder">
 			<xs:simpleType>
@@ -545,7 +546,7 @@ StandardElements' constructor or its without()) is still described here, as the 
 			</xs:simpleType>
 			<xs:simpleType>
 				<xs:restriction base="xs:string">
-					<xs:pattern value="[ -~]"/>
+					<xs:pattern value="."/>
 				</xs:restriction>
 			</xs:simpleType>
 		</xs:union>
