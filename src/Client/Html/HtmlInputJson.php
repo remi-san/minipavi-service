@@ -100,7 +100,7 @@ final readonly class HtmlInputJson
                 $field->text('text'),
                 self::mask($field->text('mask')),
                 // Written with one (HtmlInput): without one (e.g. a page from before it was
-                // posted back, or before an InputDisplay had to have one), the default one
+                // posted back), the default one
                 self::spaceChar($field->text('spaceChar')),
             );
         } catch (InvalidValueException) {
