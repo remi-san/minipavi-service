@@ -98,16 +98,25 @@ final class Zones
     }
 
     /**
-     * What the cell at row, col shows (Zone::shownWith()): a text cell the zone it is in
-     * (before()), a delimiter, mosaic or empty cell its own background, with the masking
-     * before it: what after() leaves, but for a delimiter, which doesn't show its zone
+     * What each cell of row shows, by column from 1 to COLS (Zone::shownWith()): a text cell
+     * the zone it is in, a delimiter, mosaic or empty cell its own background, with the
+     * masking before it: what after() leaves, but for a delimiter, which doesn't show its
+     * zone. The row is walked once, from column 1 (drawRow()).
+     *
+     * @return array<int, Zone>
      */
-    public function of(int $row, int $col): Zone
+    public function ofRow(int $row): array
     {
-        $before = $this->before($row, $col);
-        $delimiter = $this->text[$row][$col] ?? null;
+        $shown = [];
+        $zone = Zone::none();
+        for ($col = 1; $col <= ScreenSize::COLS; $col++) {
+            $delimiter = $this->text[$row][$col] ?? null;
+            $after = $this->after($zone, $row, $col);
+            $shown[$col] = $delimiter === null ? $after : $zone->on($delimiter->background());
+            $zone = $after;
+        }
 
-        return $delimiter === null ? $this->after($before, $row, $col) : $before->on($delimiter->background());
+        return $shown;
     }
 
     /**

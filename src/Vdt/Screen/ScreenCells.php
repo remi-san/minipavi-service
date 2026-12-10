@@ -13,7 +13,7 @@ use MiniPaviService\Vdt\Playing\StandInSpace;
 use MiniPaviService\Vdt\Vdt;
 
 /**
- * The cells of the screen as content draws them, each shown in its zone (Zones::of()). It
+ * The cells of the screen as content draws them, each shown in its zone (Zones::ofRow()). It
  * listens to one content only, so only of() builds it.
  *
  * @internal
@@ -100,7 +100,7 @@ final class ScreenCells implements ScreenListener
     }
 
     /**
-     * The cells of a row, each as its zone shows it (Zones::of())
+     * The cells of a row, each as its zone shows it (Zones::ofRow())
      *
      * @param array<int, ?Cell> $cells by column
      *
@@ -108,11 +108,12 @@ final class ScreenCells implements ScreenListener
      */
     private function inZones(array $cells, int $row): array
     {
+        $zones = $this->zones->ofRow($row);
         foreach ($cells as $col => $cell) {
             if ($cell === null) {
                 continue;
             }
-            $cells[$col] = $cell->inZone($this->zones->of($row, $col));
+            $cells[$col] = $cell->inZone($zones[$col]);
         }
 
         return $cells;

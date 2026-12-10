@@ -29,7 +29,7 @@ final class ZonesTest extends TestCase
         $zones->clearLine(new Position(3, 5), Attributes::defaults(), delimiter: null);
 
         // Text cells keep the zone the mosaic cell before the CAN leaves, to the last column
-        self::assertSame(Color::Blue, $zones->of(3, ScreenSize::COLS)->background());
+        self::assertSame(Color::Blue, $zones->ofRow(3)[ScreenSize::COLS]->background());
     }
 
     public function testTheFirstSpaceOfACanStartsItsDelimiterZone(): void
@@ -39,7 +39,7 @@ final class ZonesTest extends TestCase
 
         $zones->clearLine(new Position(3, 5), Attributes::defaults(), $delimiter);
 
-        self::assertSame(Color::Green, $zones->of(3, ScreenSize::COLS)->background());
+        self::assertSame(Color::Green, $zones->ofRow(3)[ScreenSize::COLS]->background());
     }
 
     /**

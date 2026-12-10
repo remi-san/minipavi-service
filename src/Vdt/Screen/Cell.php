@@ -20,7 +20,7 @@ final readonly class Cell
     ) {}
 
     /**
-     * This cell as shown in zone (ScreenCells, Zones::of()): on its background, masked if it
+     * This cell as shown in zone (ScreenCells, Zones::ofRow()): on its background, masked if it
      * is, and in text underlined if it is (Zone::shownWith())
      */
     public function inZone(Zone $zone): self
