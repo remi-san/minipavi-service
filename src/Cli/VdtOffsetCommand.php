@@ -21,7 +21,8 @@ use Symfony\Component\Console\Output\OutputInterface;
  * Moves the content of a Videotex (.vdt) page by x columns and y rows (Vdt::offset()): x
  * moves right (negative: left), y moves down (negative: up). The result goes to the output
  * file, or to the standard output; input "-" reads the standard input. With --preview, the
- * screen is printed as text instead, before and after.
+ * screen is printed as text, before and after: instead of the moved page on the standard
+ * output, and as well as the output file, which is still written.
  */
 #[AsCommand(
     name: 'vdt-offset',
@@ -53,16 +54,16 @@ final class VdtOffsetCommand extends Command
             ->addArgument(
                 'output',
                 InputArgument::OPTIONAL,
-                description: 'The file to write (default: the standard output)',
+                description: 'The file to write (default: the standard output, unless --preview)',
             )
             ->addOption(
                 'preview',
                 shortcut: null,
                 mode: InputOption::VALUE_NONE,
-                description: 'Prints the screen as text, before and after',
+                description: 'Prints the screen as text, before and after (the output file is still written)',
             )
             ->setHelp(
-                'Negative numbers are read as options: put <info>--</info> before the arguments, e.g. <info>vdt-offset -- background.vdt 8 -2</info>',
+                "With <info>--preview</info>, the screen is printed as text, before and after: with an output file, the file is written too; without one, only the preview is printed (not the moved page).\n\nNegative numbers are read as options: put <info>--</info> before the arguments, e.g. <info>vdt-offset -- background.vdt 8 -2</info>",
             );
     }
 
@@ -83,6 +84,10 @@ final class VdtOffsetCommand extends Command
         $vdt = new Vdt($bytes);
         $moved = (new Offset($x, $y))->apply($vdt);
 
+        $target = $input->getArgument('output');
+        if (\is_string($target) && !$this->writer->write($target, $moved->toString())) {
+            return $errors->fail("cannot write {$target}");
+        }
         if ($input->getOption('preview') === true) {
             $output->write(
                 "Before:\n" . Screen::of($vdt)->preview() . "After ({$x}, {$y}):\n" . Screen::of($moved)->preview(),
@@ -92,14 +97,8 @@ final class VdtOffsetCommand extends Command
 
             return self::SUCCESS;
         }
-        $target = $input->getArgument('output');
         if (!\is_string($target)) {
             $output->write($moved->toString(), newline: false, options: OutputInterface::OUTPUT_RAW);
-
-            return self::SUCCESS;
-        }
-        if (!$this->writer->write($target, $moved->toString())) {
-            return $errors->fail("cannot write {$target}");
         }
 
         return self::SUCCESS;
