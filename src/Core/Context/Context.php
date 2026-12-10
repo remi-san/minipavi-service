@@ -31,6 +31,14 @@ final class Context
     ) {}
 
     /**
+     * Context of a new session: at the router's default route, keeping nothing
+     */
+    public static function newSession(Router $router): self
+    {
+        return new self($router, $router->defaultRoute());
+    }
+
+    /**
      * What each route keeps (the current one once used, and those restored), by route: its
      * state and parameters, typed by its controller, as snapshots the caller can't change the
      * context with
