@@ -18,10 +18,13 @@ final readonly class Scope
     /**
      * @param array<string, mixed> $vars name => value (scalar, array, object with public properties, iterable)
      * @param ?int $rowOffset row where relative rows start, or null outside of any <foreach>
+     * @param TraversedItems $traversed items of the Traversable values already read, shared
+     *                                  by the scopes of a display
      */
     public function __construct(
         private array $vars = [],
         private ?int $rowOffset = null,
+        private TraversedItems $traversed = new TraversedItems(),
     ) {}
 
     /**
@@ -49,7 +52,7 @@ final readonly class Scope
      */
     public function with(array $vars, int $rowOffset): self
     {
-        return new self(array_merge($this->vars, $vars), $rowOffset);
+        return new self(array_merge($this->vars, $vars), $rowOffset, $this->traversed);
     }
 
     /**
@@ -65,12 +68,15 @@ final readonly class Scope
 
     /**
      * Value of a variable, following dots through arrays and object properties
-     * (Text\Placeholders::value())
+     * (Text\Placeholders::value()). A Traversable (a generator...) is given as the list of its
+     * items, read once for all the scopes of a display (TraversedItems).
      *
      * @throws InvalidValueException for an unknown variable
      */
     public function value(string $path): mixed
     {
-        return (new Placeholders($this->vars))->value($path);
+        $value = (new Placeholders($this->vars))->value($path);
+
+        return $value instanceof \Traversable ? $this->traversed->of($value) : $value;
     }
 }

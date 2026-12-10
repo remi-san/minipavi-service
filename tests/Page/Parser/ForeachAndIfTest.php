@@ -313,24 +313,64 @@ final class ForeachAndIfTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{\Countable, list<string>}>
+     * @return iterable<string, array{object, list<string>}>
      */
     public static function collections(): iterable
     {
-        yield 'empty' => [new \ArrayObject(), [' 1|No game                                 |']];
-        yield 'with elements' => [
-            new \ArrayObject(['Rocket Rescue']),
-            [' 1|Games                                   |'],
+        $none = [' 1|No game                                 |'];
+        $some = [' 1|Games                                   |'];
+        yield 'an empty collection' => [new \ArrayObject(), $none];
+        yield 'a collection with elements' => [new \ArrayObject(['Rocket Rescue']), $some];
+        yield 'an empty generator' => [
+            (static function (): \Generator {
+                yield from [];
+            })(),
+            $none,
+        ];
+        yield 'a generator with items' => [
+            (static function (): \Generator {
+                yield 'Rocket Rescue';
+            })(),
+            $some,
+        ];
+        yield 'an empty iterator aggregate' => [
+            new /** @implements \IteratorAggregate<int, mixed> */ class implements \IteratorAggregate {
+                /** @return \Iterator<int, mixed> */
+                public function getIterator(): \Iterator
+                {
+                    return new \EmptyIterator();
+                }
+            },
+            $none,
+        ];
+        yield 'an empty countable that is not a list' => [
+            new class implements \Countable {
+                public function count(): int
+                {
+                    return 0;
+                }
+            },
+            $none,
+        ];
+        yield 'a countable that is not a list, with elements' => [
+            new class implements \Countable {
+                public function count(): int
+                {
+                    return 1;
+                }
+            },
+            $some,
         ];
     }
 
     /**
-     * A collection object is true when it has elements, as an array
+     * A collection, or anything giving items (a generator...), is true when it has elements,
+     * as an array
      *
      * @param list<string> $rows
      */
     #[DataProvider('collections')]
-    public function testConditionOnACollectionTestsItsElements(\Countable $games, array $rows): void
+    public function testConditionOnACollectionTestsItsElements(object $games, array $rows): void
     {
         $page = $this->pages->parse(<<<'XML'
             <page type="template">
@@ -340,6 +380,38 @@ final class ForeachAndIfTest extends TestCase
             XML);
 
         self::assertSame($rows, ScreenRows::drawn($page->display(new Terminal(), ['games' => $games])));
+    }
+
+    /**
+     * A generator can be read only once: the template reads it once, and each <if> and
+     * <foreach> naming it, by its name or by a path, sees the same items
+     */
+    public function testGeneratorGivesTheSameItemsToEachInstructionNamingIt(): void
+    {
+        $page = $this->pages->parse(<<<'XML'
+            <page type="template">
+              <if test="games"><text row="1">Games</text></if>
+              <foreach items="games" as="game" row="2"><text>{{game}}</text></foreach>
+              <foreach items="user.games" as="game" row="4"><text>{{loop.index}}. {{game}}</text></foreach>
+              <if test="user.games"><text row="6">Still games</text></if>
+            </page>
+            XML);
+        $games = (static function (): \Generator {
+            yield 'Harbour Pirates';
+            yield 'Rocket Rescue';
+        })();
+
+        self::assertSame(
+            [
+                ' 1|Games                                   |',
+                ' 2|Harbour Pirates                         |',
+                ' 3|Rocket Rescue                           |',
+                ' 4|1. Harbour Pirates                      |',
+                ' 5|2. Rocket Rescue                        |',
+                ' 6|Still games                             |',
+            ],
+            ScreenRows::drawn($page->display(new Terminal(), ['games' => $games, 'user' => ['games' => $games]])),
+        );
     }
 
     public function testTemplateRowInAForeachIsCheckedWhenDisplayed(): void

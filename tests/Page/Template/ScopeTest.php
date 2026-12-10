@@ -160,4 +160,21 @@ final class ScopeTest extends TestCase
         $inLoop = (new Scope())->with([], rowOffset: 5);
         self::assertSame(6, $inLoop->placement()->placeByRow($attributes)->int('row', default: 0));
     }
+
+    /**
+     * A generator can be read only once: its items are read the first time, for the scope and
+     * those it gives
+     */
+    public function testValueGivesTheItemsOfATraversableReadOnceForEveryScope(): void
+    {
+        $games = (static function (): \Generator {
+            yield 'pirates' => 'Harbour Pirates';
+            yield 'rocket' => 'Rocket Rescue';
+        })();
+        $scope = new Scope(['games' => $games, 'user' => (object) ['games' => $games]]);
+
+        self::assertSame(['Harbour Pirates', 'Rocket Rescue'], $scope->value('games'));
+        self::assertSame(['Harbour Pirates', 'Rocket Rescue'], $scope->value('user.games'));
+        self::assertSame(['Harbour Pirates', 'Rocket Rescue'], $scope->with([], rowOffset: 2)->value('games'));
+    }
 }

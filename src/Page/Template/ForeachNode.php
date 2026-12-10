@@ -33,13 +33,14 @@ final readonly class ForeachNode implements Node
         } catch (InvalidValueException $e) {
             throw new TemplateException($this->location->errorMessage('foreach', $e->getMessage()), previous: $e);
         }
-        if (!is_iterable($items)) {
+        // A Traversable is read as the list of its items (Scope::value())
+        if (!is_array($items)) {
             throw new TemplateException($this->location->errorMessage(
                 'foreach',
                 "{{{$this->loop->items}}} is not a list (" . get_debug_type($items) . ')',
             ));
         }
-        $items = is_array($items) ? array_values($items) : iterator_to_array($items, preserve_keys: false);
+        $items = array_values($items);
 
         $start = $scope->rows()->rowOf($this->loop->row);
         $count = count($items);

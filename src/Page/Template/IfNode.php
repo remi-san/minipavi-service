@@ -33,7 +33,8 @@ final readonly class IfNode implements Node
         } catch (InvalidValueException $e) {
             throw new TemplateException($this->location->errorMessage('if', $e->getMessage()), previous: $e);
         }
-        // PHP's truthiness, and a collection is true when it has elements
+        // PHP's truthiness, and a collection is true when it has elements (a Traversable, read
+        // as the list of its items by Scope::value(), when it gives any)
         $true = $value instanceof \Countable
             ? \count($value) > 0
             : !\in_array($value, [null, false, 0, 0.0, '', '0', []], strict: true);
