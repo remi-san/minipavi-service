@@ -96,11 +96,9 @@ final readonly class Key implements Element
         $end = self::labelSpan($label, $start)->lastColumn();
 
         return Vdt::join(
-            Vdt::attributes(new TextColor(Color::White)),
-            Vdt::attributes(Underlining::Underline),
+            Vdt::attributes(new TextColor(Color::White), Underlining::Underline),
             Vdt::text(' '),
-            Vdt::attributes(new TextColor($color)),
-            Vdt::attributes(Inversion::Inverse),
+            Vdt::attributes(new TextColor($color), Inversion::Inverse),
             Vdt::text(' ' . $label),
             $end < ScreenSize::COLS ? Vdt::text(' ') : new Vdt(),
             ($end + 1) < ScreenSize::COLS ? self::closing() : new Vdt(),
@@ -113,8 +111,7 @@ final readonly class Key implements Element
     private static function closing(): Vdt
     {
         return Vdt::join(
-            Vdt::attributes(new TextColor(Color::White)),
-            Vdt::attributes(Inversion::NoInverse, Underlining::NoUnderline),
+            Vdt::attributes(new TextColor(Color::White), Inversion::NoInverse, Underlining::NoUnderline),
             Vdt::text(' '),
         );
     }
