@@ -240,6 +240,35 @@ final class ElementLayoutTest extends TestCase
         self::assertSame($rows, ScreenRows::drawn($page->display(new Terminal())));
     }
 
+    /**
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function lineCharacters(): iterable
+    {
+        yield 'in ASCII' => ['*', '*', '***'];
+        yield 'accented, in G2' => ['é', "\x19\x42\x65", 'ééé'];
+        yield 'in G2' => ['£', "\x19\x23", '£££'];
+        yield 'an arrow, in G2' => ['→', "\x19\x2E", '→→→'];
+        // Shown as the closest ASCII, as in a <text>
+        yield 'not on the Minitel' => ['ü', 'u', 'uuu'];
+        yield 'unknown' => ['中', '?', '???'];
+    }
+
+    /**
+     * A character, encoded as any text, then REP for the other two: the Minitel repeats the
+     * character it showed, a G2 one too (MiniPavi's emulator, decoder.js: the G2 sequence
+     * prints one character, which REP prints again)
+     */
+    #[DataProvider('lineCharacters')]
+    public function testALineIsMadeOfAnyCharacterShownInOneCell(string $char, string $code, string $line): void
+    {
+        $page = $this->pages->parse("<page type=\"static\"><line row=\"2\" length=\"3\" char=\"{$char}\"/></page>");
+        $vdt = $page->display(new Terminal());
+
+        self::assertStringContainsString($code . "\x12\x42", $vdt->toString());
+        self::assertSame([' 2|' . $line . str_repeat(' ', times: 37) . '|'], ScreenRows::drawn($vdt));
+    }
+
     public function testElementsWithoutColorHaveTheirOwn(): void
     {
         $page = $this->pages->parse(<<<'XML'

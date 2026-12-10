@@ -55,6 +55,64 @@ final class AttributeValuesTest extends TestCase
         self::assertFalse($values->has('end'));
     }
 
+    /**
+     * @return iterable<string, array{string, int}>
+     */
+    public static function numbers(): iterable
+    {
+        yield 'zero' => ['0', 0];
+        yield 'digits' => ['12', 12];
+        yield 'with spaces' => [' 7 ', 7];
+        yield 'with leading zeros' => ['007', 7];
+        yield 'zeros' => ['000', 0];
+        yield 'the largest' => [(string) PHP_INT_MAX, PHP_INT_MAX];
+        yield 'the largest, with leading zeros' => ['00' . PHP_INT_MAX, PHP_INT_MAX];
+    }
+
+    #[DataProvider('numbers')]
+    public function testANumberIsItsValue(string $value, int $number): void
+    {
+        $values = new AttributeValues(['count' => $value]);
+
+        self::assertSame($number, $values->optionalInt('count'));
+        self::assertSame($number, $values->int('count', default: 3));
+    }
+
+    public function testANumberAbsentIsNoneOrItsDefault(): void
+    {
+        $values = new AttributeValues([]);
+
+        self::assertNull($values->optionalInt('count'));
+        self::assertSame(3, $values->int('count', default: 3));
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function invalidNumbers(): iterable
+    {
+        yield 'not a number' => ['a', 'count="a" is not a number'];
+        yield 'a decimal' => ['1.5', 'count="1.5" is not a number'];
+        yield 'empty' => ['', 'count="" is not a number'];
+        yield 'negative' => ['-1', 'count="-1" must be a number from 0'];
+        yield 'negative, with spaces' => [' -12 ', 'count="-12" must be a number from 0'];
+        yield 'a minus sign alone' => ['-', 'count="-" is not a number'];
+        yield 'a minus sign before letters' => ['-a', 'count="-a" is not a number'];
+        yield 'a minus sign between digits' => ['1-2', 'count="1-2" is not a number'];
+        // Not cast to the largest int, which the author didn't write
+        yield 'past the largest' => ['9223372036854775808', 'count="9223372036854775808" is too large a number'];
+        yield 'far past the largest' => ['99999999999999999999', 'count="99999999999999999999" is too large a number'];
+    }
+
+    #[DataProvider('invalidNumbers')]
+    public function testAnInvalidNumberIsAnError(string $value, string $error): void
+    {
+        $this->expectException(PageXmlException::class);
+        $this->expectExceptionMessage($error);
+
+        (new AttributeValues(['count' => $value]))->optionalInt('count');
+    }
+
     public function testAPositionIsAtRowAndCol(): void
     {
         $position = (new AttributeValues(['row' => '3', 'col' => '7']))->position();

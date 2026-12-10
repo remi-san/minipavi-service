@@ -85,4 +85,41 @@ final class PlacementTest extends TestCase
 
         $placement->refuseInLoop();
     }
+
+    /**
+     * @return iterable<string, array{Placement}>
+     */
+    public static function withoutSignatureBefore(): iterable
+    {
+        yield 'first on the page' => [Placement::page()];
+        yield 'on the page after others' => [Placement::page(['text', 'line'])];
+        yield 'in a loop after others' => [Placement::loop(['text'])];
+        yield 'when an item is drawn' => [Placement::loopItem(new Rows(first: 5))];
+    }
+
+    #[DataProvider('withoutSignatureBefore')]
+    public function testTheFirstOfItsTagIsAccepted(Placement $placement): void
+    {
+        $this->expectNotToPerformAssertions();
+
+        $placement->refuseSecond('signature');
+    }
+
+    /**
+     * @return iterable<string, array{Placement}>
+     */
+    public static function afterSignature(): iterable
+    {
+        yield 'on the page' => [Placement::page(['text', 'signature', 'line'])];
+        yield 'in a loop' => [Placement::loop(['signature'])];
+    }
+
+    #[DataProvider('afterSignature')]
+    public function testASecondOfItsTagIsRefused(Placement $placement): void
+    {
+        $this->expectException(PageXmlException::class);
+        $this->expectExceptionMessage('only one <signature> per page');
+
+        $placement->refuseSecond('signature');
+    }
 }

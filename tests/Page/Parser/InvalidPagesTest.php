@@ -6,6 +6,8 @@ namespace MiniPaviService\Tests\Page\Parser;
 
 use MiniPaviService\Minitel\FormField;
 use MiniPaviService\Page\Building\AttributeValues;
+use MiniPaviService\Page\Building\OncePerPage;
+use MiniPaviService\Page\Building\Placement;
 use MiniPaviService\Page\Display\Line;
 use MiniPaviService\Page\Parser\Element\BackgroundBuilder;
 use MiniPaviService\Page\Parser\Element\EndKeyBuilder;
@@ -48,6 +50,8 @@ use PHPUnit\Framework\TestCase;
  */
 #[CoversClass(FormField::class)]
 #[CoversClass(AttributeValues::class)]
+#[CoversClass(OncePerPage::class)]
+#[CoversClass(Placement::class)]
 #[CoversClass(Line::class)]
 #[CoversClass(ElementFactory::class)]
 #[CoversClass(BackgroundBuilder::class)]
@@ -201,6 +205,14 @@ final class InvalidPagesTest extends TestCase
             '<page type="static"><text row="a">x</text></page>',
             'f.xml line 1: <text>: row="a" is not a number',
         ];
+        yield 'negative number' => [
+            '<page type="static"><text row="-1">x</text></page>',
+            'f.xml line 1: <text>: row="-1" must be a number from 0',
+        ];
+        yield 'number too large' => [
+            '<page type="static"><text row="99999999999999999999">x</text></page>',
+            'f.xml line 1: <text>: row="99999999999999999999" is too large a number',
+        ];
         yield 'unknown color' => [
             '<page type="static"><text color="pink">x</text></page>',
             'f.xml line 1: <text>: unknown color "pink" (black, red, green, yellow, blue, magenta, cyan, white)',
@@ -233,11 +245,20 @@ final class InvalidPagesTest extends TestCase
         ];
         yield 'line of two characters' => [
             '<page type="static"><line char="=-"/></page>',
-            "f.xml line 1: <line>: A line is made of a single character, got '=-'",
+            "f.xml line 1: <line>: A character repeated is one shown in one cell, got '=-'",
         ];
         yield 'line of no character' => [
             '<page type="static"><line char=""/></page>',
-            "f.xml line 1: <line>: A line is made of a single character, got ''",
+            "f.xml line 1: <line>: A character repeated is one shown in one cell, got ''",
+        ];
+        // One character, which the Minitel shows as two: REP would repeat the last one only
+        yield 'line of a character shown as two' => [
+            '<page type="static"><line char="ß"/></page>',
+            "f.xml line 1: <line>: A character repeated is one shown in one cell, got 'ß'",
+        ];
+        yield 'line of a character shown as three' => [
+            '<page type="static"><line char="€"/></page>',
+            "f.xml line 1: <line>: A character repeated is one shown in one cell, got '€'",
         ];
         yield 'image on line 0' => [
             '<page type="static"><image row="0">images/logo.vdt</image></page>',
@@ -250,6 +271,28 @@ final class InvalidPagesTest extends TestCase
         yield 'endkey in a loop' => [
             '<page type="template"><foreach items="a" as="b"><endkey/></foreach></page>',
             'f.xml line 1: <endkey>: not inside <foreach>',
+        ];
+        // Drawn once per page: the second is refused, where it is
+        yield 'two endkeys' => [
+            "<page type=\"static\">\n<endkey/>\n<endkey/></page>",
+            'f.xml line 3: <endkey>: only one <endkey> per page',
+        ];
+        yield 'endkey after one in an if' => [
+            "<page type=\"template\"><if test=\"a\"><endkey/></if>\n<endkey/></page>",
+            'f.xml line 2: <endkey>: only one <endkey> per page',
+        ];
+        yield 'endkey after one among others in an if' => [
+            "<page type=\"template\"><if test=\"a\"><text>x</text><endkey/><line/></if>\n<endkey/></page>",
+            'f.xml line 2: <endkey>: only one <endkey> per page',
+        ];
+        yield 'endkey in an if after one' => [
+            "<page type=\"template\"><endkey/><if test=\"a\">\n<endkey/></if></page>",
+            'f.xml line 2: <endkey>: only one <endkey> per page',
+        ];
+        // Though only one is drawn: the <endkey> goes outside the <if>
+        yield 'endkeys in an if and its opposite' => [
+            "<page type=\"template\"><if test=\"a\"><endkey/></if>\n<if test=\"!a\"><endkey/></if></page>",
+            'f.xml line 2: <endkey>: only one <endkey> per page',
         ];
     }
 
@@ -279,6 +322,15 @@ final class InvalidPagesTest extends TestCase
         yield 'foreach as with a dash' => [
             '<page type="template"><foreach items="a" as="a-b"/></page>',
             'f.xml line 1: <foreach>: as="a-b" must be a variable name, other than loop',
+        ];
+        // Found while parsing, with the file and line, not when displayed
+        yield 'foreach items as a placeholder' => [
+            '<page type="template"><foreach items="{{list}}" as="b"/></page>',
+            'f.xml line 1: <foreach>: items="{{list}}" must be a variable',
+        ];
+        yield 'foreach items of two variables' => [
+            '<page type="template"><foreach items="a b" as="c"/></page>',
+            'f.xml line 1: <foreach>: items="a b" must be a variable',
         ];
         yield 'if in a static page' => [
             '<page type="static"><if test="x"/></page>',
@@ -331,8 +383,7 @@ final class InvalidPagesTest extends TestCase
             'f.xml line 1: <input>: Input of 3 lines from row 23 goes past row 24',
         ];
         yield 'masked input of several lines' => [
-            // An <input> has 2 lines by default: a masked one says lines="1"
-            '<page type="static"><input mask="*"/></page>',
+            '<page type="static"><input lines="2" mask="*"/></page>',
             'f.xml line 1: <input>: A masked input field is one line (lines="1"), not 2',
         ];
         yield 'mask of two characters' => [

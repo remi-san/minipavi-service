@@ -57,9 +57,9 @@ final readonly class AttributeValues
     }
 
     /**
-     * A number (digits only), or default if absent
+     * A number from 0 (digits only), or default if absent
      *
-     * @throws PageXmlException if it isn't a number
+     * @throws PageXmlException if it isn't a number, is negative, or is past PHP_INT_MAX
      */
     public function int(string $name, int $default): int
     {
@@ -67,9 +67,9 @@ final readonly class AttributeValues
     }
 
     /**
-     * A number (digits only), or null if absent
+     * A number from 0 (digits only), or null if absent
      *
-     * @throws PageXmlException if it isn't a number
+     * @throws PageXmlException if it isn't a number, is negative, or is past PHP_INT_MAX
      */
     public function optionalInt(string $name): ?int
     {
@@ -77,11 +77,19 @@ final readonly class AttributeValues
             return null;
         }
         $value = trim($this->values[$name]);
-        if (!preg_match('/^\d+\z/', $value)) {
+        if (preg_match('/^-\d+\z/', $value) === 1) {
+            throw new PageXmlException("{$name}=\"{$value}\" must be a number from 0");
+        }
+        if (preg_match('/^\d+\z/', $value) !== 1) {
             throw new PageXmlException("{$name}=\"{$value}\" is not a number");
         }
+        $number = (int) $value;
+        // Past PHP_INT_MAX, the cast gives PHP_INT_MAX, which isn't the number written
+        if ((string) $number !== self::withoutLeadingZeros($value)) {
+            throw new PageXmlException("{$name}=\"{$value}\" is too large a number");
+        }
 
-        return (int) $value;
+        return $number;
     }
 
     /**
@@ -184,9 +192,9 @@ final readonly class AttributeValues
         }
         $value = $this->values[$name];
         $cases = [$case, ...$cases];
-        foreach ($cases as $case) {
-            if ((string) $case->value === $value) {
-                return $case;
+        foreach ($cases as $candidate) {
+            if ((string) $candidate->value === $value) {
+                return $candidate;
             }
         }
 
@@ -251,6 +259,16 @@ final readonly class AttributeValues
     public function without(string $name): self
     {
         return new self(array_diff_key($this->values, [$name => '']));
+    }
+
+    /**
+     * Digits without their leading zeros, as a number is written: 0 for zeros only
+     */
+    private static function withoutLeadingZeros(string $digits): string
+    {
+        $significant = ltrim($digits, characters: '0');
+
+        return $significant === '' ? '0' : $significant;
     }
 
     /**

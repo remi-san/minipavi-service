@@ -13,8 +13,12 @@ use MiniPaviService\InvalidValueException;
  */
 final readonly class InputField implements PageInput
 {
+    // Lines of a field by default (an <input> without lines too): a text field
+    public const DEFAULT_LINES = 1;
+
     /**
      * @param Span $span first line of the field
+     * @param int $lines of the field, from the span's row
      * @param list<FunctionKey> $validWith keys validating the field
      * @param InputDisplay $display the cursor, and what the empty cells show
      * @param ?Mask $mask shown for each character typed, instead of it; null: what is typed
@@ -24,7 +28,7 @@ final readonly class InputField implements PageInput
      */
     public function __construct(
         public Span $span,
-        public int $lines = 1,
+        public int $lines = self::DEFAULT_LINES,
         public array $validWith = [FunctionKey::Send],
         public InputDisplay $display = new InputDisplay(),
         public ?Mask $mask = null,

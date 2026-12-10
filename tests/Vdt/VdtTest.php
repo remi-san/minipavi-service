@@ -240,6 +240,51 @@ final class VdtTest extends TestCase
         Vdt::repeat('-', $count);
     }
 
+    public function testTheLengthOfTextIsTheCellsItIsShownIn(): void
+    {
+        self::assertSame(1, Vdt::textLength('é'));
+        self::assertSame(2, Vdt::textLength('ab'));
+        self::assertSame(2, Vdt::textLength('ß'));
+        self::assertSame(3, Vdt::textLength('…'));
+    }
+
+    public function testRepeatsACharacterOfTextEncodedAsText(): void
+    {
+        // The G2 character once, then REP: the Minitel repeats the character it showed
+        self::assertSame("\x19\x42\x65\x12\x42", Vdt::repeatedText('é', count: 3)->toString());
+        self::assertSame("\x19\x23", Vdt::repeatedText('£', count: 1)->toString());
+        self::assertSame("-\x12\x7F\x12\x41", Vdt::repeatedText('-', count: 65)->toString());
+        self::assertSame('ééé', rtrim(Screen::of(Vdt::repeatedText('é', count: 3))->line(1)));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function notOneCell(): iterable
+    {
+        yield 'none' => [''];
+        yield 'two characters' => ['ab'];
+        yield 'shown as two' => ['ß'];
+        yield 'shown as three' => ['…'];
+    }
+
+    #[DataProvider('notOneCell')]
+    public function testRefusesToRepeatTextNotShownInOneCell(string $text): void
+    {
+        $this->expectException(InvalidValueException::class);
+        $this->expectExceptionMessage("A character repeated is one shown in one cell, got '{$text}'");
+
+        Vdt::repeatedText($text, count: 2);
+    }
+
+    public function testRefusesToRepeatTextLessThanOnce(): void
+    {
+        $this->expectException(InvalidValueException::class);
+        $this->expectExceptionMessage('A character is repeated once at least, got 0');
+
+        Vdt::repeatedText('é', count: 0);
+    }
+
     public function testDoubleWidthTakesTwoColumnsInTextButNotInMosaic(): void
     {
         $text = Screen::of(new Vdt("\x1F\x41\x41\x1B\x4EAB"));

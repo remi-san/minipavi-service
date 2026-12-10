@@ -22,6 +22,9 @@ final readonly class ForeachTagParser implements TagParser
             $position->requireTemplate();
             $values = $tag->values();
             $items = $values->required('items');
+            if (!Placeholders::isPath($items)) {
+                throw new PageXmlException("items=\"{$items}\" must be a variable");
+            }
             $as = $values->required('as');
             if (!Placeholders::isName($as) || $as === 'loop') {
                 throw new PageXmlException("as=\"{$as}\" must be a variable name, other than loop");
@@ -36,6 +39,6 @@ final readonly class ForeachTagParser implements TagParser
         });
         $children = $nodes->parse($tag->element, $position->inLoop());
 
-        return ParsedNodes::node(new ForeachNode($loop, new Nodes($children->nodes), $tag->location));
+        return $children->heldBy(new ForeachNode($loop, new Nodes($children->nodes), $tag->location));
     }
 }

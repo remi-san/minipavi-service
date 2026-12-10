@@ -7,7 +7,8 @@ namespace MiniPaviService\Page\Building;
 /**
  * Where a display element is in its page, given to its ElementBuilder, which places itself or
  * refuses to be there: on the page itself, or inside a <foreach>, whose items' rows are known
- * only when they are drawn. Each of its methods answers in all three.
+ * only when they are drawn; and, when the page is read, after which other elements. Each of
+ * its methods answers in all three.
  */
 final readonly class Placement
 {
@@ -15,30 +16,38 @@ final readonly class Placement
      * @param bool $inLoop whether it is inside a <foreach>
      * @param ?Rows $itemRows the rows of the current item of the <foreach>; null on the page, or
      *                        in a <foreach> when the page is read
+     * @param list<string> $tagsBefore tags of the display elements before it in the page, when
+     *                                 the page is read; none when it is drawn, the page read
      */
     private function __construct(
         private bool $inLoop,
         private ?Rows $itemRows,
+        private array $tagsBefore = [],
     ) {}
 
     /**
      * On the page, outside of any <foreach>
+     *
+     * @param list<string> $tagsBefore tags of the display elements before it, when the page is
+     *                                 read
      */
-    public static function page(): self
+    public static function page(array $tagsBefore = []): self
     {
-        return new self(inLoop: false, itemRows: null);
+        return new self(inLoop: false, itemRows: null, tagsBefore: $tagsBefore);
     }
 
     /**
      * Inside a <foreach>, when the page is read: the rows of its items aren't known yet
+     *
+     * @param list<string> $tagsBefore tags of the display elements before it in the page
      */
-    public static function loop(): self
+    public static function loop(array $tagsBefore = []): self
     {
-        return new self(inLoop: true, itemRows: null);
+        return new self(inLoop: true, itemRows: null, tagsBefore: $tagsBefore);
     }
 
     /**
-     * Inside an item of a <foreach>, whose rows are itemRows
+     * Inside an item of a <foreach>, whose rows are itemRows, when it is drawn
      */
     public static function loopItem(Rows $itemRows): self
     {
@@ -72,6 +81,19 @@ final readonly class Placement
     {
         if ($this->inLoop) {
             throw new PageXmlException('not inside <foreach>');
+        }
+    }
+
+    /**
+     * Refuses an element after another of its tag in the page (e.g. one drawn once per page),
+     * when the page is read
+     *
+     * @throws PageXmlException after an element of the tag
+     */
+    public function refuseSecond(string $tag): void
+    {
+        if (\in_array($tag, $this->tagsBefore, strict: true)) {
+            throw new PageXmlException("only one <{$tag}> per page");
         }
     }
 }

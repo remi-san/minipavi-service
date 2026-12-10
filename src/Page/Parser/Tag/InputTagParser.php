@@ -33,7 +33,7 @@ final readonly class InputTagParser implements TagParser
     {
         return new InputField(
             new Span($attributes->position(defaultRow: 13), $attributes->optionalInt('length')),
-            lines: $attributes->int('lines', default: 2),
+            lines: $attributes->int('lines', default: InputField::DEFAULT_LINES),
             validWith: $attributes->functionKeys('validwith', default: 'envoi'),
             mask: $attributes->mask('mask'),
         );

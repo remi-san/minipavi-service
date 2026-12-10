@@ -33,6 +33,6 @@ final readonly class IfTagParser implements TagParser
         });
         $children = $nodes->parse($tag->element, $position->nested());
 
-        return ParsedNodes::node($test->node(new Nodes($children->nodes), $tag->location));
+        return $children->heldBy($test->node(new Nodes($children->nodes), $tag->location));
     }
 }

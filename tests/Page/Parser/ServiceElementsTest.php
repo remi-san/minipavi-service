@@ -7,7 +7,9 @@ namespace MiniPaviService\Tests\Page\Parser;
 use MiniPaviService\Message\MessagesXmlParser;
 use MiniPaviService\Minitel\Terminal;
 use MiniPaviService\Page\Building\AttributeValues;
+use MiniPaviService\Page\Building\OncePerPage;
 use MiniPaviService\Page\Building\PageXmlException;
+use MiniPaviService\Page\Building\Placement;
 use MiniPaviService\Page\Display\Background;
 use MiniPaviService\Page\Display\Display;
 use MiniPaviService\Page\MinitelPage;
@@ -54,6 +56,8 @@ use PHPUnit\Framework\TestCase;
  * The elements a service adds to the page format, and their errors
  */
 #[CoversClass(AttributeValues::class)]
+#[CoversClass(OncePerPage::class)]
+#[CoversClass(Placement::class)]
 #[CoversClass(Background::class)]
 #[CoversClass(Display::class)]
 #[CoversClass(MinitelPage::class)]
@@ -180,6 +184,19 @@ final class ServiceElementsTest extends TestCase
             ParsedPages::FOLDER,
             name: 'f.xml',
         );
+    }
+
+    public function testServiceElementDrawnOncePerPageIsRefusedASecondTime(): void
+    {
+        $this->expectException(PageXmlException::class);
+        $this->expectExceptionMessage('f.xml line 2: <signature>: only one <signature> per page');
+
+        self::parser()
+            ->parse(
+                "<page type=\"template\"><if test=\"a\"><signature/></if><stars count=\"1\"/>\n<signature/></page>",
+                ParsedPages::FOLDER,
+                name: 'f.xml',
+            );
     }
 
     /**

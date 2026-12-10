@@ -22,22 +22,25 @@ final readonly class Line implements Element
     public const MIDDLE = "\x60";
     public const BOTTOM = "\x7E";
 
+    // The character, along the span
+    private Vdt $characters;
+
+    /**
+     * @param string $char any character shown in one cell, encoded as text (Vdt::text()): a G2
+     *                     one too (é, £, →...)
+     *
+     * @throws InvalidValueException for a character not shown in one cell (e.g. ß, shown as ss)
+     */
     public function __construct(
         private Span $span,
-        private string $char,
+        string $char,
         private Color $color,
     ) {
-        if (strlen($char) !== 1) {
-            throw new InvalidValueException("A line is made of a single character, got '{$char}'");
-        }
+        $this->characters = Vdt::repeatedText($char, $span->length);
     }
 
     public function toVdt(Terminal $terminal): Vdt
     {
-        return Vdt::join(
-            Vdt::position($this->span->start),
-            Vdt::textColor($this->color),
-            Vdt::repeat($this->char, $this->span->length),
-        );
+        return Vdt::join(Vdt::position($this->span->start), Vdt::textColor($this->color), $this->characters);
     }
 }
