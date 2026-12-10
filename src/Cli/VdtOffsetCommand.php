@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Cli;
 
+use MiniPaviService\InvalidValueException;
 use MiniPaviService\Io\FileReader;
 use MiniPaviService\Io\Files;
 use MiniPaviService\Io\FileWriter;
+use MiniPaviService\Minitel\ScreenSize;
 use MiniPaviService\Vdt\Offset;
 use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Vdt;
@@ -18,11 +20,12 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
- * Moves the content of a Videotex (.vdt) page by x columns and y rows (Vdt::offset()): x
- * moves right (negative: left), y moves down (negative: up). The result goes to the output
- * file, or to the standard output; input "-" reads the standard input. With --preview, the
- * screen is printed as text, before and after: instead of the moved page on the standard
- * output, and as well as the output file, which is still written.
+ * Moves the content of a Videotex (.vdt) page by x columns and y rows (Offset::apply()): x
+ * moves right (negative: left), y moves down (negative: up), by a whole screen at most
+ * (-40..40, -24..24). The result goes to the output file, or to the standard output; input
+ * "-" reads the standard input. With --preview, the screen is printed as text, before and
+ * after: instead of the moved page on the standard output, and as well as the output file,
+ * which is still written.
  */
 #[AsCommand(
     name: 'vdt-offset',
@@ -49,8 +52,16 @@ final class VdtOffsetCommand extends Command
                 InputArgument::REQUIRED,
                 description: 'The Videotex file (- reads the standard input)',
             )
-            ->addArgument('x', InputArgument::REQUIRED, description: 'Columns to move right (negative: left)')
-            ->addArgument('y', InputArgument::REQUIRED, description: 'Rows to move down (negative: up)')
+            ->addArgument(
+                'x',
+                InputArgument::REQUIRED,
+                description: 'Columns to move right (negative: left), -' . ScreenSize::COLS . ' to ' . ScreenSize::COLS,
+            )
+            ->addArgument(
+                'y',
+                InputArgument::REQUIRED,
+                description: 'Rows to move down (negative: up), -' . ScreenSize::ROWS . ' to ' . ScreenSize::ROWS,
+            )
             ->addArgument(
                 'output',
                 InputArgument::OPTIONAL,
@@ -73,7 +84,8 @@ final class VdtOffsetCommand extends Command
         $errors = ErrorOutput::of($input, $output);
         try {
             [$x, $y] = [self::int($input, name: 'x'), self::int($input, name: 'y')];
-        } catch (\UnexpectedValueException $e) {
+            $offset = new Offset($x, $y);
+        } catch (\UnexpectedValueException|InvalidValueException $e) {
             return $errors->fail($e->getMessage());
         }
 
@@ -82,7 +94,7 @@ final class VdtOffsetCommand extends Command
             return $errors->fail("cannot read {$file}");
         }
         $vdt = new Vdt($bytes);
-        $moved = (new Offset($x, $y))->apply($vdt);
+        $moved = $offset->apply($vdt);
 
         $target = $input->getArgument('output');
         if (\is_string($target) && !$this->writer->write($target, $moved->toString())) {

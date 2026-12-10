@@ -211,4 +211,75 @@ final class VdtOffsetCommandTest extends TestCase
         self::assertSame("y must be an integer, not 2abc\n", $this->tester->getErrorOutput());
         self::assertSame('', $this->tester->getDisplay());
     }
+
+    /**
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function offsetsOffTheScreen(): iterable
+    {
+        yield 'one column past the left' => ['-41', '0', 'x must be from -40 to 40, not -41'];
+        yield 'one column past the right' => ['41', '0', 'x must be from -40 to 40, not 41'];
+        yield 'one row past the top' => ['0', '-25', 'y must be from -24 to 24, not -25'];
+        yield 'one row past the bottom' => ['0', '25', 'y must be from -24 to 24, not 25'];
+        yield 'the largest integer' => [
+            '9223372036854775807',
+            '0',
+            'x must be from -40 to 40, not 9223372036854775807',
+        ];
+    }
+
+    #[DataProvider('offsetsOffTheScreen')]
+    public function testRefusesAnOffsetThatMovesThePageOffTheScreen(string $x, string $y, string $error): void
+    {
+        self::assertSame(Command::FAILURE, $this->tester->execute([
+            'input' => 'background.vdt',
+            'x' => $x,
+            'y' => $y,
+            'output' => 'moved.vdt',
+        ], ['capture_stderr_separately' => true]));
+        self::assertSame("{$error}\n", $this->tester->getErrorOutput());
+        self::assertSame('', $this->tester->getDisplay());
+        self::assertSame([], $this->files->written);
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function offsetsOfAWholeScreen(): iterable
+    {
+        yield 'a whole screen left' => ['-40', '0'];
+        yield 'a whole screen right' => ['40', '0'];
+        yield 'a whole screen up' => ['0', '-24'];
+        yield 'a whole screen down' => ['0', '24'];
+    }
+
+    #[DataProvider('offsetsOfAWholeScreen')]
+    public function testMovesThePageAWholeScreenAway(string $x, string $y): void
+    {
+        self::assertSame(Command::SUCCESS, $this->tester->execute([
+            'input' => 'background.vdt',
+            'x' => $x,
+            'y' => $y,
+        ]));
+        self::assertSame(
+            (new Offset((int) $x, (int) $y))
+                ->apply(new Vdt((string) file_get_contents(VdtFixtures::FOLDER . '/background.vdt')))
+                ->toString(),
+            $this->tester->getDisplay(),
+        );
+    }
+
+    public function testHelpGivesHowFarItMoves(): void
+    {
+        $definition = (new VdtOffsetCommand())->getDefinition();
+
+        self::assertSame(
+            'Columns to move right (negative: left), -40 to 40',
+            $definition->getArgument('x')->getDescription(),
+        );
+        self::assertSame(
+            'Rows to move down (negative: up), -24 to 24',
+            $definition->getArgument('y')->getDescription(),
+        );
+    }
 }
