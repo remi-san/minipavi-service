@@ -108,6 +108,8 @@ final class InvalidPagesTest extends TestCase
         yield from self::inputErrors();
         yield from self::formErrors();
         yield from self::fileErrors();
+        yield from self::placeholderErrors();
+        yield from self::textFitErrors();
     }
 
     #[DataProvider('invalidPages')]
@@ -480,6 +482,105 @@ final class InvalidPagesTest extends TestCase
         yield 'form: a mask that is not ASCII' => [
             '<page type="static"><form><input name="a" mask="é"/></form></page>',
             'f.xml line 1: <input>: mask: A mask is one character from space to ~ (U+0020 to U+007E), not "é"',
+        ];
+    }
+
+    /**
+     * A {{...}} that isn't a placeholder, in any tag's attributes or text: shown as it is
+     * otherwise, as messages refuse it
+     *
+     * @return iterable<string, array{string, string}>
+     */
+    private static function placeholderErrors(): iterable
+    {
+        yield 'malformed placeholder in a text, the first one named' => [
+            "<page type=\"template\">\n<text row=\"2\">Hi {{user-name}} {{1}}</text></page>",
+            'f.xml line 2: <text>: {{user-name}} is not a placeholder',
+        ];
+        yield 'malformed placeholder in a text of a static page' => [
+            "<page type=\"static\">\n<text row=\"2\">Code {{1}}</text></page>",
+            'f.xml line 2: <text>: {{1}} is not a placeholder',
+        ];
+        yield 'malformed placeholder after a valid one' => [
+            '<page type="template"><text row="2">{{user}} {{user.}}</text></page>',
+            'f.xml line 1: <text>: {{user.}} is not a placeholder',
+        ];
+        yield 'malformed placeholder in an attribute' => [
+            '<page type="template"><text row="2" color="{{ 1color }}">x</text></page>',
+            'f.xml line 1: <text>: {{ 1color }} is not a placeholder',
+        ];
+        yield 'malformed placeholder in an input' => [
+            '<page type="static"><input row="{{r-1}}"/></page>',
+            'f.xml line 1: <input>: {{r-1}} is not a placeholder',
+        ];
+        yield 'malformed placeholder in a field of a form' => [
+            "<page type=\"static\"><form>\n<input name=\"{{a b}}\"/></form></page>",
+            'f.xml line 2: <input>: {{a b}} is not a placeholder',
+        ];
+        yield 'malformed placeholder in a loop' => [
+            "<page type=\"template\"><foreach items=\"games\" as=\"game\">\n<key>{{game-name}}</key></foreach></page>",
+            'f.xml line 2: <key>: {{game-name}} is not a placeholder',
+        ];
+    }
+
+    /**
+     * A <text> that doesn't fit its row: wrapping onto the next row, or drawn at normal size
+     * on a row where the Minitel discards its size
+     *
+     * @return iterable<string, array{string, string}>
+     */
+    private static function textFitErrors(): iterable
+    {
+        yield 'text past the last column' => [
+            "<page type=\"static\">\n<text row=\"2\" col=\"36\">Bonjour</text></page>",
+            "f.xml line 2: <text>: Text 'Bonjour' doesn't fit on its row: it would end in column 42, past column 40",
+        ];
+        yield 'text past the last column of the last row' => [
+            '<page type="static"><text row="24">' . str_repeat('x', times: 41) . '</text></page>',
+            "f.xml line 1: <text>: Text '"
+                . str_repeat('x', times: 41)
+                . "' doesn't fit on its row: it would end in column 41, past column 40",
+        ];
+        yield 'text centered, wider than the row' => [
+            '<page type="static"><text row="2" align="center">' . str_repeat('x', times: 45) . '</text></page>',
+            "f.xml line 1: <text>: Text '"
+                . str_repeat('x', times: 45)
+                . "' doesn't fit on its row: it would end in column 45, past column 40",
+        ];
+        // The space before its background colour in column 1, the text from column 2
+        yield 'text with a background, as wide as the row' => [
+            '<page type="static"><text row="2" bg="red">' . str_repeat('x', times: 40) . '</text></page>',
+            "f.xml line 1: <text>: Text '"
+                . str_repeat('x', times: 40)
+                . "' doesn't fit on its row: it would end in column 41, past column 40",
+        ];
+        // No room for the space before it, which starts its background colour: the space in
+        // the first column, and the text after it
+        yield 'text centered and filled, as wide as the row' => [
+            '<page type="static"><text row="2" align="center" size="double-width" bg="blue" fill="yes">'
+                . 'ABCDEFGHIJKLMNOPQRST</text></page>',
+            "f.xml line 1: <text>: Text 'ABCDEFGHIJKLMNOPQRST' doesn't fit on its row: it would end in column 42, past "
+                . 'column 40',
+        ];
+        yield 'text in double width past the last column' => [
+            '<page type="static"><text row="2" col="35" size="double-width">Fins</text></page>',
+            "f.xml line 1: <text>: Text 'Fins' doesn't fit on its row: it would end in column 42, past column 40",
+        ];
+        yield 'text in a template, without placeholders, past the last column' => [
+            '<page type="template"><text row="2" col="38">Bonjour</text></page>',
+            "f.xml line 1: <text>: Text 'Bonjour' doesn't fit on its row: it would end in column 44, past column 40",
+        ];
+        yield 'text in double height on row 1' => [
+            "<page type=\"static\">\n<text row=\"1\" size=\"double-height\">Titre</text></page>",
+            "f.xml line 2: <text>: Text 'Titre' can't be two rows high on row 1: the Minitel draws it at normal height there",
+        ];
+        yield 'text in double size on row 1' => [
+            '<page type="static"><text size="double">Titre</text></page>',
+            "f.xml line 1: <text>: Text 'Titre' can't be two rows high on row 1: the Minitel draws it at normal height there",
+        ];
+        yield 'text in double width on row 0' => [
+            '<page type="static"><text row="0" size="double-width">Info</text></page>',
+            "f.xml line 1: <text>: Text 'Info' can't be resized on row 0: the Minitel draws it at normal size there",
         ];
     }
 

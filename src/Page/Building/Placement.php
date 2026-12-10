@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Page\Building;
 
+use MiniPaviService\Minitel\ScreenSize;
+
 /**
  * Where a display element is in its page, given to its ElementBuilder, which places itself or
  * refuses to be there: on the page itself, or inside a <foreach>, whose items' rows are known
@@ -57,7 +59,8 @@ final readonly class Placement
     /**
      * Attributes of an element placed by its row attribute, with row its row of the page:
      * inside an item of a <foreach>, its row (0 by default) is relative to the item's first
-     * row; inside a <foreach> when the page is read, without row, checked when the items are
+     * row; inside a <foreach> when the page is read, on the last row, where an element of any
+     * size can be (a tall text can't on rows 0 and 1), its own row checked when the items are
      * drawn
      */
     public function placeByRow(AttributeValues $attributes): AttributeValues
@@ -66,7 +69,7 @@ final readonly class Placement
             return $attributes;
         }
         if ($this->itemRows === null) {
-            return $attributes->without('row');
+            return $attributes->with('row', (string) ScreenSize::ROWS);
         }
 
         return $attributes->with('row', (string) $this->itemRows->rowOf($attributes->int('row', default: 0)));

@@ -254,14 +254,6 @@ final readonly class AttributeValues
     }
 
     /**
-     * These attributes, without name
-     */
-    public function without(string $name): self
-    {
-        return new self(array_diff_key($this->values, [$name => '']));
-    }
-
-    /**
      * Digits without their leading zeros, as a number is written: 0 for zeros only
      */
     private static function withoutLeadingZeros(string $digits): string

@@ -892,8 +892,9 @@ $service = new Service(new Sessions(new ContextSerializer($router), $router), $m
 Vdt::line0($this->page->message(AccMessage::ConnectedFrom, ['remoteAddr' => $addr]));
 ```
 
-A `{{...}}` that isn't a placeholder (`{{1}}`, `{{user-name}}`: a page template would leave it
-as it is) is a mistake in the text, found when the messages are read, not when one is shown:
+A `{{...}}` that isn't a placeholder (`{{1}}`, `{{user-name}}`, which would be shown as it is)
+is a mistake in the text, found when the messages are read, not when one is shown (as in any
+text or attribute of a page, see [Page XML format](#page-xml-format)):
 in a messages file or a page's `<message>`, an error of the file with its line
 (`MessagesException`, `PageXmlException`), which `minipavi lint` reports; in texts given in
 code (`new Messages([...])`, `with([...])`), a `MessagesException` naming the message, when
@@ -944,7 +945,7 @@ elements are drawn in order:
 |---|---|
 | `<background>file.vdt</background>` | Videotex page from the page's folder or one of its subfolders (e.g. `images/logo.vdt`; `/` or `\` between folders, but not first, nor `..` or a Windows drive such as `C:`), sent as is (e.g. made with a Videotex editor). Put it first to draw over it. |
 | `<image row col>file.vdt</image>` | Videotex picture from the page's folder or one of its subfolders, drawn with its top-left cell (row 1, column 1 of the file) at `row`, `col` (default 1, 1): what goes past the screen is cut, and it doesn't clear the screen. In a template, the file name can be a placeholder (`{{game.image}}`), and in a `<foreach>`, `row` is relative to the item, to show a picture per item |
-| `<text row col align="center" color bg size fill="yes">…</text>` | text; `size`: normal, double-height, double-width, double; `fill="yes"` paints the rest of the row with `bg` (see below) |
+| `<text row col align="center" color bg size fill="yes">…</text>` | text; `size`: normal, double-height, double-width, double; `fill="yes"` paints the rest of the row with `bg` (see below). It must end in the last column at the latest, counting the space before a `bg` (see below) and two columns per character in double width or double size: a text that goes past it, which would go on on the next row, is refused, as a `<key>` that does. So is a `size` the Minitel draws at normal size on its row: any but normal on row 0, double-height or double on row 1. In a template, a text with placeholders is checked once they are replaced, and in a `<foreach>`, its row once its item is drawn |
 | `<line row col length char color/>` | horizontal line; `char`: top (`_`, a line across the bottom of each cell), middle (`` ` ``, across the middle of each cell), bottom (`~`, across the top of each cell: the Minitel draws these three as lines) or any character shown in one cell, written as any text (`é`, `£` or `→` in G2, `ü` as `u`, `?` for one the Minitel doesn't have), then repeated; one shown as several (`ß` as `ss`, `€` as `EUR`) is refused |
 | `<key row col color bg>Envoi</key>` | function key badge, in reverse video (`bg`: around it): a space at `col`, the label in reverse video with a space on each side, and a space ending it, so the label's length + 4 cells (`col="32"` for `Envoi` to end the row). The label must end in the last column at the latest (`col="34"` for `Envoi`): a key whose label goes past it is refused, as a `<line>` that does. What would go past the last column, the space after the label or the one ending the badge, is left out rather than written on the next row |
 | `<endkey row color/>` | once per page (even in an `<if>` and its opposite: put it outside them), not in a `<foreach>`: "Connexion/fin" hint, centered, with "[Maj] +" for ESP32/Minimit adapters (messages `endkey`, `endkey.shift`). Its labels must fit on a row, as for an adapter (the terminal is known only when it is displayed): with the label of Shift, at most 38 characters, otherwise it is refused |
@@ -985,12 +986,12 @@ elements are drawn in order:
   columns in double width), which takes the cell before it, or, at the start of the row, the
   text moves one character right (a centered `fill="yes"` text is painted from column 1).
   Leave a free cell (two in double width) before a `<text bg>` that follows something on its
-  row, or that cell is overwritten; and a text with `bg` as wide as the row has its last
-  character on the next row. Without `fill="yes"`, a space on black after it, in the cell
+  row, or that cell is overwritten; and a text with `bg` as wide as the row doesn't fit on
+  it (refused). Without `fill="yes"`, a space on black after it, in the cell
   after it, ends the colour, so that it doesn't run over what the row already shows; with
   it, the rest of the row is painted (both rows in double height or double size), at
-  normal width, so that the rows after it are left as they are. Ending in or past the last
-  column, or with no room left for a whole double-width space, nothing is written after it.
+  normal width, so that the rows after it are left as they are. Ending in the last column,
+  or with no room left for a whole double-width space, nothing is written after it.
 
 `<page>` can also set up the Minitel, sent by `Page::display()` before the content (a setting
 left out is left as it is):
@@ -1012,7 +1013,7 @@ instructions, filled in with the data given to `Page::display($terminal, $data)`
 
 | Syntax | Meaning |
 |---|---|
-| `{{name}}`, `{{service.code}}` | placeholder, in any text or attribute (not in `<input>`); dotted paths go through arrays and public object properties (or those an object gives through `__isset()` and `__get()`): any other is an unknown variable |
+| `{{name}}`, `{{service.code}}` | placeholder, in any text or attribute (not in `<input>`); dotted paths go through arrays and public object properties (or those an object gives through `__isset()` and `__get()`): any other is an unknown variable. A `{{...}}` that isn't a placeholder (`{{1}}`, `{{user-name}}`, `{{user.}}`), which would be shown as it is, is refused in any page, static or template, in any text or attribute, when the page is read |
 | `<foreach items="services" as="service" row="5" step="2">…</foreach>` | repeats its content for each item of the variable `items` (a name or a dotted path, as an `<if>`'s `test`, not a `{{placeholder}}`), `step` rows apart (default 1), from `row` (default 1, 0 inside another `<foreach>`). Inside, rows are relative to the item (0 = its first row), and `loop.index` (from 1), `loop.count`, `loop.first` and `loop.last` are available |
 | `<if test="loop.last">…</if>` | content shown only if the variable is set and not empty |
 | `<if test="!loop.last">…</if>` | … or only if it is not |
@@ -1029,7 +1030,9 @@ built from its attributes (an `AttributeValues`, reading them typed: `int()`, `c
 (white by default), `optionalColor('bg')`, `position()` for `row` and `col`...) and text
 (placeholders already replaced). The builder is also told where the element is, a `Placement`:
 `build()` places it, e.g. with `$placement->placeByRow($attributes)`, whose `row` is then
-relative to the item inside a `<foreach>` (0 by default), or ignores it for an element that
+relative to the item inside a `<foreach>` (0 by default; when the page is read, the items'
+rows aren't known yet: it is on the last row, where an element of any size can be, its own
+row checked when the items are drawn), or ignores it for an element that
 positions itself (as `<background>`). An element may be anywhere, unless a
 `Page\Building\PlacementRule` says where it may be: `placementRules()` gives them, checked when
 the page is read, e.g.

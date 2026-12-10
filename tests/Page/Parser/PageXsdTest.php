@@ -135,6 +135,21 @@ final class PageXsdTest extends TestCase
         'endkeys in an if and its opposite',
         'message of no service',
         'message with a malformed placeholder',
+        'malformed placeholder in a text, the first one named',
+        'malformed placeholder in a text of a static page',
+        'malformed placeholder after a valid one',
+        'malformed placeholder in a field of a form',
+        'malformed placeholder in a loop',
+        'text past the last column',
+        'text past the last column of the last row',
+        'text centered, wider than the row',
+        'text with a background, as wide as the row',
+        'text centered and filled, as wide as the row',
+        'text in double width past the last column',
+        'text in a template, without placeholders, past the last column',
+        'text in double height on row 1',
+        'text in double size on row 1',
+        'text in double width on row 0',
     ];
 
     private const SHOULD_BE_REFUSED = 'the schema should refuse it';
@@ -152,9 +167,9 @@ final class PageXsdTest extends TestCase
               <!-- a comment -->
               <background>images/logo.vdt</background>
               <image row="2" col="3">images/logo.vdt</image>
-              <text row="0" col="1" align="center" color="yellow" bg="blue" size="double-height" fill="yes">Title</text>
+              <text row="2" col="1" align="center" color="yellow" bg="blue" size="double-height" fill="yes">Title</text>
               <text size="double-width" fill="no" align="left">x</text>
-              <text size="double">x</text>
+              <text row="3" size="double">x</text>
               <text size="normal">x</text>
               <line row="5" col="2" length="10" char="top" color="cyan"/>
               <line char="middle"/>

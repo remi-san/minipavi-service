@@ -365,25 +365,10 @@ final class ElementLayoutTest extends TestCase
             '<text row="1" align="center" size="double-width">ABCDEFGHIJKLMNOPQRST</text>',
             ' 1|AABBCCDDEEFFGGHHIIJJKKLLMMNNOOPPQQRRSSTT|',
         ];
-        // From the first column, the rest going on the next row
-        yield 'wider than the screen' => [
-            '<text row="1" align="center" size="double-width">ABCDEFGHIJKLMNOPQRSTUV</text>',
-            ' 1|AABBCCDDEEFFGGHHIIJJKKLLMMNNOOPPQQRRSSTT|',
-        ];
         // The spaces before it paint the row from its first column
         yield 'filled' => [
             '<text row="1" align="center" bg="blue" fill="yes">Jeux</text>',
             ' 1|' . str_repeat(' ', times: 18) . 'Jeux' . str_repeat(' ', times: 18) . '|',
-        ];
-        // No room for a space before it: the space, which starts its background colour, is
-        // in the first column, and the text after it, the rest going on the next row
-        yield 'filled, as wide as the screen' => [
-            '<text row="1" align="center" size="double-width" bg="blue" fill="yes">ABCDEFGHIJKLMNOPQRST</text>',
-            ' 1|  AABBCCDDEEFFGGHHIIJJKKLLMMNNOOPPQQRRSS|',
-        ];
-        yield 'filled, wider than the screen' => [
-            '<text row="1" align="center" size="double-width" bg="blue" fill="yes">ABCDEFGHIJKLMNOPQRSTUV</text>',
-            ' 1|  AABBCCDDEEFFGGHHIIJJKKLLMMNNOOPPQQRRSS|',
         ];
         yield 'filled, double width' => [
             '<text row="1" align="center" size="double-width" bg="blue" fill="yes">Jeux</text>',

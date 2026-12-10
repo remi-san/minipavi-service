@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Tests\Page\Display;
 
+use MiniPaviService\InvalidValueException;
 use MiniPaviService\Minitel\Color;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\ScreenSize;
@@ -329,6 +330,104 @@ final class TextTest extends TestCase
             self::assertSame(str_repeat('X', times: 40), $screen->line($row));
             self::assertSame(str_repeat('.', times: 40), self::backgrounds($screen, $row));
         }
+    }
+
+    /**
+     * Texts that would wrap onto the next row: refused
+     *
+     * @return iterable<string, array{string, int, bool, ?CharacterSize, string}> the text, its
+     *     column, centered, its size, then the error
+     */
+    public static function textsPastTheLastColumn(): iterable
+    {
+        yield 'one column past the last' => [
+            'Fin41',
+            37,
+            false,
+            null,
+            "Text 'Fin41' doesn't fit on its row: it would end in column 41, past column 40",
+        ];
+        yield 'centered, wider than the row' => [
+            str_repeat('x', times: 41),
+            1,
+            true,
+            null,
+            "Text '"
+                . str_repeat('x', times: 41)
+                . "' doesn't fit on its row: it would end in column 41, past column 40",
+        ];
+        yield 'double width, its last character past the last column' => [
+            'Fin',
+            36,
+            false,
+            CharacterSize::DoubleWidth,
+            "Text 'Fin' doesn't fit on its row: it would end in column 41, past column 40",
+        ];
+    }
+
+    #[DataProvider('textsPastTheLastColumn')]
+    public function testTextPastTheLastColumnIsRefused(
+        string $text,
+        int $col,
+        bool $centered,
+        ?CharacterSize $size,
+        string $error,
+    ): void {
+        $this->expectExceptionObject(new InvalidValueException($error));
+
+        new Text($text, new Position(self::ROW, $col), $centered, new TextStyle(Color::White, null, $size), false);
+    }
+
+    /**
+     * Texts of a size the Minitel discards on their row, drawing them at normal size: refused
+     *
+     * @return iterable<string, array{int, CharacterSize, string}> the row, the size, then the
+     *     error
+     */
+    public static function sizesDiscardedOnTheirRow(): iterable
+    {
+        $tall = "Text 'Titre' can't be two rows high on row 1: the Minitel draws it at normal height there";
+        $resized = "Text 'Titre' can't be resized on row 0: the Minitel draws it at normal size there";
+        yield 'double height on row 1' => [1, CharacterSize::DoubleHeight, $tall];
+        yield 'double size on row 1' => [1, CharacterSize::Double, $tall];
+        yield 'double height on row 0' => [0, CharacterSize::DoubleHeight, $resized];
+        yield 'double width on row 0' => [0, CharacterSize::DoubleWidth, $resized];
+    }
+
+    #[DataProvider('sizesDiscardedOnTheirRow')]
+    public function testSizeDiscardedOnItsRowIsRefused(int $row, CharacterSize $size, string $error): void
+    {
+        $this->expectExceptionObject(new InvalidValueException($error));
+
+        new Text('Titre', new Position($row), false, new TextStyle(Color::White, null, $size), false);
+    }
+
+    /**
+     * Texts drawn as given: the size of each applies on its row, and its last character is
+     * in the last column at the latest
+     *
+     * @return iterable<string, array{int, int, ?CharacterSize, string}> its row and column, its
+     *     size, then its row as shown
+     */
+    public static function textsFitting(): iterable
+    {
+        yield 'normal size on row 0' => [0, 37, CharacterSize::Normal, str_repeat(' ', times: 36) . 'Fin'];
+        yield 'double width on row 1' => [1, 35, CharacterSize::DoubleWidth, str_repeat(' ', times: 34) . 'FFiinn'];
+        yield 'double height on row 2' => [2, 38, CharacterSize::DoubleHeight, str_repeat(' ', times: 37) . 'Fin'];
+        yield 'double size on row 2' => [2, 35, CharacterSize::Double, str_repeat(' ', times: 34) . 'FFiinn'];
+    }
+
+    #[DataProvider('textsFitting')]
+    public function testTextFittingItsRowIsDrawnInItsSize(int $row, int $col, ?CharacterSize $size, string $shown): void
+    {
+        $text = new Text('Fin', new Position($row, $col), false, new TextStyle(Color::White, null, $size), false);
+
+        $screen = Screen::of($text->toVdt(new Terminal()));
+
+        self::assertSame($shown, rtrim($screen->line($row)));
+        $cell = $screen->cell($row, $col) ?? self::fail("Nothing at column {$col}");
+        self::assertSame($size?->isTall() ?? false, $cell->attributes->isDoubleHeight());
+        self::assertSame($size?->isWide() ?? false, $cell->attributes->isDoubleWidth());
     }
 
     private static function text(
