@@ -9,7 +9,8 @@ use MiniPaviService\Core\Service;
 
 /**
  * The Service as KernelBuilder wires it, and the ContextSerializer inside it, which reads the
- * context of its responses back: what ServiceTester runs (KernelBuilder::wiredService())
+ * context of its responses back (KernelBuilder::buildService()): to run it without HTTP, e.g.
+ * in ServiceTester
  */
 final readonly class WiredService
 {

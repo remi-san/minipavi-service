@@ -37,7 +37,7 @@ interfaces → `Html\` and `MiniPavi\`, which don't use each other).
 | `Vdt\` | Videotex: the content and its codes (`Vdt`, `Videotex`, `G2`), its clear screens (`ClearScreens`), and moving it (`Offset`); in `Playing\`, playing it on a simulated screen (`Parser` and its `Token`s in `Playing\Token\`, `Player`, `Pen`, `ScreenListener`); in `Writing\`, writing it again (`Writer`, `OffsetWriter`); in `Screen\`, the Minitel screen it draws (`Screen`, `Cell`) |
 | `Gateway\` | the requests and responses the service handles (`GatewayRequest`, `GatewayResponse`), what responds to them (`Responder`, which `Core\Service` is), and, in `Command\`, the commands a response sends (`Command`: the `WaitForKeyCommand` waiting for a key, the `ReadingCommand`s reading what the user types, `InputCommand` for a field and `FormCommand` for a form, both `PrefilledCommand`s, the `ServiceCallCommand` calling a service, with its `CallMode`) and the `CommandSender` a client sends them with |
 | `Client\` | the clients, translating between HTTP and the service's values (`Client`, `ClientExchange`): in `MiniPavi\`, `MiniPaviClient` for the MiniPavi gateway (through `MiniPaviCliGateway`); in `Html\`, `HtmlClient` for a browser (`/web`, with its page, `HtmlForm`, and the screen drawn in HTML, `HtmlRenderer`) |
-| `Http\` | the entry point for the web server, on PSR-7 / PSR-15: `Kernel` (built by `KernelBuilder`, which gives `ServiceTester` the `WiredService` it runs), `ResponseEmitter` (with its `HeaderSender`), `ServiceRunner` (and `ServiceClient`, a client with the requests it is for, giving the `Dispatcher` the case running a `ServiceRunner` through it); in `Dispatch\`, who handles the request (`Dispatcher`, `ConditionalRequestHandler`, `RequestMatcher`s); in `Url\`, the request's URLs (`RequestUrl`, their scheme and host from an `Origin`: `ServiceUrl` or `RequestOrigin`; `UrlAttribute`, `WithUrls`); in `Emulator\`, the emulator browsers are sent to (`EmulatorConfig`, `EmulatorRedirect`) |
+| `Http\` | the entry point for the web server, on PSR-7 / PSR-15: `Kernel` (built by `KernelBuilder`, which also builds the `WiredService` it runs, to run it without HTTP, as `ServiceTester` does; its loggers combined by `CombinedLogger`), `ResponseEmitter` (with its `HeaderSender`), `ServiceRunner` (and `ServiceClient`, a client with the requests it is for, giving the `Dispatcher` the case running a `ServiceRunner` through it); in `Dispatch\`, who handles the request (`Dispatcher`, `ConditionalRequestHandler`, `RequestMatcher`s); in `Url\`, the request's URLs (`RequestUrl`, their scheme and host from an `Origin`: `ServiceUrl` or `RequestOrigin`; `UrlAttribute`, `WithUrls`); in `Emulator\`, the emulator browsers are sent to (`EmulatorConfig`, `EmulatorRedirect`) |
 | `Testing\` | `ServiceTester`, functional tests of a service, for tests only (needs PHPUnit, in the service's `require-dev`), and the `ErrorRecorder` it records the service's errors with |
 
 ## Installing
@@ -121,7 +121,8 @@ KernelBuilder::for($router, $messages)
     development, where the gateway and browsers reach the service at different hosts.
 
   What else a service doesn't give has a default:
-  - `withLogger()`: where every part logs (default: nowhere);
+  - `withLogger()`: a logger where every part logs (default: nowhere); each logger given
+    receives everything, in the order they are given (e.g. a file and an alert);
   - `withEmulator()`: where browsers are sent (default: the minipavi.fr emulator and gateway);
   - `withHandler()`: a `ConditionalRequestHandler` of the service (e.g. an API, a health
     check), tried before the clients, in the order they are added;
@@ -140,6 +141,11 @@ KernelBuilder::for($router, $messages)
     Minitel font, `HtmlFont::MINITEL_FONT`): it replaces the `web` client with
     `ServiceClient::web()` with this font, served at the same URL; a file that can't be read throws an
     `InvalidValueException` there, rather than on each browser's request.
+
+  `buildService()` gives the `Service` the `Kernel` runs, wired the same way, and the
+  `ContextSerializer` of its contexts (a `WiredService`), to run it without HTTP (e.g. a
+  functional test, as `ServiceTester` does, or a worker): it needs no URL of the service, and
+  throws like `build()` without a key nor `withUnsignedContext()`. `build()` is built on it.
 
   A service needing another wiring builds the `Kernel` itself, from the classes below.
 
@@ -241,7 +247,7 @@ KernelBuilder::for($router, $messages)
   their users gets the error response, and the one after it runs the default route; so does
   updating from a version of the framework signing another format (before the expiry was
   signed). A serializer without signer (`new ContextSerializer($router)`) doesn't sign it
-  (`UnsignedContext`), nor does a `ServiceTester` given no key.
+  (`UnsignedContext`).
   **What signing doesn't do**: it stops a user from changing the context, not from sending
   one the service signed again within its lifetime, nor from reading it. Anyone who has a
   signed context (in the browser's hidden `context` field, or posted to the service as the
@@ -391,7 +397,7 @@ KernelBuilder::for($router, $messages)
 - **Pages** are displayed for the user's terminal, which `<endkey>` depends on:
   `$page->display($request->terminal, $data)`; display elements get it too
   (`Element::toVdt(Terminal $terminal): Vdt`).
-- **Logging:** `Service`, `ServiceRunner`, `Dispatcher` and `EmulatorRedirect` take an optional PSR-3 logger (`KernelBuilder::withLogger()` gives it to all of them; e.g.
+- **Logging:** `Service`, `ServiceRunner`, `Dispatcher` and `EmulatorRedirect` take an optional PSR-3 logger (`KernelBuilder::withLogger()` gives it to all of them, each logger given; e.g.
   Monolog, with its `ErrorLogHandler` for PHP's error log, as [the skeleton](https://github.com/remi-san/minipavi-service-skeleton) does) and log
   connections, disconnections and browsers sent to the emulator at info level, the handler
   of each request at debug level, and errors at error level. Each message is always the same,
@@ -787,21 +793,26 @@ Console.
 ## Testing a service
 
 `Testing\ServiceTester` scripts a session of a user against a service, without the gateway,
-in a PHPUnit test. **It is for tests only**: it is in the framework's autoload, but uses
-PHPUnit's assertions, which the framework suggests and doesn't require, so add
-`phpunit/phpunit` to the service's `require-dev` (without it, `ServiceTester::for()` says
-so), and don't use it in the service's own code. It is built from the
+in a PHPUnit test. **It is for tests only**: it uses PHPUnit's assertions, which the
+framework suggests and doesn't require, so add `phpunit/phpunit` to the service's
+`require-dev` (without it, `ServiceTester::for()` says so), and don't use it in the service's
+own code. It is in the framework's `autoload` all the same, as Composer never loads a
+dependency's `autoload-dev`: a package can't give the projects using it classes for their
+tests only, short of a package of their own. That costs a service nothing in production: its
+autoloader loads a class only when it is used (PSR-4), and nothing but its tests uses
+`Testing\`. It is built from the
 service's `KernelBuilder`, and runs the `Service` its `Kernel` would, wired the same way (its
-context key, maximum of page changes, messages and logger: `KernelBuilder::wiredService()`,
-which also logs to the tester's `ErrorRecorder`).
-Without a key nor `withUnsignedContext()`, which `build()` requires, it doesn't sign the
-context, which never leaves the test. It runs the service on requests built in memory, gives the context of each response back with the next
+context key, maximum of page changes, messages and loggers: `KernelBuilder::buildService()`,
+with the tester's `ErrorRecorder` added to the loggers, `withLogger()`). As for `build()`,
+the builder says how the context is signed: a test that has no key says it isn't
+(`withUnsignedContext()`), as the context never leaves the test; without either,
+`ServiceTester::for()` throws a `\LogicException`. It runs the service on requests built in memory, gives the context of each response back with the next
 request (keeping the one before when a response has none, as the gateway does:
 `GatewayResponse::contextKept()`), and plays every response since the connection on a simulated `Screen`, as the Minitel
 keeps what isn't cleared:
 
 ```php
-$tester = ServiceTester::for(KernelBuilder::for($router, $messages));   // optionally, a Terminal
+$tester = ServiceTester::for(KernelBuilder::for($router, $messages)->withUnsignedContext());   // optionally, a Terminal
 
 $tester->connect()->assertRoute('home')->assertScreenContains('BIENVENUE')
     ->type('2')->press(FunctionKey::Send)->assertRoute('games')
@@ -822,7 +833,7 @@ $tester->connect()->assertRoute('home')->assertScreenContains('BIENVENUE')
 - **The service's exceptions fail the test where they happen.** `Service` responds to an
   exception with its error message (see `Service`), which a test would only find on the
   screen, the exception lost. The tester records what the service logs at `error` and above
-  (`Testing\ErrorRecorder`), besides the builder's logger, which keeps receiving everything,
+  (`Testing\ErrorRecorder`), besides the builder's loggers, which keep receiving everything,
   and the action during which the service fails (`connect()`, `press()` or `disconnect()`)
   rethrows the exception, with its message and trace. A test of an error says so before the
   action, with `expectError()` (any exception) or `expectError(SomeException::class)`: the

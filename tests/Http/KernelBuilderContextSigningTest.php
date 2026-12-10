@@ -7,7 +7,6 @@ namespace MiniPaviService\Tests\Http;
 use MiniPaviService\Core\Context\Signing\ExpiredContextException;
 use MiniPaviService\Core\Context\Signing\HmacContextSigner;
 use MiniPaviService\Core\Context\Signing\SystemClock;
-use MiniPaviService\Core\Context\Signing\UnsignedContext;
 use MiniPaviService\Gateway\GatewayRequest;
 use MiniPaviService\Http\CombinedLogger;
 use MiniPaviService\Http\HandlerWiring;
@@ -27,7 +26,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LogLevel;
-use Psr\Log\NullLogger;
 
 /**
  * How the context is signed: with the key given, or not signed when the service says so, the
@@ -51,33 +49,9 @@ final class KernelBuilderContextSigningTest extends TestCase
         $this->builder = HomeKernels::builder();
     }
 
-    public function testTheWiredServiceSignsWithTheFallbackSignerWithoutAKey(): void
+    public function testTheBuiltServiceSignsWithTheKeyGiven(): void
     {
-        // As ServiceTester runs it, without HTTP
-        $wired = $this->builder->wiredService(new UnsignedContext(), new NullLogger());
-
-        self::assertSame(
-            HomeKernels::HOME_CONTEXT,
-            $wired->service->handle(new GatewayRequest(ConnectionCode::Connect))?->context,
-        );
-    }
-
-    public function testTheWiredServiceLogsToTheBuildersLoggerAndToTheErrorLogger(): void
-    {
-        $builderLogger = new MemoryLogger();
-        $errorLogger = new MemoryLogger();
-
-        $this
-            ->builder->withLogger($builderLogger)->wiredService(new UnsignedContext(), $errorLogger)
-            ->service->handle(new GatewayRequest(ConnectionCode::Connect));
-
-        self::assertContains([LogLevel::INFO, 'Connection', ['fctn' => 'CNX']], $builderLogger->records);
-        self::assertSame($builderLogger->records, $errorLogger->records);
-    }
-
-    public function testTheWiredServiceSignsWithTheKeyGiven(): void
-    {
-        $wired = $this->builder->withContextKey('secret')->wiredService(new UnsignedContext(), new NullLogger());
+        $wired = $this->builder->withContextKey('secret')->buildService();
 
         $context = $wired->service->handle(new GatewayRequest(ConnectionCode::Connect))->context ?? '';
         self::assertSame(
@@ -86,6 +60,37 @@ final class KernelBuilderContextSigningTest extends TestCase
         );
         // Its serializer reads the context back
         self::assertSame('home', $wired->serializer->unserialize($context)->route());
+    }
+
+    public function testTheBuiltServiceNeedsNoUrlOfTheService(): void
+    {
+        $wired = HomeKernels::builderWithNothingGiven()->withUnsignedContext()->buildService();
+
+        self::assertSame(
+            HomeKernels::HOME_CONTEXT,
+            $wired->service->handle(new GatewayRequest(ConnectionCode::Connect))?->context,
+        );
+    }
+
+    public function testBuildingTheServiceWithoutAKeyIsAMistake(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage(
+            'No key signing the context: give one (withContextKey()), or say it is not signed (withUnsignedContext())',
+        );
+
+        $this->builder->buildService();
+    }
+
+    public function testTheBuiltServiceLogsToTheBuildersLogger(): void
+    {
+        $logger = new MemoryLogger();
+
+        $this
+            ->builder->withLogger($logger)->withUnsignedContext()->buildService()
+            ->service->handle(new GatewayRequest(ConnectionCode::Connect));
+
+        self::assertContains([LogLevel::INFO, 'Connection', ['fctn' => 'CNX']], $logger->records);
     }
 
     public function testASignedContextLivesFourHoursByDefault(): void
@@ -139,10 +144,7 @@ final class KernelBuilderContextSigningTest extends TestCase
 
     public function testAnUnsignedContextHasNoLifetime(): void
     {
-        $wired = $this->builder
-            ->withUnsignedContext()
-            ->withContextLifetime(0)
-            ->wiredService(new UnsignedContext(), new NullLogger());
+        $wired = $this->builder->withUnsignedContext()->withContextLifetime(0)->buildService();
 
         self::assertSame(
             HomeKernels::HOME_CONTEXT,
@@ -238,11 +240,6 @@ final class KernelBuilderContextSigningTest extends TestCase
      */
     private function signedContext(KernelBuilder $builder): string
     {
-        return (
-            $builder
-                ->wiredService(new UnsignedContext(), new NullLogger())
-                ->service->handle(new GatewayRequest(ConnectionCode::Connect))
-                ->context ?? ''
-        );
+        return $builder->buildService()->service->handle(new GatewayRequest(ConnectionCode::Connect))->context ?? '';
     }
 }

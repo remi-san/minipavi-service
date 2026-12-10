@@ -10,6 +10,7 @@ use MiniPaviService\Controller\Request;
 use MiniPaviService\Controller\Response\ChangePage;
 use MiniPaviService\Core\Routing\RouterBuilder;
 use MiniPaviService\Gateway\GatewayRequest;
+use MiniPaviService\Http\CombinedLogger;
 use MiniPaviService\Http\Dispatch\QueryParameterEquals;
 use MiniPaviService\Http\HandlerWiring;
 use MiniPaviService\Http\KernelBuilder;
@@ -29,11 +30,15 @@ use MiniPaviService\Tests\Support\Service\CallbackController;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\AbstractLogger;
+use Psr\Log\LoggerInterface;
+use Psr\Log\LogLevel;
 
 /**
- * The options the Kernel built runs with: the font of the HTML view, and the page changes a
- * request allows (the service's URL: KernelBuilderServiceUrlTest). Served in separate processes (HomeKernels::serve())
+ * The options the Kernel built runs with: the font of the HTML view, the page changes a
+ * request allows, and the loggers (the service's URL: KernelBuilderServiceUrlTest). Served in separate processes (HomeKernels::serve())
  */
+#[CoversClass(CombinedLogger::class)]
 #[CoversClass(HandlerWiring::class)]
 #[CoversClass(KernelBuilder::class)]
 #[CoversClass(KeyContextSigning::class)]
@@ -192,5 +197,65 @@ final class KernelBuilderOptionsTest extends TestCase
         $this->expectExceptionMessage('Font file not found: ' . __DIR__);
 
         $this->builder->withFont(__DIR__);
+    }
+
+    #[RunInSeparateProcess]
+    public function testEachLoggerGivenReceivesEverythingInTheirOrder(): void
+    {
+        $records = new MemoryLogger();
+
+        HomeKernels::serve(
+            $this->builder
+                ->withLogger(self::named('first', $records))
+                ->withLogger(self::named('second', $records))
+                ->withUnsignedContext(),
+            query: '',
+            path: 'web',
+        );
+
+        // Every part logs to each: the Dispatcher, the Service; the first given first
+        $messages = array_column($records->records, 1);
+        self::assertContains('first: Connection', $messages);
+        self::assertSame(
+            array_merge(...array_map(static fn(string $message) => [
+                $message,
+                'second: ' . substr($message, strlen('first: ')),
+            ], array_values(array_filter($messages, static fn(string $message) => str_starts_with($message, 'first: '))))),
+            $messages,
+        );
+    }
+
+    public function testALoggerGivenToAnotherBuilderIsNotGivenToThisOne(): void
+    {
+        $builder = $this->builder->withUnsignedContext();
+        $other = new MemoryLogger();
+        $builder->withLogger($other);
+        $logger = new MemoryLogger();
+
+        $builder->withLogger($logger)->buildService()->service->handle(new GatewayRequest(ConnectionCode::Connect));
+
+        self::assertContains([LogLevel::INFO, 'Connection', ['fctn' => 'CNX']], $logger->records);
+        self::assertSame([], $other->records);
+    }
+
+    /**
+     * A logger logging to records, each message prefixed with its name
+     */
+    private static function named(string $name, MemoryLogger $records): LoggerInterface
+    {
+        return new class($name, $records) extends AbstractLogger {
+            public function __construct(
+                private readonly string $name,
+                private readonly MemoryLogger $records,
+            ) {}
+
+            /**
+             * @param array<mixed> $context
+             */
+            public function log($level, string|\Stringable $message, array $context = []): void
+            {
+                $this->records->log($level, "{$this->name}: {$message}", $context);
+            }
+        };
     }
 }

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace MiniPaviService\Http;
 
 use MiniPaviService\Client\Html\HtmlFont;
-use MiniPaviService\Core\Context\Signing\ContextSigner;
 use MiniPaviService\Core\Routing\Router;
 use MiniPaviService\Core\Sessions;
 use MiniPaviService\Http\Dispatch\ConditionalRequestHandler;
@@ -19,7 +18,6 @@ use MiniPaviService\Message\MessagesXmlParser;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7Server\ServerRequestCreator;
 use Psr\Log\LoggerInterface;
-use Psr\Log\NullLogger;
 
 /**
  * Builds the Kernel a service's public/index.php runs, from its router and messages: the
@@ -36,12 +34,12 @@ final readonly class KernelBuilder
     /**
      * @param ServiceWiring $serviceWiring what the Service is wired from
      * @param HandlerWiring $handlerWiring what the handler of the requests is wired from
-     * @param LoggerInterface $logger where every part logs
+     * @param CombinedLogger $logger where every part logs: each logger given (withLogger())
      */
     private function __construct(
         private ServiceWiring $serviceWiring,
         private HandlerWiring $handlerWiring,
-        private LoggerInterface $logger,
+        private CombinedLogger $logger,
     ) {}
 
     /**
@@ -51,17 +49,19 @@ final readonly class KernelBuilder
     {
         $serviceWiring = new ServiceWiring($router, $messages);
 
-        return (new self($serviceWiring, new HandlerWiring(), new NullLogger()))
+        return (new self($serviceWiring, new HandlerWiring(), CombinedLogger::none()))
             ->withClient(ServiceClient::gateway())
             ->withClient($serviceWiring->webClient(new HtmlFont()));
     }
 
     /**
-     * Where connections, disconnections, errors and the handler of each request are logged
+     * A logger where connections, disconnections, errors and the handler of each request are
+     * logged: each logger given receives everything, in the order they are given (e.g. a file
+     * and an alert); without any, nothing is logged
      */
     public function withLogger(LoggerInterface $logger): self
     {
-        return new self($this->serviceWiring, $this->handlerWiring, $logger);
+        return new self($this->serviceWiring, $this->handlerWiring, $this->logger->with($logger));
     }
 
     /**
@@ -198,48 +198,36 @@ final readonly class KernelBuilder
      */
     public function build(): Kernel
     {
-        $signer = $this->serviceWiring->chosenSigner($this->logger) ?? throw new \LogicException(
-            'No key signing the context: give one (withContextKey()), or say it is not signed (withUnsignedContext())',
-        );
+        $service = $this->buildService()->service;
         $origin = $this->handlerWiring->chosenOrigin($this->logger) ?? throw new \LogicException(
             'No URL of the service: give it (withServiceUrl()), or say it is taken from the request (withServiceUrlFromRequest())',
         );
         $psr17 = new Psr17Factory();
 
         return new Kernel(
-            $this->handlerWiring->handler(
-                $this->serviceWiring->wired($signer, $this->logger)->service,
-                $origin,
-                $this->logger,
-            ),
+            $this->handlerWiring->handler($service, $origin, $this->logger),
             new ServerRequestCreator($psr17, $psr17, $psr17, $psr17),
             new ResponseEmitter(),
         );
     }
 
     /**
-     * The Service the Kernel runs, wired as build() does, and the serializer of its contexts:
-     * for ServiceTester, which runs it without HTTP. Where build() throws, without a key
-     * signing the context nor withUnsignedContext(), it signs the context with fallbackSigner
+     * The Service the Kernel runs (build()), and the serializer of its contexts, to run it
+     * without HTTP: e.g. in a functional test (ServiceTester) or a worker. It needs no URL of
+     * the service, which only the clients use
      *
-     * @param ContextSigner $fallbackSigner signs the context only when this builder has
-     *                                      neither withContextKey() nor
-     *                                      withUnsignedContext() (ignored otherwise), e.g.
-     *                                      UnsignedContext
-     * @param LoggerInterface $errorLogger where the Service logs too, after this builder's
-     *                                     logger (withLogger()), which keeps receiving
-     *                                     everything: ServiceTester's, recording its errors
-     *
+     * @throws \LogicException without a key signing the context, nor withUnsignedContext()
      * @throws MessagesException if the messages miss some of the framework's
      * @throws InvalidValueException if the max page changes are negative (Sessions), or the
      *                               context's lifetime under a second or over a year with a key
      */
-    public function wiredService(ContextSigner $fallbackSigner, LoggerInterface $errorLogger): WiredService
+    public function buildService(): WiredService
     {
-        return $this->serviceWiring->wired(
-            $this->serviceWiring->chosenSigner($this->logger) ?? $fallbackSigner,
-            new CombinedLogger($this->logger, $errorLogger),
+        $signer = $this->serviceWiring->chosenSigner($this->logger) ?? throw new \LogicException(
+            'No key signing the context: give one (withContextKey()), or say it is not signed (withUnsignedContext())',
         );
+
+        return $this->serviceWiring->wired($signer, $this->logger);
     }
 
     /**

@@ -8,7 +8,7 @@ use Psr\Log\AbstractLogger;
 use Psr\Log\LogLevel;
 
 /**
- * Logger of the service under test (KernelBuilder::wiredService()), recording the errors it
+ * Logger of the service under test (KernelBuilder::withLogger()), recording the errors it
  * logs (at error and above), for ServiceTester to report them: Service logs the exception of a
  * failed request, and responds with an error the test would only see on the screen. What is
  * logged below error (connections, warnings) isn't recorded
