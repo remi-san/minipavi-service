@@ -26,7 +26,9 @@ use PHPUnit\Framework\Assert;
  * Scripts a session of a user against a service, without the gateway, for functional tests
  * (PHPUnit): it runs the service on requests built in memory, plays the responses on a
  * simulated Screen, and gives the context of each response back with the next request, as the
- * gateway does. The service is the one its KernelBuilder wires, as its Kernel runs it.
+ * gateway does: it keeps the one before when a response has none
+ * (GatewayResponse::contextKept()). The service is the one its KernelBuilder wires, as its
+ * Kernel runs it.
  *
  *     $tester = ServiceTester::for(KernelBuilder::for($router, $messages));
  *     $tester->connect()->assertScreenContains('BIENVENUE')
@@ -44,6 +46,9 @@ final class ServiceTester
     private Vdt $vdt;
 
     private ?GatewayResponse $response = null;
+
+    // Context sent with the last request: the one the gateway keeps when the response has none
+    private string $sentContext = '';
 
     /** @var list<string> text typed for the next key, one string per line */
     private array $typed = [];
@@ -114,7 +119,7 @@ final class ServiceTester
      */
     public function press(FunctionKey $key): self
     {
-        $request = new GatewayRequest($key, $this->typed, $this->response()->context, $this->terminal);
+        $request = new GatewayRequest($key, $this->typed, $this->keptContext(), $this->terminal);
         $this->typed = [];
 
         return $this->send($request);
@@ -126,7 +131,12 @@ final class ServiceTester
     public function disconnect(): self
     {
         $response = $this->service->handle(
-            new GatewayRequest(ConnectionCode::Disconnect, [], $this->response->context ?? '', $this->terminal),
+            new GatewayRequest(
+                ConnectionCode::Disconnect,
+                [],
+                $this->response?->contextKept($this->sentContext) ?? '',
+                $this->terminal,
+            ),
         );
         Assert::assertNull($response, self::DISCONNECTION_RESPONDED);
 
@@ -225,12 +235,13 @@ final class ServiceTester
     }
 
     /**
-     * Context of the last response, as the service will restore it
-     * (ContextSerializer::unserialize())
+     * Context the next key is sent with, as the service will restore it
+     * (ContextSerializer::unserialize()): the last response's, or the one kept before it when it
+     * has none
      */
     public function context(): Context
     {
-        return $this->serializer->unserialize($this->response()->context);
+        return $this->serializer->unserialize($this->keptContext());
     }
 
     private function send(GatewayRequest $request): self
@@ -238,9 +249,19 @@ final class ServiceTester
         $this->response = $this->service->handle($request) ?? throw new \LogicException(
             'No response to ' . $request->fctn(),
         );
+        $this->sentContext = $request->context;
         $this->vdt = $this->vdt->append($this->response->vdt);
 
         return $this;
+    }
+
+    /**
+     * Context the gateway sends with the next key: the last response's, or, when it has none,
+     * the one it kept before (GatewayResponse::contextKept())
+     */
+    private function keptContext(): string
+    {
+        return $this->response()->contextKept($this->sentContext);
     }
 
     /**
