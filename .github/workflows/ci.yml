@@ -43,6 +43,28 @@ jobs:
       - name: Tests
         run: composer test
 
+  # Whether composer.json declares what the code uses (ComposerRequireChecker,
+  # composer-require-checker.json): a PHP extension or a library missing from require fails.
+  # On one PHP version
+  dependencies:
+    name: Declared dependencies
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: ${{ env.PHP_EXTENSIONS }}
+          coverage: none
+          tools: composer-require-checker:4.25.0
+
+      - name: Install
+        run: composer install --no-interaction --no-progress
+
+      - name: Declared dependencies
+        run: composer-require-checker check
+
   # Coverage, on one PHP version: printed in the log, and kept as the job's artifact (Clover
   # XML). Fails below a fixed minimum share of lines (composer coverage), 99%
   coverage:
@@ -75,7 +97,7 @@ jobs:
 
   # Whether the change touches code: any file but those listed here (the docs, the Claude
   # files, and what neither Infection nor the tests read: the CLI's entry point, the coverage
-  # tools, Mago's stubs and configuration). A new file counts as code unless it is listed.
+  # tools, Mago's stubs and configuration, ComposerRequireChecker's configuration). A new file counts as code unless it is listed.
   # On a pull request, the files it changes; on a push to main, those of the pushed commits
   changes:
     name: Changes
@@ -103,6 +125,7 @@ jobs:
               - '!tools/**'
               - '!stubs/**'
               - '!mago.toml'
+              - '!composer-require-checker.json'
               - '!.gitignore'
 
   # Mutation testing (Infection, infection.json5), on one PHP version, when the change touches
