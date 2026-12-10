@@ -4,12 +4,18 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Tests\Page\Building;
 
+use MiniPaviService\Message\MessagesXmlParser;
 use MiniPaviService\Minitel\Terminal;
 use MiniPaviService\Page\Building\AttributeValues;
 use MiniPaviService\Page\Building\PageXmlException;
 use MiniPaviService\Page\Building\Placement;
+use MiniPaviService\Page\Building\PlacementRule;
 use MiniPaviService\Page\Building\Rows;
+use MiniPaviService\Page\Parser\ElementSets;
+use MiniPaviService\Page\Parser\PageXmlParser;
+use MiniPaviService\Page\Parser\StandardElements;
 use MiniPaviService\Tests\Support\Page\ParsedPages;
+use MiniPaviService\Tests\Support\Page\RulesOnly;
 use MiniPaviService\Tests\Support\Vdt\ScreenRows;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -106,6 +112,43 @@ final class PlacementTest extends TestCase
         self::assertContains(
             '24|             Connexion/fin              |',
             ScreenRows::drawn($page->display(new Terminal())),
+        );
+    }
+
+    /**
+     * A service's rule may refuse a second element of a tag without refusing a loop: the first
+     * one in a <foreach>, after elements of other tags, is drawn for each item
+     */
+    public function testTheFirstOfItsTagInALoopIsDrawn(): void
+    {
+        $oncePerPageInLoopsToo = new class implements PlacementRule {
+            public function tag(): string
+            {
+                return 'key';
+            }
+
+            public function check(Placement $placement): void
+            {
+                $placement->refuseSecond('key');
+            }
+        };
+        $page = (new PageXmlParser(
+            (new MessagesXmlParser())->defaults(),
+            new ElementSets(new StandardElements(), new RulesOnly($oncePerPageInLoopsToo)),
+        ))->parse(<<<'XML'
+            <page type="template">
+              <text row="1">Touches</text>
+              <foreach items="keys" as="key" row="3"><line length="1"/><key col="2">{{key}}</key></foreach>
+            </page>
+            XML, ParsedPages::FOLDER, name: 'f.xml');
+
+        self::assertSame(
+            [
+                ' 1|Touches' . str_repeat(' ', times: 33) . '|',
+                ' 3|─  Envoi' . str_repeat(' ', times: 32) . '|',
+                ' 4|─  Suite' . str_repeat(' ', times: 32) . '|',
+            ],
+            ScreenRows::drawn($page->display(new Terminal(), ['keys' => ['Envoi', 'Suite']])),
         );
     }
 
