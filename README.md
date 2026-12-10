@@ -249,6 +249,12 @@ KernelBuilder::for($router, $messages)
   Keep the key out of the repository: the services read it from the environment,
   **`CONTEXT_SECRET`** (`openssl rand -base64 32`); `KernelBuilder::build()` refuses to run
   without it, unless the service says the context isn't signed (`withUnsignedContext()`).
+  **Give each service its own key**: what is signed is the context alone, so two services
+  signing with the same key accept each other's contexts (one of the first sent back to the
+  second is restored, typed by its routes). The framework doesn't mix the service's name or
+  URL into the signature: a name each service would have to give is as much configuration as
+  a key of its own, and protects no more, and the URL isn't known where the service is built
+  without HTTP (`buildService()`), nor fixed when taken from each request.
   Changing the key makes the contexts of sessions in progress forged: the next function key of
   their users gets the error response, and the one after it runs the default route; so does
   updating from a version of the framework signing another format (before the expiry was
