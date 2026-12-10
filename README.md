@@ -1157,21 +1157,21 @@ new Vdt("\x0C");                            // raw Videotex
 Vdt::line0('Choix inconnu');               // on the status line (MiniPaviCli's writeLine0())
 $page->display($terminal)->append(Vdt::line0('Bienvenue'));  // one after the other
 Vdt::join($a, $b, $c);
-Vdt::textColor(Color::Red)->append(Vdt::backgroundColor(Color::Blue));  // colours
 Vdt::attributes(Inversion::Inverse, CharacterSize::DoubleWidth);        // attributes
+Vdt::attributes(new TextColor(Color::Red), new BackgroundColor(Color::Blue));  // colours
 ```
 
 Attributes are typed: `Vdt::attributes()` sets those of `Vdt\Screen\Attribute` (a
 `CharacterSize`, `Inversion`, `Underlining`, `Blinking`, `Masking`, a `TextColor` or a
-`BackgroundColor`), in the order given; `Vdt::textColor()` and `Vdt::backgroundColor()` set a
-colour (the background colour applying from the next delimiter, and nothing set for `null`),
-and `Vdt::clearLine()` clears the row from the cursor (CAN).
+`BackgroundColor`), in the order given, a colour as any other (the background colour applying
+from the next delimiter); an attribute's `code()` gives its bytes. `Vdt::clearLine()` clears
+the row from the cursor (CAN).
 
 A `Vdt` keeps its bytes, and reads them only to play, show or move them (below).
 
-Codes to send as they are have names: `Vdt\Videotex` for Videotex (`CLEAR_LINE`,
-`CURSOR_OFF`, `INVERSE_ON`, sizes, `RESET_CHARSETS`...; the colors of a `Minitel\Color` are
-set with `Vdt::textColor($color)` and `Vdt::backgroundColor($color)`), and the `Minitel\Keyboard`,
+Codes to send as they are have names: `Vdt\Videotex` for Videotex's control codes and
+sequences (`CLEAR_LINE`, `CURSOR_OFF`, `RESET_CHARSETS`...; an attribute, colours and sizes
+included, is written with its class of `Vdt\Screen\Attribute`, above), and the `Minitel\Keyboard`,
 `Minitel\LocalEcho` and `Minitel\Scroll` enums for the sequences configuring the Minitel
 (`Keyboard::Lowercase->sequence()`...). A page sends them itself, from the attributes of
 `<page>` (see [Page XML format](#page-xml-format)); `Page\Setup::around()` sends them around other
