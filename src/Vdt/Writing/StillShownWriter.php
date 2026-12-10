@@ -37,8 +37,12 @@ final class StillShownWriter implements ScreenListener
      */
     private array $shown = [];
 
-    // What the last clear screen leaves, written; empty before one
-    private string $stillShown = '';
+    /**
+     * @var ?array{array<int, array{int, DrawnCharacter}>, ?string} what the last clear screen
+     *      leaves, as shown and the last character drawn at that FF, written once the
+     *      content is played, so that an FF costs no writing; null before one
+     */
+    private ?array $cleared = null;
 
     private function __construct() {}
 
@@ -50,8 +54,12 @@ final class StillShownWriter implements ScreenListener
     {
         $writer = new self();
         (new Player())->play($vdt, $writer);
+        if ($writer->cleared === null) {
+            return new Vdt('');
+        }
+        [$shown, $last] = $writer->cleared;
 
-        return new Vdt($writer->stillShown);
+        return new Vdt(self::written($shown) . ($last === null ? '' : Videotex::HOME . $last));
     }
 
     public function glyph(Position $position, string $bytes, Attributes $attributes): void
@@ -82,14 +90,30 @@ final class StillShownWriter implements ScreenListener
     }
 
     /**
-     * What this clear screen leaves: the characters still shown on row 0, written in the
-     * order drawn, then, off row 0 (RS), the last character drawn, which the FF clears but a
-     * REP after it draws again
+     * What this clear screen leaves, kept to be written by write(): the characters still
+     * shown on row 0, then, off row 0 (RS), the last character drawn, which the FF clears but
+     * a REP after it draws again
      */
     public function clear(?string $last): void
     {
+        $this->cleared = [$this->shown, $last];
+    }
+
+    public function raw(string $bytes): void
+    {
+        // Changes nothing the screen shows
+    }
+
+    /**
+     * The characters shown on row 0, written in the order drawn, each once
+     *
+     * @param array<int, array{int, DrawnCharacter}> $shown by column, the character it shows
+     *                                                      and its number
+     */
+    private static function written(array $shown): string
+    {
         $characters = [];
-        foreach ($this->shown as [$number, $character]) {
+        foreach ($shown as [$number, $character]) {
             $characters[$number] = $character;
         }
         ksort($characters);
@@ -98,12 +122,8 @@ final class StillShownWriter implements ScreenListener
         foreach ($characters as $character) {
             $character->writeWith($writer, $zones);
         }
-        $this->stillShown = $writer->vdt() . ($last === null ? '' : Videotex::HOME . $last);
-    }
 
-    public function raw(string $bytes): void
-    {
-        // Changes nothing the screen shows
+        return $writer->vdt();
     }
 
     /**
