@@ -172,14 +172,16 @@ final class MosaicTest extends TestCase
      */
     public function testColorsBlinkingAndSeparationApplyAtOnceInMosaic(): void
     {
-        $screen = Screen::of(new Vdt(
-            Videotex::MOSAIC_SET
-            . Videotex::textColor(Color::Red)
-            . Videotex::BLINK_ON
-            . Videotex::backgroundColor(Color::Blue)
-            . Videotex::UNDERLINE_ON
-            . "\x7F",
-        ));
+        $screen = Screen::of(
+            new Vdt(
+                Videotex::MOSAIC_SET
+                . (new TextColor(Color::Red))->code()
+                . Videotex::BLINK_ON
+                . (new BackgroundColor(Color::Blue))->code()
+                . Videotex::UNDERLINE_ON
+                . "\x7F",
+            ),
+        );
 
         $cell = $screen->cell(1, col: 1) ?? self::fail('Nothing at column 1');
         self::assertSame(Color::Red, $cell->attributes->foreground());

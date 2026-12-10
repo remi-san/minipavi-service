@@ -6,6 +6,7 @@ namespace MiniPaviService\Tests\Vdt\Writing;
 
 use MiniPaviService\Minitel\Color;
 use MiniPaviService\Vdt\Screen\Attribute\Attribute;
+use MiniPaviService\Vdt\Screen\Attribute\BackgroundColor;
 use MiniPaviService\Vdt\Screen\Attribute\Masking;
 use MiniPaviService\Vdt\Screen\Attribute\Underlining;
 use MiniPaviService\Vdt\Screen\Attributes;
@@ -43,11 +44,11 @@ final class DelimiterAttributesTest extends TestCase
         $zone = self::zone(Underlining::Underline, Color::Green, Masking::Mask);
 
         self::assertSame(
-            Videotex::backgroundColor(Color::Green) . Videotex::MASK_ON . Videotex::UNDERLINE_ON,
+            (new BackgroundColor(Color::Green))->code() . Videotex::MASK_ON . Videotex::UNDERLINE_ON,
             self::sent(new DelimiterAttributes(Zone::none(), Attributes::defaults(), $zone)),
         );
         self::assertSame(
-            Videotex::backgroundColor(Color::Black) . Videotex::MASK_OFF . Videotex::UNDERLINE_OFF,
+            (new BackgroundColor(Color::Black))->code() . Videotex::MASK_OFF . Videotex::UNDERLINE_OFF,
             self::sent(
                 new DelimiterAttributes($zone, Attributes::defaults()->withBackground(Color::Green), Zone::none()),
             ),
@@ -87,7 +88,7 @@ final class DelimiterAttributesTest extends TestCase
             self::sent(new DelimiterAttributes($blue, Attributes::defaults(), Zone::none())),
         );
         self::assertSame(
-            Videotex::backgroundColor(Color::Blue),
+            (new BackgroundColor(Color::Blue))->code(),
             self::sent(new DelimiterAttributes($blue, Attributes::defaults(), $blue)),
         );
     }

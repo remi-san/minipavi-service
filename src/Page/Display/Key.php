@@ -10,7 +10,9 @@ use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\ScreenSize;
 use MiniPaviService\Minitel\Span;
 use MiniPaviService\Minitel\Terminal;
+use MiniPaviService\Vdt\Screen\Attribute\BackgroundColor;
 use MiniPaviService\Vdt\Screen\Attribute\Inversion;
+use MiniPaviService\Vdt\Screen\Attribute\TextColor;
 use MiniPaviService\Vdt\Screen\Attribute\Underlining;
 use MiniPaviService\Vdt\Vdt;
 
@@ -77,7 +79,7 @@ final readonly class Key implements Element
     {
         return Vdt::join(
             Vdt::position($this->position),
-            Vdt::backgroundColor($this->bg),
+            $this->bg === null ? new Vdt() : Vdt::attributes(new BackgroundColor($this->bg)),
             self::badge($this->label, $this->color, $this->position),
         );
     }
@@ -94,10 +96,10 @@ final readonly class Key implements Element
         $end = self::labelSpan($label, $start)->lastColumn();
 
         return Vdt::join(
-            Vdt::textColor(Color::White),
+            Vdt::attributes(new TextColor(Color::White)),
             Vdt::attributes(Underlining::Underline),
             Vdt::text(' '),
-            Vdt::textColor($color),
+            Vdt::attributes(new TextColor($color)),
             Vdt::attributes(Inversion::Inverse),
             Vdt::text(' ' . $label),
             $end < ScreenSize::COLS ? Vdt::text(' ') : new Vdt(),
@@ -111,7 +113,7 @@ final readonly class Key implements Element
     private static function closing(): Vdt
     {
         return Vdt::join(
-            Vdt::textColor(Color::White),
+            Vdt::attributes(new TextColor(Color::White)),
             Vdt::attributes(Inversion::NoInverse, Underlining::NoUnderline),
             Vdt::text(' '),
         );

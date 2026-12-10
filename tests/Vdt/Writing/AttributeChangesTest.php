@@ -6,11 +6,13 @@ namespace MiniPaviService\Tests\Vdt\Writing;
 
 use MiniPaviService\Minitel\Color;
 use MiniPaviService\Vdt\Screen\Attribute\Attribute;
+use MiniPaviService\Vdt\Screen\Attribute\BackgroundColor;
 use MiniPaviService\Vdt\Screen\Attribute\Blinking;
 use MiniPaviService\Vdt\Screen\Attribute\CharacterSize;
 use MiniPaviService\Vdt\Screen\Attribute\Charset;
 use MiniPaviService\Vdt\Screen\Attribute\Inversion;
 use MiniPaviService\Vdt\Screen\Attribute\Masking;
+use MiniPaviService\Vdt\Screen\Attribute\TextColor;
 use MiniPaviService\Vdt\Screen\Attribute\Underlining;
 use MiniPaviService\Vdt\Screen\Attributes;
 use MiniPaviService\Vdt\Videotex;
@@ -53,8 +55,8 @@ final class AttributeChangesTest extends TestCase
             ->withForeground(Color::Green);
 
         self::assertSame(
-            Videotex::textColor(Color::Green)
-            . Videotex::backgroundColor(Color::Blue)
+            (new TextColor(Color::Green))->code()
+            . (new BackgroundColor(Color::Blue))->code()
             . Videotex::SIZE_DOUBLE_WIDTH
             . Videotex::BLINK_ON
             . Videotex::MASK_ON
@@ -63,8 +65,8 @@ final class AttributeChangesTest extends TestCase
             self::sent(AttributeChanges::ofCharacters($current, $target)),
         );
         self::assertSame(
-            Videotex::textColor(Color::White)
-            . Videotex::backgroundColor(Color::Black)
+            (new TextColor(Color::White))->code()
+            . (new BackgroundColor(Color::Black))->code()
             . Videotex::SIZE_NORMAL
             . Videotex::BLINK_OFF
             . Videotex::MASK_OFF

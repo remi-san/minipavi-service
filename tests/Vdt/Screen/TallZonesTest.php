@@ -101,9 +101,9 @@ final class TallZonesTest extends TestCase
     public static function zonesOnTheRowAbove(): iterable
     {
         $tall = Videotex::SIZE_DOUBLE_HEIGHT;
-        $blue = Videotex::backgroundColor(Color::Blue);
-        $red = Videotex::backgroundColor(Color::Red);
-        $green = Videotex::backgroundColor(Color::Green);
+        $blue = (new BackgroundColor(Color::Blue))->code();
+        $red = (new BackgroundColor(Color::Red))->code();
+        $green = (new BackgroundColor(Color::Green))->code();
         $mask = Videotex::MASK_ON;
         // Row 9, then row 10, at column n
         $row9 = static fn(int $col): string => Videotex::position(9, $col);
@@ -180,9 +180,9 @@ final class TallZonesTest extends TestCase
     public static function tallTextOnTheRowAbove(): iterable
     {
         $tall = Videotex::SIZE_DOUBLE_HEIGHT;
-        $blue = Videotex::backgroundColor(Color::Blue);
-        $red = Videotex::backgroundColor(Color::Red);
-        $green = Videotex::backgroundColor(Color::Green);
+        $blue = (new BackgroundColor(Color::Blue))->code();
+        $red = (new BackgroundColor(Color::Red))->code();
+        $green = (new BackgroundColor(Color::Green))->code();
         // Row 9, then row 10, at column n
         $row9 = static fn(int $col): string => Videotex::position(9, $col);
         $row10 = static fn(int $col): string => Videotex::position(10, $col);
@@ -236,7 +236,7 @@ final class TallZonesTest extends TestCase
     public static function zonesOnTheStatusRow(): iterable
     {
         $tall = Videotex::SIZE_DOUBLE_HEIGHT;
-        $blue = Videotex::backgroundColor(Color::Blue);
+        $blue = (new BackgroundColor(Color::Blue))->code();
 
         yield 'not above row 1' => ["\x1F\x41\x44{$tall}{$blue} ", str_repeat('.', times: 20)];
         // Row 24, column 10: ESC M, L, a line feed to row 1, which keeps double height

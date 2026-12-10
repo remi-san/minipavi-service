@@ -8,6 +8,7 @@ use MiniPaviService\InvalidValueException;
 use MiniPaviService\Minitel\Color;
 use MiniPaviService\Minitel\Span;
 use MiniPaviService\Minitel\Terminal;
+use MiniPaviService\Vdt\Screen\Attribute\TextColor;
 use MiniPaviService\Vdt\Vdt;
 
 /**
@@ -41,6 +42,10 @@ final readonly class Line implements Element
 
     public function toVdt(Terminal $terminal): Vdt
     {
-        return Vdt::join(Vdt::position($this->span->start), Vdt::textColor($this->color), $this->characters);
+        return Vdt::join(
+            Vdt::position($this->span->start),
+            Vdt::attributes(new TextColor($this->color)),
+            $this->characters,
+        );
     }
 }

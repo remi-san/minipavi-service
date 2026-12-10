@@ -313,15 +313,17 @@ final class DoubleSizeTest extends TestCase
     {
         // Row 3: x, then a zone on blue to the end of the row; ESC M and ABC from row 4,
         // column 5: their top halves are on blue, their bottom halves on black (the emulator)
-        $screen = Screen::of(new Vdt(
-            "\x1F\x43\x41x"
-            . Videotex::backgroundColor(Color::Blue)
-            . ' '
-            . Videotex::CLEAR_LINE
-            . "\x1F\x44\x45"
-            . Videotex::SIZE_DOUBLE_HEIGHT
-            . 'ABC',
-        ));
+        $screen = Screen::of(
+            new Vdt(
+                "\x1F\x43\x41x"
+                . (new BackgroundColor(Color::Blue))->code()
+                . ' '
+                . Videotex::CLEAR_LINE
+                . "\x1F\x44\x45"
+                . Videotex::SIZE_DOUBLE_HEIGHT
+                . 'ABC',
+            ),
+        );
 
         self::assertSame('A', $screen->cell(3, col: 5)?->bytes);
         self::assertSame(Color::Blue, $screen->cell(3, col: 5)?->attributes->background());
@@ -373,7 +375,7 @@ final class DoubleSizeTest extends TestCase
      */
     public static function tallDelimiters(): iterable
     {
-        $blue = Videotex::backgroundColor(Color::Blue) . ' ';
+        $blue = (new BackgroundColor(Color::Blue))->code() . ' ';
         $tallX = "\x1F\x4B\x42" . Videotex::SIZE_DOUBLE_HEIGHT . 'X';
 
         yield 'a delimiter' => [Videotex::SIZE_DOUBLE_HEIGHT . $blue, '', [Color::Blue, null]];

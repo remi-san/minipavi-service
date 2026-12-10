@@ -4,14 +4,11 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Vdt;
 
-use MiniPaviService\Minitel\Color;
-use MiniPaviService\Vdt\Screen\Attribute\BackgroundColor;
 use MiniPaviService\Vdt\Screen\Attribute\Blinking;
 use MiniPaviService\Vdt\Screen\Attribute\CharacterSize;
 use MiniPaviService\Vdt\Screen\Attribute\Charset;
 use MiniPaviService\Vdt\Screen\Attribute\Inversion;
 use MiniPaviService\Vdt\Screen\Attribute\Masking;
-use MiniPaviService\Vdt\Screen\Attribute\TextColor;
 use MiniPaviService\Vdt\Screen\Attribute\Underlining;
 
 /**
@@ -102,21 +99,5 @@ final class Videotex
         }
 
         return $bytes;
-    }
-
-    /**
-     * Sets the text (foreground) color: ESC and the byte of its Screen\Attribute\TextColor
-     */
-    public static function textColor(Color $color): string
-    {
-        return (new TextColor($color))->code();
-    }
-
-    /**
-     * Sets the background color: ESC and the byte of its Screen\Attribute\BackgroundColor
-     */
-    public static function backgroundColor(Color $color): string
-    {
-        return (new BackgroundColor($color))->code();
     }
 }

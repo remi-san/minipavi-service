@@ -201,7 +201,7 @@ final class RepeatTest extends TestCase
             new Vdt(
                 Videotex::CLEAR_SCREEN
                 . "\x1F\x42\x41"
-                . Videotex::backgroundColor(Color::Blue)
+                . (new BackgroundColor(Color::Blue))->code()
                 . Videotex::REPEAT
                 . "\x42X",
             ),
@@ -217,14 +217,16 @@ final class RepeatTest extends TestCase
         // the rest of the row blue; REP: three spaces from column 3, the first one over the
         // delimiter, which uses up nothing waiting any more, so the row is black, as when
         // text is written there
-        $screen = Screen::of(new Vdt(
-            Videotex::CLEAR_SCREEN
-            . "\x1F\x42\x41AB"
-            . Videotex::backgroundColor(Color::Blue)
-            . Videotex::CLEAR_LINE
-            . Videotex::REPEAT
-            . "\x43",
-        ));
+        $screen = Screen::of(
+            new Vdt(
+                Videotex::CLEAR_SCREEN
+                . "\x1F\x42\x41AB"
+                . (new BackgroundColor(Color::Blue))->code()
+                . Videotex::CLEAR_LINE
+                . Videotex::REPEAT
+                . "\x43",
+            ),
+        );
 
         self::assertSame('AB' . str_repeat(' ', times: 38), $screen->line(2));
         self::assertSame(Color::Black, $screen->cell(row: 2, col: 4)?->attributes->background());

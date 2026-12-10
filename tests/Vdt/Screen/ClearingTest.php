@@ -232,12 +232,12 @@ final class ClearingTest extends TestCase
         // rest of the row is red (checked in MiniPavi's emulator)
         $screen = Screen::of(new Vdt(
             "\x1F\x48\x41x"
-            . Videotex::backgroundColor(Color::Blue)
+            . (new BackgroundColor(Color::Blue))->code()
             . ' '
             . Videotex::CLEAR_LINE
             . "\x1F\x49\x45"
             . Videotex::SIZE_DOUBLE_HEIGHT
-            . Videotex::backgroundColor(Color::Red)
+            . (new BackgroundColor(Color::Red))->code()
             . 'ABC'
             . Videotex::CLEAR_LINE,
         ));

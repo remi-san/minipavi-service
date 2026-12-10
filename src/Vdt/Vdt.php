@@ -5,12 +5,9 @@ declare(strict_types=1);
 namespace MiniPaviService\Vdt;
 
 use MiniPaviService\InvalidValueException;
-use MiniPaviService\Minitel\Color;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\ScreenSize;
 use MiniPaviService\Vdt\Screen\Attribute\Attribute;
-use MiniPaviService\Vdt\Screen\Attribute\BackgroundColor;
-use MiniPaviService\Vdt\Screen\Attribute\TextColor;
 
 /**
  * Videotex content: what is sent to the Minitel, carried as this value until the gateway
@@ -54,27 +51,13 @@ final readonly class Vdt
     }
 
     /**
-     * Sets attributes, in this order: ESC and the byte of each (Attribute::code())
+     * Sets attributes, in this order: ESC and the byte of each (Attribute::code()). A colour
+     * is one too: new TextColor($color), or new BackgroundColor($color), which applies from
+     * the next delimiter
      */
     public static function attributes(Attribute ...$attributes): self
     {
         return new self(implode('', array_map(static fn(Attribute $attribute) => $attribute->code(), $attributes)));
-    }
-
-    /**
-     * Sets the text (foreground) colour
-     */
-    public static function textColor(Color $color): self
-    {
-        return self::attributes(new TextColor($color));
-    }
-
-    /**
-     * Sets the background colour, which applies from the next delimiter; nothing for none
-     */
-    public static function backgroundColor(?Color $color): self
-    {
-        return $color === null ? new self() : self::attributes(new BackgroundColor($color));
     }
 
     /**

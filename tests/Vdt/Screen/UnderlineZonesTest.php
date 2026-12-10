@@ -139,7 +139,7 @@ final class UnderlineZonesTest extends TestCase
         $off = Videotex::UNDERLINE_OFF;
         $so = Videotex::MOSAIC_SET;
         $si = Videotex::TEXT_SET;
-        $blue = Videotex::backgroundColor(Color::Blue);
+        $blue = (new BackgroundColor(Color::Blue))->code();
         $mask = Videotex::MASK_ON;
         // Row 10, column 3, and column 1
         $col3 = "\x1F\x4A\x43";

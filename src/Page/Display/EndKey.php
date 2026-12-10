@@ -9,6 +9,7 @@ use MiniPaviService\Minitel\Color;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\ScreenSize;
 use MiniPaviService\Minitel\Terminal;
+use MiniPaviService\Vdt\Screen\Attribute\TextColor;
 use MiniPaviService\Vdt\Vdt;
 
 /**
@@ -55,7 +56,7 @@ final readonly class EndKey implements Element
 
             return Vdt::join(
                 Vdt::position($start),
-                Vdt::textColor(Color::White),
+                Vdt::attributes(new TextColor(Color::White)),
                 Vdt::text($this->shiftLabel),
                 Key::badge($this->label, $this->color, $this->badgeAfterShift($start)),
             );
