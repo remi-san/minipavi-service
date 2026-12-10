@@ -10,7 +10,9 @@ use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\ScreenSize;
 use MiniPaviService\Minitel\Span;
 use MiniPaviService\Minitel\Terminal;
+use MiniPaviService\Vdt\Screen\Attribute\BackgroundColor;
 use MiniPaviService\Vdt\Screen\Attribute\Inversion;
+use MiniPaviService\Vdt\Screen\Attribute\TextColor;
 use MiniPaviService\Vdt\Screen\Attribute\Underlining;
 use MiniPaviService\Vdt\Vdt;
 
@@ -27,8 +29,8 @@ final readonly class Key implements Element
 
     /**
      * @param Position $position of the badge's first character, a space
-     * @param ?Color $bg background around the badge, e.g. to draw it on a colored bar; it applies
-     * from the badge's first character, a space
+     * @param ?BackgroundColor $bg background around the badge, e.g. to draw it on a colored
+     * bar; it applies from the badge's first character, a space
      *
      * @throws InvalidValueException for a label going past the last column (maxLabelLength())
      */
@@ -36,7 +38,7 @@ final readonly class Key implements Element
         private string $label,
         private Position $position,
         private Color $color,
-        private ?Color $bg,
+        private ?BackgroundColor $bg,
     ) {
         $max = self::maxLabelLength($position);
         $length = Vdt::textLength($label);
@@ -77,7 +79,7 @@ final readonly class Key implements Element
     {
         return Vdt::join(
             Vdt::position($this->position),
-            Vdt::backgroundColor($this->bg),
+            Vdt::attributeIfAny($this->bg),
             self::badge($this->label, $this->color, $this->position),
         );
     }
@@ -94,11 +96,9 @@ final readonly class Key implements Element
         $end = self::labelSpan($label, $start)->lastColumn();
 
         return Vdt::join(
-            Vdt::textColor(Color::White),
-            Vdt::attributes(Underlining::Underline),
+            Vdt::attributes(new TextColor(Color::White), Underlining::Underline),
             Vdt::text(' '),
-            Vdt::textColor($color),
-            Vdt::attributes(Inversion::Inverse),
+            Vdt::attributes(new TextColor($color), Inversion::Inverse),
             Vdt::text(' ' . $label),
             $end < ScreenSize::COLS ? Vdt::text(' ') : new Vdt(),
             ($end + 1) < ScreenSize::COLS ? self::closing() : new Vdt(),
@@ -111,8 +111,7 @@ final readonly class Key implements Element
     private static function closing(): Vdt
     {
         return Vdt::join(
-            Vdt::textColor(Color::White),
-            Vdt::attributes(Inversion::NoInverse, Underlining::NoUnderline),
+            Vdt::attributes(new TextColor(Color::White), Inversion::NoInverse, Underlining::NoUnderline),
             Vdt::text(' '),
         );
     }

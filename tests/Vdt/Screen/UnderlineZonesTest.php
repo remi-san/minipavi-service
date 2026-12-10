@@ -96,19 +96,24 @@ final class UnderlineZonesTest extends TestCase
     {
         $so = Videotex::MOSAIC_SET;
         $si = Videotex::TEXT_SET;
-        yield 'inverse after SO and SI' => [Videotex::INVERSE_ON . "A{$so}\x7F{$si}B", 3, false, false];
-        yield 'inverse after SI alone' => [Videotex::INVERSE_ON . "A{$si}B", 2, false, false];
-        yield 'underline after SO and SI' => [Videotex::UNDERLINE_ON . " C{$so}\x7F{$si}D", 4, false, false];
-        yield 'underline kept by SI alone' => [Videotex::UNDERLINE_ON . " C{$si}D", 3, false, true];
-        yield 'separation after SO' => ["{$so}" . Videotex::UNDERLINE_ON . "\x7F{$so}\x7F", 2, false, false];
+        yield 'inverse after SO and SI' => [Inversion::Inverse->code() . "A{$so}\x7F{$si}B", 3, false, false];
+        yield 'inverse after SI alone' => [Inversion::Inverse->code() . "A{$si}B", 2, false, false];
+        yield 'underline after SO and SI' => [Underlining::Underline->code() . " C{$so}\x7F{$si}D", 4, false, false];
+        yield 'underline kept by SI alone' => [Underlining::Underline->code() . " C{$si}D", 3, false, true];
+        yield 'separation after SO' => ["{$so}" . Underlining::Underline->code() . "\x7F{$so}\x7F", 2, false, false];
         yield 'separation after SI, then SO' => [
-            "{$so}" . Videotex::UNDERLINE_ON . "\x7F{$si}{$so}\x7F",
+            "{$so}" . Underlining::Underline->code() . "\x7F{$si}{$so}\x7F",
             2,
             false,
             false,
         ];
         // Set again after SI: kept
-        yield 'inverse set after SI' => [Videotex::INVERSE_ON . "A{$si}" . Videotex::INVERSE_ON . 'B', 2, true, false];
+        yield 'inverse set after SI' => [
+            Inversion::Inverse->code() . "A{$si}" . Inversion::Inverse->code() . 'B',
+            2,
+            true,
+            false,
+        ];
     }
 
     /**
@@ -135,12 +140,12 @@ final class UnderlineZonesTest extends TestCase
      */
     public static function underlineZones(): iterable
     {
-        $on = Videotex::UNDERLINE_ON;
-        $off = Videotex::UNDERLINE_OFF;
+        $on = Underlining::Underline->code();
+        $off = Underlining::NoUnderline->code();
         $so = Videotex::MOSAIC_SET;
         $si = Videotex::TEXT_SET;
-        $blue = Videotex::backgroundColor(Color::Blue);
-        $mask = Videotex::MASK_ON;
+        $blue = (new BackgroundColor(Color::Blue))->code();
+        $mask = Masking::Mask->code();
         // Row 10, column 3, and column 1
         $col3 = "\x1F\x4A\x43";
         $col1 = "\x1F\x4A\x41";
@@ -152,7 +157,7 @@ final class UnderlineZonesTest extends TestCase
         yield 'up to a delimiter' => ["{$on} A{$off} B", '.U..'];
         yield 'spaces in the zone' => ["{$on} A B", '.UUU'];
         // Both its columns a delimiter
-        yield 'a double-width delimiter' => [Videotex::SIZE_DOUBLE_WIDTH . "{$on} A", '..UU'];
+        yield 'a double-width delimiter' => [CharacterSize::DoubleWidth->code() . "{$on} A", '..UU'];
         yield 'up to a mosaic cell' => ["{$on} A{$so}\x7F{$si}B", '.U..'];
         yield 'up to an empty cell' => ["{$on} A" . Videotex::CURSOR_RIGHT . 'B', '.U .'];
         yield 'waiting after SO' => ["{$on}{$so}{$si} B", '.U'];
@@ -160,9 +165,9 @@ final class UnderlineZonesTest extends TestCase
         yield 'ESC Z in mosaic not waiting' => ["{$so}{$on}{$si} B", '..'];
         yield 'a background delimiting the same zone' => ["{$on} A{$blue} B", '.U.U'];
         yield 'masking delimiting the same zone' => ["{$on} A{$mask} B", '.U.U'];
-        yield 'unmasking delimiting the same zone' => ["{$on} A" . Videotex::MASK_OFF . ' B', '.U.U'];
+        yield 'unmasking delimiting the same zone' => ["{$on} A" . Masking::Unmask->code() . ' B', '.U.U'];
         // Nor does any other attribute
-        yield 'inverse not waiting' => ["{$on} A" . Videotex::INVERSE_ON . ' B', '.UUU'];
+        yield 'inverse not waiting' => ["{$on} A" . Inversion::Inverse->code() . ' B', '.UUU'];
         yield 'a positioning ending the zone a background delimits' => ["{$on} A{$col3}{$blue} B", '.U..'];
         // SO and SI draw nothing: B is in the zone, and the space after it
         yield 'a background in mosaic not waiting' => ["{$on} A{$so}{$blue}{$si}B C", '.UUUU'];
@@ -189,7 +194,7 @@ final class UnderlineZonesTest extends TestCase
      */
     public static function clearedUnderlineZones(): iterable
     {
-        $on = Videotex::UNDERLINE_ON;
+        $on = Underlining::Underline->code();
         $so = Videotex::MOSAIC_SET;
         $si = Videotex::TEXT_SET;
         $can = Videotex::CLEAR_LINE;
@@ -231,7 +236,7 @@ final class UnderlineZonesTest extends TestCase
         // Row 10, column 38: ESC Z, a space, A, B, then C wrapped to row 11
         $screen = Screen::of(Vdt::join(
             Vdt::position(new Position(row: 10, col: 38)),
-            new Vdt(Videotex::UNDERLINE_ON . ' ABC'),
+            new Vdt(Underlining::Underline->code() . ' ABC'),
         ));
 
         self::assertTrue($screen->cell(10, col: 40)?->attributes->isUnderlined());

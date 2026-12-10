@@ -123,8 +123,8 @@ final class ClearingTest extends TestCase
      */
     public static function clearedLines(): iterable
     {
-        $tall = Videotex::SIZE_DOUBLE_HEIGHT;
-        $wide = Videotex::SIZE_DOUBLE_WIDTH;
+        $tall = CharacterSize::DoubleHeight->code();
+        $wide = CharacterSize::DoubleWidth->code();
         /** @param non-negative-int $count */
         $spaces = static fn(int $count): string => str_repeat(' ', $count);
         /** @param non-negative-int $count */
@@ -140,7 +140,7 @@ final class ClearingTest extends TestCase
             ],
         ];
         yield 'double size' => [
-            "\x1F\x51\x41" . Videotex::SIZE_DOUBLE . 'AB' . Videotex::CLEAR_LINE,
+            "\x1F\x51\x41" . CharacterSize::Double->code() . 'AB' . Videotex::CLEAR_LINE,
             [
                 15 => $row('o'),
                 16 => 'AABB' . $spaces(36),
@@ -216,7 +216,12 @@ final class ClearingTest extends TestCase
         // column 30, then spaces a column wide in the underlined zone, as in MiniPavi's
         // emulator
         $screen = Screen::of(
-            new Vdt("\x1F\x40\x5E" . Videotex::SIZE_DOUBLE_WIDTH . Videotex::UNDERLINE_ON . Videotex::CLEAR_LINE),
+            new Vdt(
+                "\x1F\x40\x5E"
+                . CharacterSize::DoubleWidth->code()
+                . Underlining::Underline->code()
+                . Videotex::CLEAR_LINE,
+            ),
         );
 
         self::assertFalse($screen->cell(0, col: 30)?->attributes->isUnderlined());
@@ -232,12 +237,12 @@ final class ClearingTest extends TestCase
         // rest of the row is red (checked in MiniPavi's emulator)
         $screen = Screen::of(new Vdt(
             "\x1F\x48\x41x"
-            . Videotex::backgroundColor(Color::Blue)
+            . (new BackgroundColor(Color::Blue))->code()
             . ' '
             . Videotex::CLEAR_LINE
             . "\x1F\x49\x45"
-            . Videotex::SIZE_DOUBLE_HEIGHT
-            . Videotex::backgroundColor(Color::Red)
+            . CharacterSize::DoubleHeight->code()
+            . (new BackgroundColor(Color::Red))->code()
             . 'ABC'
             . Videotex::CLEAR_LINE,
         ));
@@ -251,7 +256,7 @@ final class ClearingTest extends TestCase
     {
         // An underlined zone from column 1 on rows 0, 1 and 24, a clear screen, then C and D
         // drawn in columns 3 and 4 of rows 1 and 24, and E after the zone of row 0
-        $zone = Videotex::UNDERLINE_ON . ' AB';
+        $zone = Underlining::Underline->code() . ' AB';
         $screen = Screen::of(
             new Vdt(
                 "\x1F\x40\x41{$zone}\x1F\x41\x41{$zone}\x1F\x58\x41{$zone}\x0C"

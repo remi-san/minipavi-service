@@ -11,6 +11,7 @@ use MiniPaviService\Minitel\ScreenSize;
 use MiniPaviService\Minitel\Terminal;
 use MiniPaviService\Page\Display\Text;
 use MiniPaviService\Page\Display\TextStyle;
+use MiniPaviService\Vdt\Screen\Attribute\BackgroundColor;
 use MiniPaviService\Vdt\Screen\Attribute\CharacterSize;
 use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Vdt;
@@ -441,7 +442,7 @@ final class TextTest extends TestCase
             $text,
             new Position(self::ROW, $col),
             $centered,
-            new TextStyle(Color::White, Color::Red, $size),
+            new TextStyle(Color::White, new BackgroundColor(Color::Red), $size),
             $fill,
         );
     }

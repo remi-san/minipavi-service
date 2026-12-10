@@ -6,11 +6,11 @@ namespace MiniPaviService\Tests\Vdt\Writing;
 
 use MiniPaviService\Minitel\Color;
 use MiniPaviService\Vdt\Screen\Attribute\Attribute;
+use MiniPaviService\Vdt\Screen\Attribute\BackgroundColor;
 use MiniPaviService\Vdt\Screen\Attribute\Masking;
 use MiniPaviService\Vdt\Screen\Attribute\Underlining;
 use MiniPaviService\Vdt\Screen\Attributes;
 use MiniPaviService\Vdt\Screen\Zone;
-use MiniPaviService\Vdt\Videotex;
 use MiniPaviService\Vdt\Writing\DelimiterAttributes;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -28,12 +28,12 @@ final class DelimiterAttributesTest extends TestCase
     public function testSendsTheUnderliningAloneWhenNothingDiffers(): void
     {
         self::assertSame(
-            Videotex::UNDERLINE_OFF,
+            Underlining::NoUnderline->code(),
             self::sent(new DelimiterAttributes(Zone::none(), Attributes::defaults(), Zone::none())),
         );
         $underlined = self::zone(Underlining::Underline, Color::Black, Masking::Unmask);
         self::assertSame(
-            Videotex::UNDERLINE_ON,
+            Underlining::Underline->code(),
             self::sent(new DelimiterAttributes($underlined, Attributes::defaults(), $underlined)),
         );
     }
@@ -43,11 +43,11 @@ final class DelimiterAttributesTest extends TestCase
         $zone = self::zone(Underlining::Underline, Color::Green, Masking::Mask);
 
         self::assertSame(
-            Videotex::backgroundColor(Color::Green) . Videotex::MASK_ON . Videotex::UNDERLINE_ON,
+            (new BackgroundColor(Color::Green))->code() . Masking::Mask->code() . Underlining::Underline->code(),
             self::sent(new DelimiterAttributes(Zone::none(), Attributes::defaults(), $zone)),
         );
         self::assertSame(
-            Videotex::backgroundColor(Color::Black) . Videotex::MASK_OFF . Videotex::UNDERLINE_OFF,
+            (new BackgroundColor(Color::Black))->code() . Masking::Unmask->code() . Underlining::NoUnderline->code(),
             self::sent(
                 new DelimiterAttributes($zone, Attributes::defaults()->withBackground(Color::Green), Zone::none()),
             ),
@@ -63,7 +63,7 @@ final class DelimiterAttributesTest extends TestCase
         $masked = self::zone(Underlining::NoUnderline, Color::Black, Masking::Mask);
 
         self::assertSame(
-            Videotex::MASK_ON,
+            Masking::Mask->code(),
             self::sent(new DelimiterAttributes(Zone::none(), Attributes::defaults(), $masked)),
         );
     }
@@ -77,17 +77,17 @@ final class DelimiterAttributesTest extends TestCase
         $blue = self::zone(Underlining::NoUnderline, Color::Blue, Masking::Unmask);
 
         self::assertSame(
-            Videotex::UNDERLINE_OFF,
+            Underlining::NoUnderline->code(),
             self::sent(
                 new DelimiterAttributes(Zone::none(), Attributes::defaults()->withBackground(Color::Blue), $blue),
             ),
         );
         self::assertSame(
-            Videotex::UNDERLINE_OFF,
+            Underlining::NoUnderline->code(),
             self::sent(new DelimiterAttributes($blue, Attributes::defaults(), Zone::none())),
         );
         self::assertSame(
-            Videotex::backgroundColor(Color::Blue),
+            (new BackgroundColor(Color::Blue))->code(),
             self::sent(new DelimiterAttributes($blue, Attributes::defaults(), $blue)),
         );
     }
@@ -99,7 +99,7 @@ final class DelimiterAttributesTest extends TestCase
     public function testComparesWithWhatWaitsInTheCursorsZone(): void
     {
         self::assertSame(
-            Videotex::MASK_OFF,
+            Masking::Unmask->code(),
             self::sent(
                 new DelimiterAttributes(
                     Zone::none()->withMaskWaiting(Masking::Mask),

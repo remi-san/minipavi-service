@@ -28,7 +28,7 @@ final readonly class KeyBuilder implements ElementBuilder
             $text,
             $attributes->position(),
             color: $attributes->color('color', default: Key::DEFAULT_COLOR),
-            bg: $attributes->optionalColor('bg'),
+            bg: $attributes->optionalBackground('bg'),
         );
     }
 }

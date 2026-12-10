@@ -10,7 +10,7 @@ namespace MiniPaviService\Vdt\Screen;
  *
  * @internal
  */
-final class G0Characters
+final readonly class G0Characters
 {
     // 0x7F, a full block: all six pixels in mosaic too, and how the error character (SUB)
     // is shown (Cell::shownBytes())

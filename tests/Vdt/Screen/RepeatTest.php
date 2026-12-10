@@ -118,7 +118,7 @@ final class RepeatTest extends TestCase
         // Two spaces two columns wide over AB, also two columns wide
         yield 'in double width' => [
             "\x1F\x42\x41"
-                . Videotex::SIZE_DOUBLE_WIDTH
+                . CharacterSize::DoubleWidth->code()
                 . 'AB'
                 . Videotex::CLEAR_LINE
                 . $back(4)
@@ -128,7 +128,13 @@ final class RepeatTest extends TestCase
         ];
         // Two spaces in double size over AB, on rows 4 and 5
         yield 'in double size' => [
-            "\x1F\x45\x41" . Videotex::SIZE_DOUBLE . 'AB' . Videotex::CLEAR_LINE . $back(4) . Videotex::REPEAT . "\x42",
+            "\x1F\x45\x41"
+                . CharacterSize::Double->code()
+                . 'AB'
+                . Videotex::CLEAR_LINE
+                . $back(4)
+                . Videotex::REPEAT
+                . "\x42",
             [4 => $spaces, 5 => $spaces],
         ];
         // An empty mosaic cell over the full one
@@ -174,7 +180,7 @@ final class RepeatTest extends TestCase
         ];
         // Two spaces two columns wide, then X in columns 5 and 6
         yield 'in double width' => [
-            "\x1F\x42\x41" . Videotex::SIZE_DOUBLE_WIDTH . Videotex::REPEAT . "\x42X",
+            "\x1F\x42\x41" . CharacterSize::DoubleWidth->code() . Videotex::REPEAT . "\x42X",
             [2 => '    XX' . str_repeat(' ', times: 34)],
         ];
     }
@@ -201,7 +207,7 @@ final class RepeatTest extends TestCase
             new Vdt(
                 Videotex::CLEAR_SCREEN
                 . "\x1F\x42\x41"
-                . Videotex::backgroundColor(Color::Blue)
+                . (new BackgroundColor(Color::Blue))->code()
                 . Videotex::REPEAT
                 . "\x42X",
             ),
@@ -217,14 +223,16 @@ final class RepeatTest extends TestCase
         // the rest of the row blue; REP: three spaces from column 3, the first one over the
         // delimiter, which uses up nothing waiting any more, so the row is black, as when
         // text is written there
-        $screen = Screen::of(new Vdt(
-            Videotex::CLEAR_SCREEN
-            . "\x1F\x42\x41AB"
-            . Videotex::backgroundColor(Color::Blue)
-            . Videotex::CLEAR_LINE
-            . Videotex::REPEAT
-            . "\x43",
-        ));
+        $screen = Screen::of(
+            new Vdt(
+                Videotex::CLEAR_SCREEN
+                . "\x1F\x42\x41AB"
+                . (new BackgroundColor(Color::Blue))->code()
+                . Videotex::CLEAR_LINE
+                . Videotex::REPEAT
+                . "\x43",
+            ),
+        );
 
         self::assertSame('AB' . str_repeat(' ', times: 38), $screen->line(2));
         self::assertSame(Color::Black, $screen->cell(row: 2, col: 4)?->attributes->background());

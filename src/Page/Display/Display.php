@@ -13,7 +13,7 @@ use MiniPaviService\Vdt\Vdt;
  */
 final readonly class Display
 {
-    /** @var Element[] */
+    /** @var array<Element> as given, keyed by name when given by name (only drawn in order) */
     private array $elements;
 
     public function __construct(Element ...$elements)

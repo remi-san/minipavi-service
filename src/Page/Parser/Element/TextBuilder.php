@@ -40,7 +40,7 @@ final readonly class TextBuilder implements ElementBuilder
             centered: $attributes->choice('align', values: ['left' => false, 'center' => true], default: false),
             style: new TextStyle(
                 color: $attributes->color('color'),
-                bg: $attributes->optionalColor('bg'),
+                bg: $attributes->optionalBackground('bg'),
                 size: $attributes->choice('size', values: self::SIZES, default: null),
             ),
             fill: $attributes->choice('fill', values: ['yes' => true, 'no' => false], default: false),

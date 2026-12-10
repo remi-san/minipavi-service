@@ -6,14 +6,15 @@ namespace MiniPaviService\Tests\Vdt\Writing;
 
 use MiniPaviService\Minitel\Color;
 use MiniPaviService\Vdt\Screen\Attribute\Attribute;
+use MiniPaviService\Vdt\Screen\Attribute\BackgroundColor;
 use MiniPaviService\Vdt\Screen\Attribute\Blinking;
 use MiniPaviService\Vdt\Screen\Attribute\CharacterSize;
 use MiniPaviService\Vdt\Screen\Attribute\Charset;
 use MiniPaviService\Vdt\Screen\Attribute\Inversion;
 use MiniPaviService\Vdt\Screen\Attribute\Masking;
+use MiniPaviService\Vdt\Screen\Attribute\TextColor;
 use MiniPaviService\Vdt\Screen\Attribute\Underlining;
 use MiniPaviService\Vdt\Screen\Attributes;
-use MiniPaviService\Vdt\Videotex;
 use MiniPaviService\Vdt\Writing\AttributeChanges;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -37,7 +38,7 @@ final class AttributeChangesTest extends TestCase
         $current = Attributes::defaults()->withForeground(Color::Red)->with(Blinking::Blink);
         $target = $current->with(Inversion::Inverse);
 
-        self::assertSame(Videotex::INVERSE_ON, self::sent(AttributeChanges::ofCharacters($current, $target)));
+        self::assertSame(Inversion::Inverse->code(), self::sent(AttributeChanges::ofCharacters($current, $target)));
     }
 
     public function testSendsTheAttributesThatDifferInTheirOrder(): void
@@ -53,23 +54,23 @@ final class AttributeChangesTest extends TestCase
             ->withForeground(Color::Green);
 
         self::assertSame(
-            Videotex::textColor(Color::Green)
-            . Videotex::backgroundColor(Color::Blue)
-            . Videotex::SIZE_DOUBLE_WIDTH
-            . Videotex::BLINK_ON
-            . Videotex::MASK_ON
-            . Videotex::UNDERLINE_ON
-            . Videotex::INVERSE_ON,
+            (new TextColor(Color::Green))->code()
+                . (new BackgroundColor(Color::Blue))->code()
+                . CharacterSize::DoubleWidth->code()
+                . Blinking::Blink->code()
+                . Masking::Mask->code()
+                . Underlining::Underline->code()
+                . Inversion::Inverse->code(),
             self::sent(AttributeChanges::ofCharacters($current, $target)),
         );
         self::assertSame(
-            Videotex::textColor(Color::White)
-            . Videotex::backgroundColor(Color::Black)
-            . Videotex::SIZE_NORMAL
-            . Videotex::BLINK_OFF
-            . Videotex::MASK_OFF
-            . Videotex::UNDERLINE_OFF
-            . Videotex::INVERSE_OFF,
+            (new TextColor(Color::White))->code()
+                . (new BackgroundColor(Color::Black))->code()
+                . CharacterSize::Normal->code()
+                . Blinking::Fixed->code()
+                . Masking::Unmask->code()
+                . Underlining::NoUnderline->code()
+                . Inversion::NoInverse->code(),
             self::sent(AttributeChanges::ofCharacters($target, $current)),
         );
     }
@@ -87,9 +88,9 @@ final class AttributeChangesTest extends TestCase
             ->with(Blinking::Blink);
         $mosaic = Attributes::defaults()->withCharset(Charset::Mosaic);
 
-        self::assertSame(Videotex::BLINK_OFF, self::sent(AttributeChanges::ofCharacters($text, $mosaic)));
+        self::assertSame(Blinking::Fixed->code(), self::sent(AttributeChanges::ofCharacters($text, $mosaic)));
         self::assertSame(
-            Videotex::SIZE_DOUBLE . Videotex::UNDERLINE_ON . Videotex::INVERSE_ON,
+            CharacterSize::Double->code() . Underlining::Underline->code() . Inversion::Inverse->code(),
             self::sent(AttributeChanges::ofCharacters($mosaic->with(Blinking::Blink), $text)),
         );
     }
@@ -102,7 +103,7 @@ final class AttributeChangesTest extends TestCase
         $wide = Attributes::defaults()->with(CharacterSize::DoubleWidth)->with(Inversion::Inverse);
 
         self::assertSame(
-            Videotex::SIZE_NORMAL . Videotex::INVERSE_OFF,
+            CharacterSize::Normal->code() . Inversion::NoInverse->code(),
             self::sent(AttributeChanges::ofCharacters($wide, Attributes::defaults())),
         );
     }

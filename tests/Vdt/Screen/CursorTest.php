@@ -171,7 +171,12 @@ final class CursorTest extends TestCase
         // XY, red, inverse, double width, then the sequence and A
         $screen = Screen::of(
             new Vdt(
-                'XY' . Videotex::ESC . "\x41" . Videotex::INVERSE_ON . Videotex::SIZE_DOUBLE_WIDTH . "{$sequence}A",
+                'XY'
+                . Videotex::ESC
+                . "\x41"
+                . Inversion::Inverse->code()
+                . CharacterSize::DoubleWidth->code()
+                . "{$sequence}A",
             ),
         );
 
@@ -268,7 +273,7 @@ final class CursorTest extends TestCase
         // Red and underline waiting at row 10, defaults on row 0, then LF: a space, the
         // delimiter starting the underline, and M in red, underlined
         $screen = Screen::of(
-            new Vdt("\x1F\x4A\x41" . Videotex::ESC . "\x41" . Videotex::UNDERLINE_ON . "\x1F\x40\x45L\x0A M"),
+            new Vdt("\x1F\x4A\x41" . Videotex::ESC . "\x41" . Underlining::Underline->code() . "\x1F\x40\x45L\x0A M"),
         );
 
         $status = $screen->cell(0, col: 5) ?? self::fail('Nothing at row 0, column 5');

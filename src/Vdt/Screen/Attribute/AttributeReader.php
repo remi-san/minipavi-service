@@ -10,7 +10,7 @@ use MiniPaviService\Vdt\Videotex;
 /**
  * Reads the Attribute ESC and a byte set: the one whose code they are
  */
-final class AttributeReader
+final readonly class AttributeReader
 {
     /**
      * The attribute ESC byte sets, or null if ESC byte is another sequence

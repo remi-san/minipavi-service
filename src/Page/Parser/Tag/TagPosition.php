@@ -36,7 +36,7 @@ final readonly class TagPosition
     /**
      * The children of a <foreach> here
      */
-    public function inLoop(): self
+    public function enteringLoop(): self
     {
         return new self($this->template, inLoop: true, topLevel: false, tagsBefore: $this->tagsBefore);
     }

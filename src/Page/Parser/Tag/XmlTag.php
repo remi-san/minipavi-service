@@ -111,13 +111,13 @@ final readonly class XmlTag
      *
      * @template T
      *
-     * @param callable(): T $check
+     * @param \Closure(): T $check
      *
      * @return T
      *
      * @throws PageXmlException
      */
-    public function check(callable $check): mixed
+    public function check(\Closure $check): mixed
     {
         try {
             return $check();

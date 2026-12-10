@@ -9,6 +9,7 @@ use MiniPaviService\Minitel\Color;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\Mask;
 use MiniPaviService\Minitel\Position;
+use MiniPaviService\Vdt\Screen\Attribute\BackgroundColor;
 
 /**
  * Attributes of an element of the page XML format, read typed: a value missing gets its
@@ -243,6 +244,18 @@ final readonly class AttributeValues
     public function optionalColor(string $name): ?Color
     {
         return $this->enum($name, ...Color::cases());
+    }
+
+    /**
+     * The background colour named by the attribute (as optionalColor()), or null if absent
+     *
+     * @throws PageXmlException for another value, naming the colours
+     */
+    public function optionalBackground(string $name): ?BackgroundColor
+    {
+        $color = $this->optionalColor($name);
+
+        return $color === null ? null : new BackgroundColor($color);
     }
 
     /**

@@ -5,12 +5,10 @@ declare(strict_types=1);
 namespace MiniPaviService\Vdt;
 
 use MiniPaviService\InvalidValueException;
-use MiniPaviService\Minitel\Color;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\ScreenSize;
 use MiniPaviService\Vdt\Screen\Attribute\Attribute;
-use MiniPaviService\Vdt\Screen\Attribute\BackgroundColor;
-use MiniPaviService\Vdt\Screen\Attribute\TextColor;
+use MiniPaviService\Vdt\Screen\Attribute\Blinking;
 
 /**
  * Videotex content: what is sent to the Minitel, carried as this value until the gateway
@@ -54,7 +52,9 @@ final readonly class Vdt
     }
 
     /**
-     * Sets attributes, in this order: ESC and the byte of each (Attribute::code())
+     * Sets attributes, in this order: ESC and the byte of each (Attribute::code()). A colour
+     * is one too: new TextColor($color), or new BackgroundColor($color), which applies from
+     * the next delimiter
      */
     public static function attributes(Attribute ...$attributes): self
     {
@@ -62,19 +62,12 @@ final readonly class Vdt
     }
 
     /**
-     * Sets the text (foreground) colour
+     * Sets an optional attribute (e.g. a text's size or background colour) as attributes()
+     * does: nothing for none
      */
-    public static function textColor(Color $color): self
+    public static function attributeIfAny(?Attribute $attribute): self
     {
-        return self::attributes(new TextColor($color));
-    }
-
-    /**
-     * Sets the background colour, which applies from the next delimiter; nothing for none
-     */
-    public static function backgroundColor(?Color $color): self
-    {
-        return $color === null ? new self() : self::attributes(new BackgroundColor($color));
+        return $attribute === null ? new self() : self::attributes($attribute);
     }
 
     /**
@@ -94,7 +87,7 @@ final readonly class Vdt
         return new self(
             self::position(new Position(row: 0))->bytes
             . G2::encode($text)
-            . Videotex::BLINK_OFF
+            . Blinking::Fixed->code()
             . Videotex::CLEAR_LINE
             . Videotex::CURSOR_DOWN,
         );

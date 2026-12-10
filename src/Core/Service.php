@@ -21,7 +21,7 @@ use Psr\Log\NullLogger;
  * route until a response responds to the gateway (RequestFlow). It owns the context. Without
  * I/O: the gateway client (MiniPaviClient) reads the request and sends the response.
  */
-final class Service implements Responder
+final readonly class Service implements Responder
 {
     private Messages $messages;
 

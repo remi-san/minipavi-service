@@ -4,22 +4,15 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Vdt;
 
-use MiniPaviService\Minitel\Color;
-use MiniPaviService\Vdt\Screen\Attribute\BackgroundColor;
-use MiniPaviService\Vdt\Screen\Attribute\Blinking;
-use MiniPaviService\Vdt\Screen\Attribute\CharacterSize;
 use MiniPaviService\Vdt\Screen\Attribute\Charset;
-use MiniPaviService\Vdt\Screen\Attribute\Inversion;
-use MiniPaviService\Vdt\Screen\Attribute\Masking;
-use MiniPaviService\Vdt\Screen\Attribute\TextColor;
-use MiniPaviService\Vdt\Screen\Attribute\Underlining;
 
 /**
- * Videotex codes, by name: control codes, attributes and sequences, most of them MiniPaviCli's
- * VDT_* constants (CodesTest checks them). position() and repeat() write the sequences
- * POSITION and REPEAT start.
+ * Videotex codes, by name: control codes and sequences, most of them MiniPaviCli's VDT_*
+ * constants (CodesTest checks them). position() and repeat() write the sequences POSITION and
+ * REPEAT start. An attribute (a colour, a size, inversion...) is written by its class, in
+ * Screen\Attribute (Vdt::attributes(), or its code())
  */
-final class Videotex
+final readonly class Videotex
 {
     // Cursor moves: BS, HT, LF, VT and CR
     public const CURSOR_LEFT = "\x08";
@@ -54,20 +47,6 @@ final class Videotex
     // CAN: clears the row from the cursor to its end, with the current background color
     public const CLEAR_LINE = "\x18";
     public const CURSOR_OFF = "\x14";
-    // Background and foreground colors swapped
-    public const INVERSE_ON = self::ESC . Inversion::Inverse->value;
-    public const INVERSE_OFF = self::ESC . Inversion::NoInverse->value;
-    public const UNDERLINE_ON = self::ESC . Underlining::Underline->value;
-    public const UNDERLINE_OFF = self::ESC . Underlining::NoUnderline->value;
-    public const BLINK_ON = self::ESC . Blinking::Blink->value;
-    public const BLINK_OFF = self::ESC . Blinking::Fixed->value;
-    // Masked: hidden until revealed
-    public const MASK_ON = self::ESC . Masking::Mask->value;
-    public const MASK_OFF = self::ESC . Masking::Unmask->value;
-    public const SIZE_NORMAL = self::ESC . CharacterSize::Normal->value;
-    public const SIZE_DOUBLE_HEIGHT = self::ESC . CharacterSize::DoubleHeight->value;
-    public const SIZE_DOUBLE_WIDTH = self::ESC . CharacterSize::DoubleWidth->value;
-    public const SIZE_DOUBLE = self::ESC . CharacterSize::Double->value;
     // Back to the standard character sets G0 and G1, after redefined characters (DRCS)
     public const RESET_CHARSETS = "\x1B\x28\x40\x1B\x29\x63";
 
@@ -102,21 +81,5 @@ final class Videotex
         }
 
         return $bytes;
-    }
-
-    /**
-     * Sets the text (foreground) color: ESC and the byte of its Screen\Attribute\TextColor
-     */
-    public static function textColor(Color $color): string
-    {
-        return (new TextColor($color))->code();
-    }
-
-    /**
-     * Sets the background color: ESC and the byte of its Screen\Attribute\BackgroundColor
-     */
-    public static function backgroundColor(Color $color): string
-    {
-        return (new BackgroundColor($color))->code();
     }
 }

@@ -13,7 +13,7 @@ use MiniPaviService\Vdt\Videotex;
  *
  * @internal
  */
-final class G2Characters
+final readonly class G2Characters
 {
     // What the Minitel shows for a G2 character it doesn't have
     private const UNKNOWN = '_';

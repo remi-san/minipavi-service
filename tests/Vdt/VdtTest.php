@@ -9,9 +9,11 @@ use MiniPaviService\Minitel\Color;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Tests\Support\Vdt\VdtFixtures;
 use MiniPaviService\Vdt\G2;
+use MiniPaviService\Vdt\Screen\Attribute\BackgroundColor;
 use MiniPaviService\Vdt\Screen\Attribute\Blinking;
 use MiniPaviService\Vdt\Screen\Attribute\CharacterSize;
 use MiniPaviService\Vdt\Screen\Attribute\Inversion;
+use MiniPaviService\Vdt\Screen\Attribute\TextColor;
 use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Vdt;
 use MiniPaviService\Vdt\Videotex;
@@ -114,7 +116,7 @@ final class VdtTest extends TestCase
     {
         $vdt = Vdt::position(new Position(row: 3))->append(
             Vdt::attributes(CharacterSize::DoubleWidth, Inversion::Inverse, Blinking::Blink, CharacterSize::Normal),
-            Vdt::textColor(Color::Red),
+            Vdt::attributes(new TextColor(Color::Red)),
             Vdt::text('a'),
         );
 
@@ -132,15 +134,24 @@ final class VdtTest extends TestCase
 
     public function testBackgroundColorAppliesFromTheNextDelimiter(): void
     {
-        $vdt = Vdt::position(new Position(row: 3))->append(Vdt::backgroundColor(Color::Blue), Vdt::text('a b'));
+        $vdt = Vdt::position(new Position(row: 3))->append(
+            Vdt::attributes(new BackgroundColor(Color::Blue)),
+            Vdt::text('a b'),
+        );
 
         $screen = Screen::of($vdt);
 
         self::assertSame(Color::Black, $screen->cell(3, 1)?->attributes->background());
         self::assertSame(Color::Blue, $screen->cell(3, 2)?->attributes->background());
         self::assertSame(Color::Blue, $screen->cell(3, 3)?->attributes->background());
-        // None: nothing written
-        self::assertTrue(Vdt::backgroundColor(null)->isEmpty());
+    }
+
+    public function testAnOptionalAttributeIsSetWhenGivenAndNothingIsWrittenForNone(): void
+    {
+        $vdt = Vdt::position(new Position(row: 3))->append(Vdt::attributeIfAny(Inversion::Inverse), Vdt::text('a'));
+
+        self::assertTrue(Screen::of($vdt)->cell(3, 1)?->attributes->isInverse());
+        self::assertTrue(Vdt::attributeIfAny(null)->isEmpty());
     }
 
     public function testClearLineClearsTheRowFromTheCursor(): void

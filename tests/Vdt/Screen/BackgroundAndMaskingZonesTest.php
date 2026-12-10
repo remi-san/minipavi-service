@@ -100,10 +100,10 @@ final class BackgroundAndMaskingZonesTest extends TestCase
         $so = Videotex::MOSAIC_SET;
         $si = Videotex::TEXT_SET;
         $can = Videotex::CLEAR_LINE;
-        $blue = Videotex::backgroundColor(Color::Blue);
-        $red = Videotex::backgroundColor(Color::Red);
-        $green = Videotex::backgroundColor(Color::Green);
-        $underline = Videotex::UNDERLINE_ON;
+        $blue = (new BackgroundColor(Color::Blue))->code();
+        $red = (new BackgroundColor(Color::Red))->code();
+        $green = (new BackgroundColor(Color::Green))->code();
+        $underline = Underlining::Underline->code();
         // Row 10, column 1
         $col1 = "\x1F\x4A\x41";
 
@@ -119,7 +119,7 @@ final class BackgroundAndMaskingZonesTest extends TestCase
         yield 'background SO applying the waiting background' => ["{$blue}A{$so}\x21", '.B'];
         yield 'background not waiting after SO' => ["{$blue}{$so}{$si} A", '..'];
         yield 'background not waiting after a positioning' => ["{$blue}{$col1} A", '..'];
-        yield 'background of a double-width delimiter' => [Videotex::SIZE_DOUBLE_WIDTH . "{$blue} A", 'BBBB'];
+        yield 'background of a double-width delimiter' => [CharacterSize::DoubleWidth->code() . "{$blue} A", 'BBBB'];
         // Set in mosaic, applied at once: the next delimiter takes it, not the text before it
         yield 'background set in mosaic, taken by a delimiter' => ["{$so}{$red}{$si}{$underline} A", 'RR'];
         yield 'background set in mosaic, not shown on text' => ["{$so}{$blue}{$si}A{$underline} C", '.BB'];
@@ -166,16 +166,16 @@ final class BackgroundAndMaskingZonesTest extends TestCase
     {
         $so = Videotex::MOSAIC_SET;
         $si = Videotex::TEXT_SET;
-        $mask = Videotex::MASK_ON;
+        $mask = Masking::Mask->code();
 
         yield 'masking waiting for a delimiter' => ["{$mask}AB", '..'];
         yield 'masking across a mosaic cell' => ["{$mask} A{$so}\x21{$si}B", '.MMM'];
-        yield 'masking up to a delimiter unmasking' => ["{$mask} A" . Videotex::MASK_OFF . ' B', '.MM.'];
+        yield 'masking up to a delimiter unmasking' => ["{$mask} A" . Masking::Unmask->code() . ' B', '.MM.'];
         yield 'masking kept by a delimiter of another attribute' => [
-            "{$mask} A" . Videotex::backgroundColor(Color::Blue) . ' B',
+            "{$mask} A" . (new BackgroundColor(Color::Blue))->code() . ' B',
             '.MMM',
         ];
-        yield 'masking with a background' => [Videotex::backgroundColor(Color::Blue) . "{$mask} A", '.M'];
+        yield 'masking with a background' => [(new BackgroundColor(Color::Blue))->code() . "{$mask} A", '.M'];
         yield 'masking across an empty cell' => ["{$mask} A" . Videotex::CURSOR_RIGHT . 'B', '.M M'];
         // Waiting in mosaic, for a text space
         yield 'masking waiting in mosaic for a text space' => ["{$mask}{$so}\x21{$si} A{$so}\x21", '..MM'];
@@ -214,10 +214,10 @@ final class BackgroundAndMaskingZonesTest extends TestCase
     {
         $so = Videotex::MOSAIC_SET;
         $si = Videotex::TEXT_SET;
-        $underline = Videotex::UNDERLINE_ON;
-        $red = Videotex::backgroundColor(Color::Red);
-        $blue = Videotex::backgroundColor(Color::Blue);
-        $mask = Videotex::MASK_ON;
+        $underline = Underlining::Underline->code();
+        $red = (new BackgroundColor(Color::Red))->code();
+        $blue = (new BackgroundColor(Color::Blue))->code();
+        $mask = Masking::Mask->code();
 
         yield 'underline after a mosaic cell' => ["{$so}{$red}\x7F{$si}{$underline} A", 'RRR', '..U'];
         yield 'underline after a mosaic cell, along the zone' => [
@@ -232,7 +232,7 @@ final class BackgroundAndMaskingZonesTest extends TestCase
             '.UUUU',
         ];
         yield 'underline after a red mosaic cell on black' => [
-            "{$so}" . Videotex::textColor(Color::Red) . "\x7F{$si}{$underline} AAAA",
+            "{$so}" . (new TextColor(Color::Red))->code() . "\x7F{$si}{$underline} AAAA",
             '......',
             '..UUUU',
         ];
@@ -294,7 +294,7 @@ final class BackgroundAndMaskingZonesTest extends TestCase
         // Row 10, column 39: blue, masking, a space, A, then B wrapped to row 11
         $screen = Screen::of(Vdt::join(
             Vdt::position(new Position(row: 10, col: 39)),
-            new Vdt(Videotex::backgroundColor(Color::Blue) . Videotex::MASK_ON . ' AB'),
+            new Vdt((new BackgroundColor(Color::Blue))->code() . Masking::Mask->code() . ' AB'),
         ));
 
         $a = $screen->cell(10, col: 40) ?? self::fail('Nothing at row 10, column 40');

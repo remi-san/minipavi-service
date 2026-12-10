@@ -7,6 +7,7 @@ namespace MiniPaviService\Tests\Vdt\Screen;
 use MiniPaviService\Minitel\Color;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Span;
+use MiniPaviService\Vdt\Screen\Attribute\TextColor;
 use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Vdt;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -22,7 +23,7 @@ final class BlankedTest extends TestCase
     {
         $screen = Screen::of(Vdt::join(
             Vdt::position(new Position(2, 1)),
-            Vdt::textColor(Color::Red),
+            Vdt::attributes(new TextColor(Color::Red)),
             Vdt::text('ABCDEF'),
             Vdt::position(new Position(3, 1)),
             Vdt::text('GHIJ'),

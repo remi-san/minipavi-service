@@ -9,7 +9,9 @@ use MiniPaviService\Minitel\Color;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\ScreenSize;
 use MiniPaviService\Minitel\Terminal;
+use MiniPaviService\Vdt\Screen\Attribute\BackgroundColor;
 use MiniPaviService\Vdt\Screen\Attribute\CharacterSize;
+use MiniPaviService\Vdt\Screen\Attribute\TextColor;
 use MiniPaviService\Vdt\Screen\Attributes;
 use MiniPaviService\Vdt\Vdt;
 
@@ -50,14 +52,13 @@ final readonly class Text implements Element
 
     public function toVdt(Terminal $terminal): Vdt
     {
-        $size = $this->style->size;
         [$start, $spaces] = $this->lead();
 
         return Vdt::join(
             Vdt::position(new Position($this->position->row, $start)),
-            $size === null ? new Vdt() : Vdt::attributes($size),
-            Vdt::backgroundColor($this->style->bg),
-            Vdt::textColor($this->style->color),
+            Vdt::attributeIfAny($this->style->size),
+            Vdt::attributeIfAny($this->style->bg),
+            Vdt::attributes(new TextColor($this->style->color)),
             Vdt::text(str_repeat(' ', $spaces)),
             Vdt::text($this->text),
             $this->after($this->next($start, $spaces)),
@@ -116,17 +117,15 @@ final readonly class Text implements Element
     {
         $charWidth = $this->charWidth();
         if ($this->fill) {
-            $size = $this->style->size;
-
             return $next > ScreenSize::COLS
                 ? new Vdt()
-                : Vdt::join($size === null ? new Vdt() : Vdt::attributes($size->narrowed()), Vdt::clearLine());
+                : Vdt::join(Vdt::attributeIfAny($this->style->size?->narrowed()), Vdt::clearLine());
         }
         if ($this->style->bg === null || ($next + $charWidth - 1) > ScreenSize::COLS) {
             return new Vdt();
         }
 
-        return Vdt::backgroundColor(Color::Black)->append(Vdt::text(' '));
+        return Vdt::attributes(new BackgroundColor(Color::Black))->append(Vdt::text(' '));
     }
 
     /**

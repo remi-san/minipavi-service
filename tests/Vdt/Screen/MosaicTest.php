@@ -91,7 +91,7 @@ final class MosaicTest extends TestCase
         // so B is at normal size, 1 row down (checked in MiniPavi's emulator)
         $screen = Screen::of(Vdt::join(
             Vdt::position(new Position(row: 10, col: 40)),
-            new Vdt(Videotex::MOSAIC_SET . Videotex::SIZE_DOUBLE_HEIGHT . Videotex::TEXT_SET . 'AB'),
+            new Vdt(Videotex::MOSAIC_SET . CharacterSize::DoubleHeight->code() . Videotex::TEXT_SET . 'AB'),
         ));
 
         $b = $screen->cell(11, col: 1) ?? self::fail('Nothing at row 11, column 1');
@@ -114,7 +114,7 @@ final class MosaicTest extends TestCase
         $screen = Screen::of(
             new Vdt(
                 Videotex::MOSAIC_SET
-                . Videotex::UNDERLINE_ON
+                . Underlining::Underline->code()
                 . Videotex::ESC
                 . "\x41\x7F"
                 . Videotex::MOSAIC_SET
@@ -131,7 +131,9 @@ final class MosaicTest extends TestCase
 
     public function testUnderlinedTextIsntSeparated(): void
     {
-        $a = Screen::of(new Vdt(Videotex::UNDERLINE_ON . ' A'))->cell(1, col: 2) ?? self::fail('Nothing at column 2');
+        $a = Screen::of(new Vdt(Underlining::Underline->code() . ' A'))->cell(1, col: 2) ?? self::fail(
+            'Nothing at column 2',
+        );
 
         self::assertTrue($a->attributes->isUnderlined());
         self::assertFalse($a->attributes->isSeparated());
@@ -145,10 +147,10 @@ final class MosaicTest extends TestCase
      */
     public static function discardedInMosaic(): iterable
     {
-        yield 'double height' => [Videotex::SIZE_DOUBLE_HEIGHT];
-        yield 'double width' => [Videotex::SIZE_DOUBLE_WIDTH];
-        yield 'double size' => [Videotex::SIZE_DOUBLE];
-        yield 'inverse' => [Videotex::INVERSE_ON];
+        yield 'double height' => [CharacterSize::DoubleHeight->code()];
+        yield 'double width' => [CharacterSize::DoubleWidth->code()];
+        yield 'double size' => [CharacterSize::Double->code()];
+        yield 'inverse' => [Inversion::Inverse->code()];
     }
 
     #[DataProvider('discardedInMosaic')]
@@ -172,14 +174,16 @@ final class MosaicTest extends TestCase
      */
     public function testColorsBlinkingAndSeparationApplyAtOnceInMosaic(): void
     {
-        $screen = Screen::of(new Vdt(
-            Videotex::MOSAIC_SET
-            . Videotex::textColor(Color::Red)
-            . Videotex::BLINK_ON
-            . Videotex::backgroundColor(Color::Blue)
-            . Videotex::UNDERLINE_ON
-            . "\x7F",
-        ));
+        $screen = Screen::of(
+            new Vdt(
+                Videotex::MOSAIC_SET
+                . (new TextColor(Color::Red))->code()
+                . Blinking::Blink->code()
+                . (new BackgroundColor(Color::Blue))->code()
+                . Underlining::Underline->code()
+                . "\x7F",
+            ),
+        );
 
         $cell = $screen->cell(1, col: 1) ?? self::fail('Nothing at column 1');
         self::assertSame(Color::Red, $cell->attributes->foreground());
