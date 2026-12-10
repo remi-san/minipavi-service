@@ -307,6 +307,9 @@ final class ClearScreensTest extends TestCase
 
             return memory_get_peak_usage() - $before;
         };
+        // Once first, so that the classes it loads, depending on the tests run before, don't
+        // count in the text's
+        $peak('A');
         $text = $peak('A');
 
         self::assertLessThan(2 * $text, $peak("A\x12\x7F"));
