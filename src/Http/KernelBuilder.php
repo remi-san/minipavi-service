@@ -198,23 +198,36 @@ final readonly class KernelBuilder
      */
     public function build(): Kernel
     {
-        $signer = $this->serviceWiring->chosenSigner($this->logger) ?? throw new \LogicException(
-            'No key signing the context: give one (withContextKey()), or say it is not signed (withUnsignedContext())',
-        );
+        $service = $this->buildService()->service;
         $origin = $this->handlerWiring->chosenOrigin($this->logger) ?? throw new \LogicException(
             'No URL of the service: give it (withServiceUrl()), or say it is taken from the request (withServiceUrlFromRequest())',
         );
         $psr17 = new Psr17Factory();
 
         return new Kernel(
-            $this->handlerWiring->handler(
-                $this->serviceWiring->wired($signer, $this->logger)->service,
-                $origin,
-                $this->logger,
-            ),
+            $this->handlerWiring->handler($service, $origin, $this->logger),
             new ServerRequestCreator($psr17, $psr17, $psr17, $psr17),
             new ResponseEmitter(),
         );
+    }
+
+    /**
+     * The Service the Kernel runs (build()), and the serializer of its contexts, to run it
+     * without HTTP: e.g. in a functional test (ServiceTester) or a worker. It needs no URL of
+     * the service, which only the clients use
+     *
+     * @throws \LogicException without a key signing the context, nor withUnsignedContext()
+     * @throws MessagesException if the messages miss some of the framework's
+     * @throws InvalidValueException if the max page changes are negative (Sessions), or the
+     *                               context's lifetime under a second or over a year with a key
+     */
+    public function buildService(): WiredService
+    {
+        $signer = $this->serviceWiring->chosenSigner($this->logger) ?? throw new \LogicException(
+            'No key signing the context: give one (withContextKey()), or say it is not signed (withUnsignedContext())',
+        );
+
+        return $this->serviceWiring->wired($signer, $this->logger);
     }
 
     /**
