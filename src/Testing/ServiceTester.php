@@ -109,7 +109,8 @@ final class ServiceTester
      * Expects the next action (connect(), press(), disconnect()) to fail with an exception of
      * this class, which the service responds to with its error message: the action then
      * doesn't rethrow it, and fails if the service doesn't fail, or fails with another. Only
-     * the next action: the one after it fails on an error again
+     * the next action: the one after it fails on an error again. The expectation is checked by
+     * that action only: without one, the test isn't failed for it
      *
      * @param class-string<\Throwable> $class
      */
@@ -172,8 +173,10 @@ final class ServiceTester
                 $this->terminal,
             ),
         );
-        $this->reportErrors();
-        Assert::assertNull($response, self::DISCONNECTION_RESPONDED);
+        // A failed disconnection gets the error response
+        if (!$this->reportErrors()) {
+            Assert::assertNull($response, self::DISCONNECTION_RESPONDED);
+        }
 
         return $this;
     }
@@ -299,9 +302,11 @@ final class ServiceTester
      * request's own (the one responding to it may follow), is rethrown when no error was
      * expected
      *
+     * @return bool whether the service failed, as expected
+     *
      * @throws \Throwable the exception the service failed with, unless expected
      */
-    private function reportErrors(): void
+    private function reportErrors(): bool
     {
         $errors = $this->errors->takeErrors();
         $expected = $this->expectedError;
@@ -311,10 +316,12 @@ final class ServiceTester
                 throw $errors[0];
             }
 
-            return;
+            return false;
         }
         Assert::assertNotSame([], $errors, self::NO_ERROR);
         Assert::assertInstanceOf($expected, $errors[0], self::OTHER_ERROR . ': ' . $errors[0]->getMessage());
+
+        return true;
     }
 
     /**

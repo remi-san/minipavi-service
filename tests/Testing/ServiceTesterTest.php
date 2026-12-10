@@ -364,6 +364,27 @@ final class ServiceTesterTest extends TestCase
         ServiceTester::for($this->builder->withLogger($logger))->connect()->disconnect();
     }
 
+    public function testExpectsADisconnectionToFail(): void
+    {
+        // The service's logger fails on the disconnection, which the service responds to
+        $logger = new class extends AbstractLogger {
+            /**
+             * @param array<mixed> $context
+             */
+            public function log($level, string|\Stringable $message, array $context = []): void
+            {
+                if ((string) $message === 'Disconnection') {
+                    throw new \DomainException('Failing');
+                }
+            }
+        };
+
+        ServiceTester::for($this->builder->withLogger($logger))
+            ->connect()
+            ->expectError(\DomainException::class)
+            ->disconnect();
+    }
+
     public function testAnExpectedErrorShowsTheErrorMessage(): void
     {
         $this->tester
