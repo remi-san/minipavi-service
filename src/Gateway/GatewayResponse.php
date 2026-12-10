@@ -15,15 +15,16 @@ use MiniPaviService\Vdt\Vdt;
  */
 final readonly class GatewayResponse
 {
-    // The characters of the context the gateway gives back: MiniPaviCli::send() cuts the rest,
-    // and the next request's context couldn't be read (its signature wouldn't match, or its
-    // JSON would be cut)
-    private const MAX_CONTEXT_LENGTH = 65_000;
+    // The characters of the context the gateway gives back: it keeps 64,000 of them and cuts the
+    // rest (MiniPavi 1.6.1, MiniPavi::processResponseFromService(), under MiniPaviCli::send()'s
+    // 65,000), and the next request's context couldn't be read (its signature wouldn't match, or
+    // its JSON would be cut)
+    private const MAX_CONTEXT_LENGTH = 64_000;
 
     /**
      * @param Vdt $vdt Videotex content, stringified by MiniPaviCliGateway only
      * @param string $context serialized and signed context (ContextSerializer::serialize()),
-     *                        given back with the next request; 65,000 characters at most
+     *                        given back with the next request; 64,000 characters at most
      * @param Command $command what the gateway does next (e.g. reading an input field,
      *                         Page::inputCommand()); by default, waits for a key, then calls
      *                         this service

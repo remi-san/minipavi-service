@@ -330,7 +330,7 @@ final class RecordingService
             QueryParameters::class,
             static fn(Request $request) => new DisplayPage(
                 new Vdt('hoarding'),
-                parameters: new QueryParameters(str_repeat('a', times: 65_000)),
+                parameters: new QueryParameters(str_repeat('a', times: 64_000)),
             ),
         ));
 

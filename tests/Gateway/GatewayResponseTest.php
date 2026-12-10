@@ -16,15 +16,15 @@ final class GatewayResponseTest extends TestCase
 {
     public function testTheContextCanBeAsLongAsTheGatewayGivesBack(): void
     {
-        $context = str_repeat('a', times: 65_000);
+        $context = str_repeat('a', times: 64_000);
 
         self::assertSame($context, (new GatewayResponse(new Vdt(), $context))->context);
     }
 
     public function testTheContextIsCountedInCharactersAsTheGatewayCountsIt(): void
     {
-        // 65,000 characters, 130,000 bytes: given back whole
-        $context = str_repeat('é', times: 65_000);
+        // 64,000 characters, 128,000 bytes: given back whole
+        $context = str_repeat('é', times: 64_000);
 
         self::assertSame($context, (new GatewayResponse(new Vdt(), $context))->context);
     }
@@ -51,9 +51,9 @@ final class GatewayResponseTest extends TestCase
         // The gateway would cut it, and the next request's context couldn't be read
         $this->expectException(InvalidValueException::class);
         $this->expectExceptionMessage(
-            'The context is 65001 characters long, more than the 65000 the gateway gives back: keep less in the controllers\' parameters',
+            'The context is 64001 characters long, more than the 64000 the gateway gives back: keep less in the controllers\' parameters',
         );
 
-        new GatewayResponse(new Vdt(), str_repeat('é', times: 65_001));
+        new GatewayResponse(new Vdt(), str_repeat('é', times: 64_001));
     }
 }

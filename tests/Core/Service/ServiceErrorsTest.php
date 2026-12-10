@@ -149,7 +149,7 @@ final class ServiceErrorsTest extends TestCase
 
         self::assertStringContainsString(RecordingService::errorMessage(), RecordingService::line0($response));
         self::assertStringContainsString(
-            'more than the 65000 the gateway gives back',
+            'more than the 64000 the gateway gives back',
             $this->service->error()->getMessage(),
         );
         self::assertSame(
