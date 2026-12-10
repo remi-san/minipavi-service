@@ -108,6 +108,7 @@ final class InvalidPagesTest extends TestCase
         yield from self::inputErrors();
         yield from self::formErrors();
         yield from self::fileErrors();
+        yield from self::placeholderErrors();
     }
 
     #[DataProvider('invalidPages')]
@@ -480,6 +481,44 @@ final class InvalidPagesTest extends TestCase
         yield 'form: a mask that is not ASCII' => [
             '<page type="static"><form><input name="a" mask="é"/></form></page>',
             'f.xml line 1: <input>: mask: A mask is one character from space to ~ (U+0020 to U+007E), not "é"',
+        ];
+    }
+
+    /**
+     * A {{...}} that isn't a placeholder, in any tag's attributes or text: shown as it is
+     * otherwise, as messages refuse it
+     *
+     * @return iterable<string, array{string, string}>
+     */
+    private static function placeholderErrors(): iterable
+    {
+        yield 'malformed placeholder in a text, the first one named' => [
+            "<page type=\"template\">\n<text row=\"2\">Hi {{user-name}} {{1}}</text></page>",
+            'f.xml line 2: <text>: {{user-name}} is not a placeholder',
+        ];
+        yield 'malformed placeholder in a text of a static page' => [
+            "<page type=\"static\">\n<text row=\"2\">Code {{1}}</text></page>",
+            'f.xml line 2: <text>: {{1}} is not a placeholder',
+        ];
+        yield 'malformed placeholder after a valid one' => [
+            '<page type="template"><text row="2">{{user}} {{user.}}</text></page>',
+            'f.xml line 1: <text>: {{user.}} is not a placeholder',
+        ];
+        yield 'malformed placeholder in an attribute' => [
+            '<page type="template"><text row="2" color="{{ 1color }}">x</text></page>',
+            'f.xml line 1: <text>: {{ 1color }} is not a placeholder',
+        ];
+        yield 'malformed placeholder in an input' => [
+            '<page type="static"><input row="{{r-1}}"/></page>',
+            'f.xml line 1: <input>: {{r-1}} is not a placeholder',
+        ];
+        yield 'malformed placeholder in a field of a form' => [
+            "<page type=\"static\"><form>\n<input name=\"{{a b}}\"/></form></page>",
+            'f.xml line 2: <input>: {{a b}} is not a placeholder',
+        ];
+        yield 'malformed placeholder in a loop' => [
+            "<page type=\"template\"><foreach items=\"games\" as=\"game\">\n<key>{{game-name}}</key></foreach></page>",
+            'f.xml line 2: <key>: {{game-name}} is not a placeholder',
         ];
     }
 

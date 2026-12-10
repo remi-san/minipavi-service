@@ -135,6 +135,11 @@ final class PageXsdTest extends TestCase
         'endkeys in an if and its opposite',
         'message of no service',
         'message with a malformed placeholder',
+        'malformed placeholder in a text, the first one named',
+        'malformed placeholder in a text of a static page',
+        'malformed placeholder after a valid one',
+        'malformed placeholder in a field of a form',
+        'malformed placeholder in a loop',
     ];
 
     private const SHOULD_BE_REFUSED = 'the schema should refuse it';

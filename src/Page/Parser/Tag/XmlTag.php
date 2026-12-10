@@ -27,6 +27,10 @@ final readonly class XmlTag
 
     /**
      * @param string $file name of the page file it is in, in error messages
+     *
+     * @throws PageXmlException with its location, for a {{...}} that isn't a placeholder in
+     *                          one of its attributes or its text (Placeholders::check()),
+     *                          which would be shown as it is
      */
     public function __construct(
         public string $name,
@@ -36,6 +40,11 @@ final readonly class XmlTag
         $this->attributes = XmlElements::attributes($element);
         $this->text = (string) $element;
         $this->location = XmlLocation::of($element, $file);
+        $this->check(function (): void {
+            foreach ([...$this->attributes, $this->text] as $value) {
+                Placeholders::check($value);
+            }
+        });
     }
 
     /**
