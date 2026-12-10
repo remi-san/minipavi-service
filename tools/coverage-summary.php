@@ -15,27 +15,18 @@ if ($file === '') {
     exit(2);
 }
 
-$clover = is_file($file) ? simplexml_load_file($file) : false;
+require __DIR__ . '/clover.php';
 
-if (!$clover instanceof SimpleXMLElement) {
-    fwrite(STDERR, data: "{$file}: no Clover coverage report, or no metrics in it\n");
-    exit(2);
-}
+$project = clover_project($file);
+$metrics = $project->metrics;
 
-$metrics = $clover->xpath('/coverage/project/metrics');
-
-if ($metrics === null || $metrics === false || $metrics === []) {
-    fwrite(STDERR, data: "{$file}: no Clover coverage report, or no metrics in it\n");
-    exit(2);
-}
-
-$lines = (int) $metrics[0]['statements'];
-$covered = (int) $metrics[0]['coveredstatements'];
-$methods = (int) $metrics[0]['methods'];
-$coveredMethods = (int) $metrics[0]['coveredmethods'];
-$classes = (int) $metrics[0]['classes'];
+$lines = (int) $metrics['statements'];
+$covered = (int) $metrics['coveredstatements'];
+$methods = (int) $metrics['methods'];
+$coveredMethods = (int) $metrics['coveredmethods'];
+$classes = (int) $metrics['classes'];
 $coveredClasses = 0;
-$classMetrics = $clover->xpath('/coverage/project/package/file/class/metrics');
+$classMetrics = $project->xpath('package/file/class/metrics');
 
 if ($classMetrics !== false && $classMetrics !== null) {
     foreach ($classMetrics as $classMetric) {
@@ -47,9 +38,9 @@ if ($classMetrics !== false && $classMetrics !== null) {
         }
     }
 }
-$linePercentage = $lines === 0 ? 100.0 : (100 * $covered) / $lines;
-$methodPercentage = $methods === 0 ? 100.0 : (100 * $coveredMethods) / $methods;
-$classPercentage = $classes === 0 ? 100.0 : (100 * $coveredClasses) / $classes;
+$linePercentage = covered_percentage($covered, $lines);
+$methodPercentage = covered_percentage($coveredMethods, $methods);
+$classPercentage = covered_percentage($coveredClasses, $classes);
 
 echo "| Lines | Methods | Classes |\n";
 echo "|---|---|---|\n";
