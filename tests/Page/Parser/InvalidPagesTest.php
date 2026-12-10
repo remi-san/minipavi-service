@@ -280,6 +280,15 @@ final class InvalidPagesTest extends TestCase
             '<page type="template"><foreach items="a" as="a-b"/></page>',
             'f.xml line 1: <foreach>: as="a-b" must be a variable name, other than loop',
         ];
+        // Found while parsing, with the file and line, not when displayed
+        yield 'foreach items as a placeholder' => [
+            '<page type="template"><foreach items="{{list}}" as="b"/></page>',
+            'f.xml line 1: <foreach>: items="{{list}}" must be a variable',
+        ];
+        yield 'foreach items of two variables' => [
+            '<page type="template"><foreach items="a b" as="c"/></page>',
+            'f.xml line 1: <foreach>: items="a b" must be a variable',
+        ];
         yield 'if in a static page' => [
             '<page type="static"><if test="x"/></page>',
             'f.xml line 1: <if>: only in a page of type="template"',
