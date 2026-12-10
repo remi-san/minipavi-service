@@ -19,11 +19,15 @@ rejects:
   - <foreach as="loop">;
   - positions past the screen once added up (col + length past column 40, a <key>'s
     label past column 40, an <endkey> whose labels, its own message's and Shift's, don't
-    fit on a row, a row relative to a <foreach> item, an input's lines past row 24);
+    fit on a row, a <text> past column 40, a row relative to a <foreach> item, an input's
+    lines past row 24);
+  - a <text size> the Minitel draws at normal size on its row: any but normal on row 0,
+    double-height or double on row 1;
   - a mask on an <input> of several lines;
   - a <line char> that the Minitel shows as several characters (ß as ss, € as EUR);
   - an <image> on row 0 (the status line) outside a <foreach>;
-  - a {{...}} that isn't a placeholder (e.g. {{1}}) in a <message>;
+  - a {{...}} that isn't a placeholder (e.g. {{1}}) in the text of an element, or in an
+    attribute taking any text (a field's name);
   - values a placeholder is replaced with, only known when the page is displayed.
 
 Unknown elements and attributes are rejected, which the parser does for elements only.
@@ -202,7 +206,7 @@ StandardElements' constructor or its without()) is still described here, as the 
 
 	<xs:complexType name="text">
 		<xs:annotation>
-			<xs:documentation>Text, from row, col</xs:documentation>
+			<xs:documentation>Text, from row, col, ending in column 40 at the latest (counting the space before a bg, and two columns per character in double width or double size); in a template, checked once its placeholders are replaced</xs:documentation>
 		</xs:annotation>
 		<xs:simpleContent>
 			<xs:extension base="xs:string">
@@ -229,7 +233,11 @@ StandardElements' constructor or its without()) is still described here, as the 
 					</xs:annotation>
 				</xs:attribute>
 				<xs:attribute name="bg" type="color"/>
-				<xs:attribute name="size" type="size"/>
+				<xs:attribute name="size" type="size">
+					<xs:annotation>
+						<xs:documentation>default normal; none but normal on row 0, nor double-height or double on row 1, where the Minitel draws it at normal size</xs:documentation>
+					</xs:annotation>
+				</xs:attribute>
 				<xs:attribute name="fill" type="yesNo">
 					<xs:annotation>
 						<xs:documentation>yes: paints the rest of the row with bg (default no)</xs:documentation>
