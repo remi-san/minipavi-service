@@ -131,6 +131,18 @@ final class TemplateErrorsTest extends TestCase
             ['back' => 'Retour'],
             "list.xml line 2: <key>: Key 'Retour' doesn't fit on its row: from column 34, its label would end in column 41, past column 40",
         ];
+        yield 'a text whose data takes it past the last column' => [
+            '<text row="3" col="30">Joueur {{name}}</text>',
+            ['name' => 'Harbour'],
+            "list.xml line 2: <text>: Text 'Joueur Harbour' doesn't fit on its row: it would end in column 43, past column 40",
+        ];
+        // Inside a <foreach>, the row of a text is known only when its item is drawn: read
+        // without error, though it has no placeholder
+        yield 'a tall text in a loop, its item on row 1' => [
+            '<foreach items="games" as="game" row="1"><text row="0" size="double-height">Jeu</text></foreach>',
+            ['games' => ['Harbour']],
+            "list.xml line 2: <text>: Text 'Jeu' can't be two rows high on row 1: the Minitel draws it at normal height there",
+        ];
         yield 'a condition on an unknown variable' => [
             '<if test="!user.name"><text row="1">Anonymous</text></if>',
             ['user' => []],

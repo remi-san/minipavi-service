@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Page\Display;
 
+use MiniPaviService\InvalidValueException;
 use MiniPaviService\Minitel\Color;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\ScreenSize;
@@ -25,6 +26,10 @@ final readonly class Text implements Element
      * @param TextStyle $style its colour, background colour and size
      * @param bool $fill paints the rest of the row (and, when centered, the start of the row)
      *                   with the style's background colour
+     *
+     * @throws InvalidValueException for a text going past the last column, which would wrap
+     *                               onto the next row, or of a size the Minitel discards on its
+     *                               row (TextStyle::checkSizeOn())
      */
     public function __construct(
         private string $text,
@@ -32,16 +37,21 @@ final readonly class Text implements Element
         private bool $centered,
         private TextStyle $style,
         private bool $fill,
-    ) {}
+    ) {
+        $style->checkSizeOn($position->row, $text);
+        [$start, $spaces] = $this->lead();
+        $end = $this->next($start, $spaces) - 1;
+        if ($end > ScreenSize::COLS) {
+            throw new InvalidValueException(
+                "Text '{$text}' doesn't fit on its row: it would end in column {$end}, past column " . ScreenSize::COLS,
+            );
+        }
+    }
 
     public function toVdt(Terminal $terminal): Vdt
     {
-        // Characters of double width take two columns each
         $size = $this->style->size;
-        $charWidth = Attributes::defaults()
-            ->with($size ?? CharacterSize::Normal)
-            ->width();
-        [$start, $spaces] = $this->lead($charWidth);
+        [$start, $spaces] = $this->lead();
 
         return Vdt::join(
             Vdt::position(new Position($this->position->row, $start)),
@@ -50,8 +60,27 @@ final readonly class Text implements Element
             Vdt::textColor($this->style->color),
             Vdt::text(str_repeat(' ', $spaces)),
             Vdt::text($this->text),
-            $this->after($start + (($spaces + Vdt::textLength($this->text)) * $charWidth), $charWidth),
+            $this->after($this->next($start, $spaces)),
         );
+    }
+
+    /**
+     * Columns of a character: two in double width (and double size), otherwise one
+     */
+    private function charWidth(): int
+    {
+        return Attributes::defaults()
+            ->with($this->style->size ?? CharacterSize::Normal)
+            ->width();
+    }
+
+    /**
+     * Column after the text's last character, where what follows it is written (after()),
+     * writing starting at column start with spaces before the text (lead())
+     */
+    private function next(int $start, int $spaces): int
+    {
+        return $start + (($spaces + Vdt::textLength($this->text)) * $this->charWidth());
     }
 
     /**
@@ -61,8 +90,9 @@ final readonly class Text implements Element
      *
      * @return list{int, non-negative-int} the column, then the number of spaces
      */
-    private function lead(int $charWidth): array
+    private function lead(): array
     {
+        $charWidth = $this->charWidth();
         $column = $this->column($charWidth);
         $delimiters = $this->style->bg === null ? 0 : 1;
         if (!$this->centered || !$this->fill) {
@@ -82,8 +112,9 @@ final readonly class Text implements Element
      * width (a wide CAN would wrap); otherwise a space on black ending a background colour,
      * if it fits. Nothing once the text reaches the last column
      */
-    private function after(int $next, int $charWidth): Vdt
+    private function after(int $next): Vdt
     {
+        $charWidth = $this->charWidth();
         if ($this->fill) {
             $size = $this->style->size;
 

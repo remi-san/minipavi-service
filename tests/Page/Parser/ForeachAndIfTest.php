@@ -41,6 +41,7 @@ use MiniPaviService\Page\Template\Nodes;
 use MiniPaviService\Page\TemplateContent;
 use MiniPaviService\Tests\Support\Page\ParsedPages;
 use MiniPaviService\Tests\Support\Vdt\ScreenRows;
+use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Xml\XmlElements;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -105,6 +106,23 @@ final class ForeachAndIfTest extends TestCase
             [' 3|   Envoi' . str_repeat(' ', times: 32) . '|', ' 4|   Suite' . str_repeat(' ', times: 32) . '|'],
             ScreenRows::drawn($page->display(new Terminal(), ['keys' => ['Envoi', 'Suite']])),
         );
+    }
+
+    public function testTallTextOfALoopIsReadThoughItsRowIsKnownOnlyWhenDrawn(): void
+    {
+        // Read as if on row 1 (its row="0"), double height would be refused there
+        $page = $this->pages->parse(<<<'XML'
+            <page type="template">
+              <foreach items="games" as="game" row="2" step="2"><text row="0" size="double-height">Jeu</text></foreach>
+            </page>
+            XML);
+
+        $screen = Screen::of($page->display(new Terminal(), ['games' => ['Chess', 'Tetris']]));
+
+        foreach ([2, 4] as $row) {
+            $cell = $screen->cell($row, col: 1) ?? self::fail("Nothing on row {$row}");
+            self::assertSame(['J', true], [$cell->text(), $cell->attributes->isDoubleHeight()]);
+        }
     }
 
     public function testForeachStartsAtTheFirstRowOrItsItemsAndGoesDownARowPerItem(): void

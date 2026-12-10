@@ -144,6 +144,17 @@ final class LintCommandTest extends TestCase
         );
     }
 
+    public function testFailsOnATextThatDoesntFitItsRow(): void
+    {
+        self::assertSame(Command::FAILURE, $this->lint([
+            'pages/home.xml' => "<page type=\"static\">\n<text row=\"1\" size=\"double-height\">Titre</text></page>",
+        ], ['pages']));
+        self::assertSame(
+            "home.xml line 2: <text>: Text 'Titre' can't be two rows high on row 1: the Minitel draws it at normal height there\n",
+            $this->tester->getErrorOutput(),
+        );
+    }
+
     public function testFailsOnAMalformedPlaceholderInTheMessagesFile(): void
     {
         self::assertSame(Command::FAILURE, $this->lint([

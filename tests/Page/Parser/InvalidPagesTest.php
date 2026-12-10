@@ -109,6 +109,7 @@ final class InvalidPagesTest extends TestCase
         yield from self::formErrors();
         yield from self::fileErrors();
         yield from self::placeholderErrors();
+        yield from self::textFitErrors();
     }
 
     #[DataProvider('invalidPages')]
@@ -519,6 +520,67 @@ final class InvalidPagesTest extends TestCase
         yield 'malformed placeholder in a loop' => [
             "<page type=\"template\"><foreach items=\"games\" as=\"game\">\n<key>{{game-name}}</key></foreach></page>",
             'f.xml line 2: <key>: {{game-name}} is not a placeholder',
+        ];
+    }
+
+    /**
+     * A <text> that doesn't fit its row: wrapping onto the next row, or drawn at normal size
+     * on a row where the Minitel discards its size
+     *
+     * @return iterable<string, array{string, string}>
+     */
+    private static function textFitErrors(): iterable
+    {
+        yield 'text past the last column' => [
+            "<page type=\"static\">\n<text row=\"2\" col=\"36\">Bonjour</text></page>",
+            "f.xml line 2: <text>: Text 'Bonjour' doesn't fit on its row: it would end in column 42, past column 40",
+        ];
+        yield 'text past the last column of the last row' => [
+            '<page type="static"><text row="24">' . str_repeat('x', times: 41) . '</text></page>',
+            "f.xml line 1: <text>: Text '"
+                . str_repeat('x', times: 41)
+                . "' doesn't fit on its row: it would end in column 41, past column 40",
+        ];
+        yield 'text centered, wider than the row' => [
+            '<page type="static"><text row="2" align="center">' . str_repeat('x', times: 45) . '</text></page>',
+            "f.xml line 1: <text>: Text '"
+                . str_repeat('x', times: 45)
+                . "' doesn't fit on its row: it would end in column 45, past column 40",
+        ];
+        // The space before its background colour in column 1, the text from column 2
+        yield 'text with a background, as wide as the row' => [
+            '<page type="static"><text row="2" bg="red">' . str_repeat('x', times: 40) . '</text></page>',
+            "f.xml line 1: <text>: Text '"
+                . str_repeat('x', times: 40)
+                . "' doesn't fit on its row: it would end in column 41, past column 40",
+        ];
+        // No room for the space before it, which starts its background colour: the space in
+        // the first column, and the text after it
+        yield 'text centered and filled, as wide as the row' => [
+            '<page type="static"><text row="2" align="center" size="double-width" bg="blue" fill="yes">'
+                . 'ABCDEFGHIJKLMNOPQRST</text></page>',
+            "f.xml line 1: <text>: Text 'ABCDEFGHIJKLMNOPQRST' doesn't fit on its row: it would end in column 42, past "
+                . 'column 40',
+        ];
+        yield 'text in double width past the last column' => [
+            '<page type="static"><text row="2" col="35" size="double-width">Fins</text></page>',
+            "f.xml line 1: <text>: Text 'Fins' doesn't fit on its row: it would end in column 42, past column 40",
+        ];
+        yield 'text in a template, without placeholders, past the last column' => [
+            '<page type="template"><text row="2" col="38">Bonjour</text></page>',
+            "f.xml line 1: <text>: Text 'Bonjour' doesn't fit on its row: it would end in column 44, past column 40",
+        ];
+        yield 'text in double height on row 1' => [
+            "<page type=\"static\">\n<text row=\"1\" size=\"double-height\">Titre</text></page>",
+            "f.xml line 2: <text>: Text 'Titre' can't be two rows high on row 1: the Minitel draws it at normal height there",
+        ];
+        yield 'text in double size on row 1' => [
+            '<page type="static"><text size="double">Titre</text></page>',
+            "f.xml line 1: <text>: Text 'Titre' can't be two rows high on row 1: the Minitel draws it at normal height there",
+        ];
+        yield 'text in double width on row 0' => [
+            '<page type="static"><text row="0" size="double-width">Info</text></page>',
+            "f.xml line 1: <text>: Text 'Info' can't be resized on row 0: the Minitel draws it at normal size there",
         ];
     }
 
