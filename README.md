@@ -824,11 +824,13 @@ $tester->connect()->assertRoute('home')->assertScreenContains('BIENVENUE')
   rethrows the exception, with its message and trace. A test of an error says so before the
   action, with `expectError()` (any exception) or `expectError(SomeException::class)`: the
   action then fails if the service doesn't fail, or fails with another exception, and the test
-  goes on with the screen the user sees. It is for the next action only:
+  goes on with the screen the user sees (a failed disconnection gets the error response
+  too). It is for the next action only, and checked by it: `expectError()` with no action
+  after it fails nothing:
 
   ```php
   $tester->connect()
-      ->expectError(UnknownRouteException::class)->type('9')->press(FunctionKey::Send)
+      ->expectError(ArticleNotFound::class)->type('999')->press(FunctionKey::Send)   // the service's own exception
       ->assertLine0('Erreur ! Sommaire pour revenir');
   ```
 
