@@ -192,9 +192,9 @@ final readonly class AttributeValues
         }
         $value = $this->values[$name];
         $cases = [$case, ...$cases];
-        foreach ($cases as $case) {
-            if ((string) $case->value === $value) {
-                return $case;
+        foreach ($cases as $candidate) {
+            if ((string) $candidate->value === $value) {
+                return $candidate;
             }
         }
 
