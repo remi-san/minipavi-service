@@ -32,14 +32,15 @@ final readonly class MinitelPage implements Page
     ) {}
 
     /**
-     * The setup, a clear screen (which turns the cursor off), then the content, drawn for
-     * data (the variables of a template; a static page doesn't use them)
+     * A clear screen (which turns the cursor off), then the content, drawn for data (the
+     * variables of a template; a static page doesn't use them), with the setup around them
+     * (Setup::around(): drawn in page mode)
      *
      * @param array<string, mixed> $data
      */
     public function display(Terminal $terminal, array $data = []): Vdt
     {
-        return Vdt::join($this->setup->toVdt(), Vdt::clearScreen(), $this->content->display($data)->toVdt($terminal));
+        return $this->setup->around(Vdt::clearScreen()->append($this->content->display($data)->toVdt($terminal)));
     }
 
     public function inputCommand(?InputValues $prefill = null): ?ReadingCommand

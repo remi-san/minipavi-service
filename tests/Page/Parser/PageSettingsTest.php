@@ -104,6 +104,10 @@ final class PageSettingsTest extends TestCase
         );
     }
 
+    /**
+     * The settings given, then page mode (Scroll::Off), before the clear screen: the page is
+     * drawn in page mode, whatever its scroll
+     */
     public function testDisplaySetsUpTheMinitelFirst(): void
     {
         $page = $this->pages->parse(
@@ -119,25 +123,44 @@ final class PageSettingsTest extends TestCase
             '<page type="template" keyboard="uppercase" echo="on" scroll="on"><text row="1">{{x}}</text></page>',
         );
         self::assertStringStartsWith(
-            Keyboard::Uppercase->sequence() . LocalEcho::On->sequence() . Scroll::On->sequence()
+            Keyboard::Uppercase->sequence() . LocalEcho::On->sequence() . Scroll::Off->sequence()
                 . Vdt::clearScreen()->toString(),
             $template->display(new Terminal(), ['x' => 'y'])->toString(),
         );
     }
 
-    public function testWithoutSetupTheMinitelIsLeftAsItIs(): void
+    /**
+     * In roll mode, writing the last cell of the last row scrolls the whole screen up one row
+     * (MiniPavi's emulator, decoder.js, moveCursor()): a page with scroll="on" is drawn in
+     * page mode, as the screen is modelled, and switches roll mode on once drawn, last
+     */
+    public function testAScrollingPageIsDrawnInPageModeThenScrolls(): void
     {
-        $clear = Vdt::clearScreen()->toString();
-        self::assertSame($clear, substr(
-            $this->pages->parse('<page type="static"/>')->display(new Terminal())->toString(),
-            offset: 0,
-            length: \strlen($clear),
-        ));
-        // Only what is given
-        self::assertStringStartsWith(
-            Scroll::Off->sequence() . Vdt::clearScreen()->toString(),
-            $this->pages->parse('<page type="static" scroll="off"/>')->display(new Terminal())->toString(),
+        $static = $this->pages->parse('<page type="static" scroll="on"><line row="24"/></page>');
+        $template = $this->pages->parse(
+            '<page type="template" scroll="on"><text row="24" col="37">{{x}}</text></page>',
         );
+
+        foreach ([
+            $static->display(new Terminal())->toString(),
+            $template->display(new Terminal(), ['x' => 'ABCD'])->toString(),
+        ] as $display) {
+            self::assertStringStartsWith(Scroll::Off->sequence() . Vdt::clearScreen()->toString(), $display);
+            self::assertStringEndsWith(Scroll::On->sequence(), $display);
+            self::assertSame(1, substr_count($display, Scroll::On->sequence()));
+        }
+    }
+
+    /**
+     * Keyboard and echo are left as they are when not given; the scroll is page mode, in
+     * which the page is drawn, even after a page that turned roll mode on
+     */
+    public function testWithoutSetupAPageIsDrawnAndLeftInPageMode(): void
+    {
+        $display = $this->pages->parse('<page type="static"><line row="24"/></page>')->display(new Terminal());
+
+        self::assertStringStartsWith(Scroll::Off->sequence() . Vdt::clearScreen()->toString(), $display->toString());
+        self::assertStringNotContainsString(Scroll::On->sequence(), $display->toString());
     }
 
     /**
