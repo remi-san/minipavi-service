@@ -26,14 +26,14 @@ final readonly class BackgroundColor implements Attribute
      */
     public static function tryFromByte(string $byte): ?self
     {
-        $color = Color::tryFromIndex(\ord($byte) - self::FIRST);
+        $color = ColorByte::colorOf(self::FIRST, $byte);
 
         return $color === null ? null : new self($color);
     }
 
     public function code(): string
     {
-        return Videotex::escape(\chr(self::FIRST + $this->color->index()));
+        return Videotex::escape(ColorByte::of(self::FIRST, $this->color));
     }
 
     public function appliesOn(int $row): bool
