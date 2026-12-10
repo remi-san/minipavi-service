@@ -304,7 +304,13 @@ KernelBuilder::for($router, $messages)
       screen (e.g. "Dernière page" on line 0) is drawn over it, as on a Minitel (kept from its
       last clear screen, with what still shows of what came before it: row 0, and the
       character a REP after it repeats; `ClearScreens::fromLast()`). The page's screen, input
-      and context come back with the key as the client's state (`HtmlPageState`).
+      and context come back with the key as the client's state (`HtmlPageState`). A browser
+      can post anything there, so each is read up to 32 KB (`HtmlForm::MAX_POSTED_BYTES`):
+      the screen's Videotex, the input's JSON, and the lines typed all together. A page
+      posting one back over it is refused as a request that can't be read: logged as an
+      error, it gets a blank page with `FrameworkMessage::Error` on line 0, and its next key
+      starts again at the default route. A real page posts far less, unless its service draws
+      more than 32 KB without clearing the screen.
 
     **What was typed** stays, as the gateway keeps it: it empties the lines typed in an input
     only for a new input command, and sends them again with each key until then. So a page
@@ -779,7 +785,7 @@ parent.
 
 | Exception | Is a | For |
 |---|---|---|
-| `InvalidValueException` | `\InvalidArgumentException` | a value the framework can't take: a `Position` off the screen, a `Paginator` with a negative item count or no item per page, an empty `HmacContextSigner` key or a context lifetime under a second or over a year (`HmacContextSigner::MAX_LIFETIME`), a `SERVICE_URL` that `ServiceUrl` can't read or `TRUSTED_PROXIES` that `RequestOrigin` can't read, a font file that `KernelBuilder::withFont()` or `HtmlFont` can't read, parameters the context can't write (text that isn't UTF-8), a context longer than the 64,000 characters the gateway gives back (`GatewayResponse`)... |
+| `InvalidValueException` | `\InvalidArgumentException` | a value the framework can't take: a `Position` off the screen, a `Paginator` with a negative item count or no item per page, an empty `HmacContextSigner` key or a context lifetime under a second or over a year (`HmacContextSigner::MAX_LIFETIME`), a `SERVICE_URL` that `ServiceUrl` can't read or `TRUSTED_PROXIES` that `RequestOrigin` can't read, a font file that `KernelBuilder::withFont()` or `HtmlFont` can't read, a page the browser posts back with a hidden value over 32 KB (`HtmlForm::MAX_POSTED_BYTES`), parameters the context can't write (text that isn't UTF-8), a context longer than the 64,000 characters the gateway gives back (`GatewayResponse`)... |
 | `Page\Building\PageXmlException` | `\RuntimeException` | a page file missing, or invalid, with its file and line (see [Page XML format](#page-xml-format)) |
 | `Page\Template\TemplateException` | `\RuntimeException` | a template that can't be displayed with its data, with its file and line |
 | `Xml\XmlException` | `\RuntimeException` | an XML file read with `XmlDocument` that isn't well-formed, or whose root is another element, with its file and line (see [XML files of a service](#xml-files-of-a-service)); the framework's parsers throw theirs instead |
