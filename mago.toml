@@ -80,6 +80,9 @@ exclude = [
 exclude = [
     # Typed readers of one element's attributes, one per kind of value, each checking its value
     "src/Page/Building/AttributeValues.php",
+    # One cohesive job, the bytes for a cell (the cursor's position, the attributes that
+    # changed, the zone delimiters), made of small decisions, which a split would make worse
+    "src/Vdt/Writing/Writer.php",
 ]
 
 # Layers of src/, each using only those below it (mago guard, in composer analyse). At the
