@@ -993,14 +993,19 @@ elements are drawn in order:
   normal width, so that the rows after it are left as they are. Ending in the last column,
   or with no room left for a whole double-width space, nothing is written after it.
 
-`<page>` can also set up the Minitel, sent by `Page::display()` before the content (a setting
-left out is left as it is):
+`<page>` can also set up the Minitel, sent by `Page::display()` around the content (`keyboard`
+and `echo` left out are left as they are):
 
 | Attribute | Values | Sets |
 |---|---|---|
 | `keyboard` | `uppercase`, `lowercase` | the case of the letters typed (the Minitel starts in uppercase) |
 | `echo` | `on`, `off` | whether the Minitel shows what is typed itself: `off` when the gateway's input commands show it |
-| `scroll` | `on`, `off` | whether the screen scrolls up past the last row: `off` for page mode |
+| `scroll` | `on`, `off` | whether the screen scrolls up past the last row once the page is drawn: `off` (the default) for page mode |
+
+A page is always drawn in page mode: in roll mode, writing the last cell of the last row
+(a `<line row="24">`, a `<text>` ending in column 40 on row 24, a picture covering that cell)
+would scroll the whole screen up one row. With `scroll="on"`, roll mode is switched on once
+the page is drawn, for what comes after it (what the user types, messages).
 
 e.g. `<page type="static" keyboard="lowercase" echo="off" scroll="off">`, for a screen
 reading what the user types.
@@ -1170,7 +1175,8 @@ Codes to send as they are have names: `Vdt\Videotex` for Videotex (`CLEAR_LINE`,
 set with `Vdt::textColor($color)` and `Vdt::backgroundColor($color)`), and the `Minitel\Keyboard`,
 `Minitel\LocalEcho` and `Minitel\Scroll` enums for the sequences configuring the Minitel
 (`Keyboard::Lowercase->sequence()`...). A page sends them itself, from the attributes of
-`<page>` (see [Page XML format](#page-xml-format)); `Page\Setup` sends them for other content.
+`<page>` (see [Page XML format](#page-xml-format)); `Page\Setup::around()` sends them around other
+content, drawn in page mode.
 
 They replace MiniPaviCli's global `VDT_*` and `PRO_*` constants, which are only defined once
 `MiniPaviCli` is loaded. `Vdt` holds Videotex content, its bytes, and joins it (`join()`,
