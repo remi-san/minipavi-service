@@ -99,6 +99,40 @@ final class PageFilesTest extends TestCase
         self::assertSame(['/pages/home.xml', '/pages/images/logo.vdt'], $files->read);
     }
 
+    public function testTemplateReadsEachBackgroundOnce(): void
+    {
+        $files = new MemoryFiles([
+            '/pages/home.xml' => '<page type="template"><background>images/logo.vdt</background></page>',
+            '/pages/images/logo.vdt' => 'ok',
+        ]);
+        $page = (new PageXmlParser((new MessagesXmlParser())->defaults(), files: $files))->parseFile('/pages/home.xml');
+
+        $page->display(new Terminal());
+        $vdt = $page->display(new Terminal());
+
+        self::assertSame([' 1|ok                                      |'], ScreenRows::drawn($vdt));
+        self::assertSame(['/pages/home.xml', '/pages/images/logo.vdt'], $files->read);
+    }
+
+    public function testFileOfABackgroundAndAnImageIsReadOnce(): void
+    {
+        $files = new MemoryFiles([
+            '/pages/home.xml' =>
+                '<page type="template"><background>images/logo.vdt</background>'
+                    . '<image row="{{row}}">images/logo.vdt</image></page>',
+            '/pages/images/logo.vdt' => 'ok',
+        ]);
+        $page = (new PageXmlParser((new MessagesXmlParser())->defaults(), files: $files))->parseFile('/pages/home.xml');
+
+        $vdt = $page->display(new Terminal(), ['row' => 3]);
+
+        self::assertSame(
+            [' 1|ok                                      |', ' 3|ok                                      |'],
+            ScreenRows::drawn($vdt),
+        );
+        self::assertSame(['/pages/home.xml', '/pages/images/logo.vdt'], $files->read);
+    }
+
     public function testReadsThePageAndItsVideotexFilesThroughItsFileReader(): void
     {
         $files = new MemoryFiles([

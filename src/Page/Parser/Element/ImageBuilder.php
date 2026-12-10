@@ -15,15 +15,12 @@ use MiniPaviService\Vdt\Vdt;
 
 /**
  * <image row col>file.vdt</image>: a Videotex picture of a file of the page's folder, drawn
- * at row and col. Each file is read once: templates build their elements on each display.
+ * at row and col
  */
-final class ImageBuilder implements ElementBuilder
+final readonly class ImageBuilder implements ElementBuilder
 {
-    /** @var array<string, Vdt> pictures, by file */
-    private array $pictures = [];
-
     public function __construct(
-        private readonly PageFiles $files,
+        private PageFiles $files,
     ) {}
 
     public function tag(): string
@@ -34,8 +31,7 @@ final class ImageBuilder implements ElementBuilder
     public function build(AttributeValues $attributes, string $text, Placement $placement): Element
     {
         $attributes = $placement->placeByRow($attributes);
-        $path = $this->files->path($text);
 
-        return new Image($this->pictures[$path] ??= new Vdt($this->files->read($text)), $attributes->position());
+        return new Image(new Vdt($this->files->read($text)), $attributes->position());
     }
 }
