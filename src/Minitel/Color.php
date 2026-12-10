@@ -28,13 +28,21 @@ enum Color: string
      */
     public static function fromIndex(int $index): self
     {
+        return self::tryFromIndex($index) ?? throw new InvalidValueException("No color of index {$index}");
+    }
+
+    /**
+     * Color of a number in Videotex, from 0 (black) to 7 (white); null for another number
+     */
+    public static function tryFromIndex(int $index): ?self
+    {
         foreach (self::cases() as $color) {
             if ($color->index() === $index) {
                 return $color;
             }
         }
 
-        throw new InvalidValueException("No color of index {$index}");
+        return null;
     }
 
     /**

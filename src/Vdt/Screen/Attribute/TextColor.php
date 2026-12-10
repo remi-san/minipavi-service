@@ -21,6 +21,16 @@ final readonly class TextColor implements Attribute
         private Color $color,
     ) {}
 
+    /**
+     * The text colour ESC and this byte set, or null if it sets another attribute
+     */
+    public static function tryFromByte(string $byte): ?self
+    {
+        $color = Color::tryFromIndex(\ord($byte) - self::FIRST);
+
+        return $color === null ? null : new self($color);
+    }
+
     public function code(): string
     {
         return Videotex::escape(\chr(self::FIRST + $this->color->index()));

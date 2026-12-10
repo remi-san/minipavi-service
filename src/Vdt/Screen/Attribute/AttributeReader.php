@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Vdt\Screen\Attribute;
 
-use MiniPaviService\Minitel\Color;
-use MiniPaviService\Vdt\Videotex;
-
 /**
- * Reads the Attribute ESC and a byte set: the one whose code they are
+ * Reads the Attribute ESC and a byte set: the one whose code they are, from the attribute
+ * that byte belongs to (a case of the enums, or a colour of its range)
  */
 final readonly class AttributeReader
 {
@@ -19,35 +17,14 @@ final readonly class AttributeReader
      */
     public static function read(string $byte): ?Attribute
     {
-        foreach (self::attributes() as $attribute) {
-            if ($attribute->code() === Videotex::escape($byte)) {
-                return $attribute;
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * Every attribute: the text and background colours, the sizes, blinking, masking,
-     * underlining and inverse video
-     *
-     * @return list<Attribute>
-     */
-    private static function attributes(): array
-    {
-        $attributes = [
-            ...CharacterSize::cases(),
-            ...Blinking::cases(),
-            ...Masking::cases(),
-            ...Underlining::cases(),
-            ...Inversion::cases(),
-        ];
-        foreach (Color::cases() as $color) {
-            $attributes[] = new TextColor($color);
-            $attributes[] = new BackgroundColor($color);
-        }
-
-        return $attributes;
+        return (
+            CharacterSize::tryFrom($byte)
+            ?? Blinking::tryFrom($byte)
+            ?? Masking::tryFrom($byte)
+            ?? Underlining::tryFrom($byte)
+            ?? Inversion::tryFrom($byte)
+            ?? TextColor::tryFromByte($byte)
+            ?? BackgroundColor::tryFromByte($byte)
+        );
     }
 }

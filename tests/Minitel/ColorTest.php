@@ -33,6 +33,19 @@ final class ColorTest extends TestCase
         }
     }
 
+    public function testEachColorIsTriedFromItsIndex(): void
+    {
+        foreach (Color::cases() as $color) {
+            self::assertSame($color, Color::tryFromIndex($color->index()));
+        }
+    }
+
+    public function testNoColorIsTriedFromAnotherIndex(): void
+    {
+        self::assertNull(Color::tryFromIndex(-1));
+        self::assertNull(Color::tryFromIndex(8));
+    }
+
     public function testAnotherIndexIsAnInvalidValue(): void
     {
         $this->expectException(InvalidValueException::class);
