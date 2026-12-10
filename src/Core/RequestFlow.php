@@ -9,6 +9,7 @@ use MiniPaviService\Controller\Parameters\Parameters;
 use MiniPaviService\Controller\State;
 use MiniPaviService\Core\Context\Context;
 use MiniPaviService\Core\Context\ContextSerializer;
+use MiniPaviService\Core\Context\SerializedContexts;
 use MiniPaviService\Gateway\Command\Command;
 use MiniPaviService\Gateway\Command\WaitForKeyCommand;
 use MiniPaviService\Gateway\GatewayResponse;
@@ -58,7 +59,11 @@ final class RequestFlow implements Flow
 
     public function respond(Vdt $vdt, Command $command = new WaitForKeyCommand()): GatewayResponse
     {
-        return new GatewayResponse($vdt, $command->contextSent($this->serializer->serialize($this->context)), $command);
+        return new GatewayResponse(
+            $vdt,
+            $command->contextSent(new SerializedContexts($this->serializer, $this->context)),
+            $command,
+        );
     }
 
     public function goTo(string $route, ?Parameters $parameters = null): GatewayResponse

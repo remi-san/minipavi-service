@@ -7,6 +7,7 @@ namespace MiniPaviService\Tests\Gateway\Command;
 use MiniPaviService\Gateway\Command\CallMode;
 use MiniPaviService\Gateway\GatewayRequest;
 use MiniPaviService\Minitel\ConnectionCode;
+use MiniPaviService\Tests\Support\Context\GivenContexts;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
@@ -26,8 +27,17 @@ final class CallModeTest extends TestCase
         self::assertSame(ConnectionCode::DirectConnect, CallMode::Connect->key());
     }
 
-    public function testOnlyTheContinuationOfTheSessionSendsTheContext(): void
+    /**
+     * A new connection gets a new session's context, carrying nothing of this one; the
+     * continuation of the session, the session's
+     */
+    public function testOnlyTheContinuationOfTheSessionSendsTheSessionsContext(): void
     {
-        self::assertSame(['', '{}'], [CallMode::Connect->contextSent('{}'), CallMode::Direct->contextSent('{}')]);
+        $contexts = new GivenContexts(session: '{"route":"here"}', newSession: '{"route":"home"}');
+
+        self::assertSame(['{"route":"home"}', '{"route":"here"}'], [
+            CallMode::Connect->contextSent($contexts),
+            CallMode::Direct->contextSent($contexts),
+        ]);
     }
 }

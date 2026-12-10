@@ -286,6 +286,16 @@ final class ContextSerializerTest extends TestCase
         self::assertEquals(new PageParameters(2), $restored->parameters());
     }
 
+    public function testSerializesANewSessionSignedAtTheDefaultRouteKeepingNothing(): void
+    {
+        $signer = new HmacContextSigner(new SystemClock(), 'secret');
+        $signing = new ContextSerializer($this->router, $signer);
+
+        $serialized = $signing->serializeNewSession();
+
+        self::assertSame('{"route":"home","states":{},"parameters":{}}', $signer->verify($serialized));
+    }
+
     /**
      * @return iterable<string, array{string}>
      */

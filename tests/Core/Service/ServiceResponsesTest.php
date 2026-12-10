@@ -11,6 +11,7 @@ use MiniPaviService\Controller\Response\DisplayPage;
 use MiniPaviService\Controller\Response\KeepingResponse;
 use MiniPaviService\Controller\Response\RunCommand;
 use MiniPaviService\Core\Context\KeptRoute;
+use MiniPaviService\Core\Context\SerializedContexts;
 use MiniPaviService\Core\RequestFlow;
 use MiniPaviService\Core\RequestServer;
 use MiniPaviService\Core\Service;
@@ -46,6 +47,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(RunCommand::class)]
 #[CoversClass(KeptRoute::class)]
 #[CoversClass(RequestFlow::class)]
+#[CoversClass(SerializedContexts::class)]
 #[CoversClass(RequestServer::class)]
 #[CoversClass(Service::class)]
 #[CoversClass(Sessions::class)]
@@ -56,6 +58,10 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(WaitForKeyCommand::class)]
 final class ServiceResponsesTest extends TestCase
 {
+    // The context of a new session of the test service (RecordingService::responseTo()): at
+    // its default route, keeping nothing
+    private const NEW_SESSION = '{"route":"respond","states":{},"parameters":{}}';
+
     private RecordingService $service;
 
     protected function setUp(): void
@@ -153,7 +159,7 @@ final class ServiceResponsesTest extends TestCase
         self::assertEquals(new WaitForKeyCommand(), $response->command);
     }
 
-    public function testConnectToSendsTheUserToTheOtherServiceWithoutTheContext(): void
+    public function testConnectToSendsTheUserToTheOtherServiceWithANewSessionsContext(): void
     {
         $response = $this->service->responseTo(RunCommand::connectTo(
             'https://example.org/service',
@@ -165,11 +171,12 @@ final class ServiceResponsesTest extends TestCase
             new ServiceCallCommand('https://example.org/service', CallMode::Connect),
             $response->command,
         );
-        // Nothing of this service goes to the other one
-        self::assertSame('', $response->context);
+        // Nothing of this session goes to the other service: the context of a new one, at the
+        // default route, keeping nothing. Not empty, as the gateway would keep the one it had
+        self::assertSame(self::NEW_SESSION, $response->context);
     }
 
-    public function testACallToAnotherServiceSendsNoContextWhateverTheResponseKeeps(): void
+    public function testACallToAnotherServiceSendsANewSessionsContextWhateverTheResponseKeeps(): void
     {
         $response = $this->service->responseTo(
             new RunCommand(
@@ -180,7 +187,7 @@ final class ServiceResponsesTest extends TestCase
             ),
         );
 
-        self::assertSame('', $response->context);
+        self::assertSame(self::NEW_SESSION, $response->context);
     }
 
     public function testAUserComingBackFromAnotherServiceStartsANewSession(): void

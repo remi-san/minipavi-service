@@ -79,7 +79,7 @@ final class HtmlClientCallsTest extends TestCase
         $service = new QueuedResponder(new GatewayResponse(Vdt::text('Accueil'), '{"route":"home"}'));
 
         $html = HtmlClients::page(
-            // Without a context, as a call as a new connection is sent (CallMode::contextSent())
+            // Without a context, which the gateway doesn't replace
             new GatewayResponse(
                 Vdt::text('Au revoir'),
                 '',
@@ -97,6 +97,29 @@ final class HtmlClientCallsTest extends TestCase
         );
         self::assertSame('Au revoirAccueil', trim(BrowserPages::shownText($html)));
         self::assertSame('{"route":"home"}', BrowserPages::hiddenValues($html)['context'] ?? null);
+    }
+
+    public function testAConnectionsContextReplacesTheOneKept(): void
+    {
+        $service = new QueuedResponder(new GatewayResponse(Vdt::text('Accueil'), '{"route":"home"}'));
+
+        HtmlClients::page(
+            // A new session's, as a call as a new connection is sent (CallMode::contextSent())
+            new GatewayResponse(
+                Vdt::text('Au revoir'),
+                '{"route":"start"}',
+                new ServiceCallCommand(HtmlClients::SERVICE_URL, CallMode::Connect),
+            ),
+            ['key' => 'ENVOI', 'content' => ['abc'], 'context' => '{"route":"before"}'],
+            service: $service,
+        );
+
+        // Called with the response's context, nothing of the one before; but with the lines
+        // typed, which the gateway still has
+        self::assertEquals(
+            [new GatewayRequest(ConnectionCode::DirectConnect, ['abc'], '{"route":"start"}')],
+            $service->requests,
+        );
     }
 
     public function testTheGatewayMakesFiveCallsInARowAtMost(): void

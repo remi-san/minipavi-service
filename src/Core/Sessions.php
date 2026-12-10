@@ -57,7 +57,7 @@ final readonly class Sessions
      */
     public function start(Terminal $terminal): RequestFlow
     {
-        return $this->flow(new Context($this->router, $this->router->defaultRoute()), $terminal);
+        return $this->flow(Context::newSession($this->router), $terminal);
     }
 
     /**

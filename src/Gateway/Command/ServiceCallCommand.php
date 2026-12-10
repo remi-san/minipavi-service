@@ -6,8 +6,8 @@ namespace MiniPaviService\Gateway\Command;
 
 /**
  * Command calling a service at once, without waiting for the user (RunCommand::connectTo()):
- * another service, as a new connection, without the context; or this one as the continuation
- * of the session, with it (contextSent())
+ * another service, as a new connection, with a new session's context; or this one as the
+ * continuation of the session, with the session's (contextSent())
  */
 final readonly class ServiceCallCommand implements Command
 {
@@ -28,8 +28,8 @@ final readonly class ServiceCallCommand implements Command
     /**
      * The one its mode sends (CallMode::contextSent())
      */
-    public function contextSent(string $context): string
+    public function contextSent(SessionContexts $contexts): string
     {
-        return $this->mode->contextSent($context);
+        return $this->mode->contextSent($contexts);
     }
 }

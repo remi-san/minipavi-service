@@ -53,8 +53,8 @@ interface MiniPaviGateway
 
     /**
      * Sends the response, the gateway then calling the command's service at once, without
-     * waiting for the user; with the response's context, none for a call as a new connection
-     * (CallMode::contextSent())
+     * waiting for the user; with the response's context, a new session's for a call as a new
+     * connection (CallMode::contextSent())
      *
      * @return string what is sent to the gateway: the body of the HTTP response
      */

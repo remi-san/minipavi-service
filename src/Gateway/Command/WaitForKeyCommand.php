@@ -18,8 +18,8 @@ final readonly class WaitForKeyCommand implements Command
     /**
      * The session's: this service is called back with the key, in this session
      */
-    public function contextSent(string $context): string
+    public function contextSent(SessionContexts $contexts): string
     {
-        return $context;
+        return $contexts->session();
     }
 }

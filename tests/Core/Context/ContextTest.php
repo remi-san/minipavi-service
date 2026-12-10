@@ -81,6 +81,14 @@ final class ContextTest extends TestCase
         $this->router = $routes->build();
     }
 
+    public function testANewSessionIsAtTheDefaultRouteKeepingNothing(): void
+    {
+        $context = Context::newSession($this->router);
+
+        self::assertSame('home', $context->route());
+        self::assertSame([], $context->kept());
+    }
+
     public function testNewRouteHasTheInitialStateAndDefaultParametersOfItsController(): void
     {
         $context = new Context($this->router, 'search');
