@@ -790,7 +790,8 @@ service's `KernelBuilder`, and runs the `Service` its `Kernel` would, wired the 
 context key, maximum of page changes, messages and logger: `KernelBuilder::wiredService()`).
 Without a key nor `withUnsignedContext()`, which `build()` requires, it doesn't sign the
 context, which never leaves the test. It runs the service on requests built in memory, gives the context of each response back with the next
-request, and plays every response since the connection on a simulated `Screen`, as the Minitel
+request (keeping the one before when a response has none, as the gateway does:
+`GatewayResponse::contextKept()`), and plays every response since the connection on a simulated `Screen`, as the Minitel
 keeps what isn't cleared:
 
 ```php
@@ -810,8 +811,8 @@ $tester->connect()->assertRoute('home')->assertScreenContains('BIENVENUE')
   shows them (`Screen::text()`: `_` for a G2 character it doesn't have); `assertRoute()` the route the user's next key goes to, and
   `assertConnectsTo($url)` a connection to another service (`RunCommand::connectTo()`). A
   failed assertion shows the screen.
-- `screen()`, `response()` (the last `GatewayResponse`) and `context()` give the rest, for
-  other assertions.
+- `screen()`, `response()` (the last `GatewayResponse`) and `context()` (the one the next key
+  is sent with) give the rest, for other assertions.
 
 To test the service as it is served, give the tester the same `KernelBuilder` as its
 `public/index.php`, from the same wiring: [the skeleton](https://github.com/remi-san/minipavi-service-skeleton) keeps it in `config/container.php`, which
