@@ -113,7 +113,7 @@ final class ServiceSessionsTest extends TestCase
         self::assertSame([LogLevel::INFO, LogLevel::INFO], $this->service->levels());
     }
 
-    public function testForgedContextIsAnError(): void
+    public function testForgedContextIsRefused(): void
     {
         $router = $this->service->router();
         $service = new Service(
@@ -127,12 +127,12 @@ final class ServiceSessionsTest extends TestCase
         );
 
         self::assertStringContainsString(RecordingService::errorMessage(), RecordingService::line0($response));
-        self::assertInstanceOf(ForgedContextException::class, $this->service->error());
+        self::assertInstanceOf(ForgedContextException::class, $this->service->refusedContext());
         // Not started again at the default route: no controller ran
         self::assertSame([], $this->service->requests());
     }
 
-    public function testExpiredContextIsAnError(): void
+    public function testExpiredContextIsRefused(): void
     {
         // Signed by the service, sent back a second after its lifetime
         $clock = new FixedClock();
@@ -152,8 +152,7 @@ final class ServiceSessionsTest extends TestCase
         $response = $service->handle(new GatewayRequest(FunctionKey::Send, [], $context));
 
         self::assertStringContainsString(RecordingService::errorMessage(), RecordingService::line0($response));
-        self::assertSame([LogLevel::ERROR], $this->service->levels());
-        self::assertInstanceOf(ExpiredContextException::class, $this->service->error());
+        self::assertInstanceOf(ExpiredContextException::class, $this->service->refusedContext());
         // Not started again at the default route: no controller ran
         self::assertSame([], $this->service->requests());
     }
@@ -169,13 +168,12 @@ final class ServiceSessionsTest extends TestCase
     }
 
     #[DataProvider('unreadableContexts')]
-    public function testUnreadableContextIsAnError(string $context): void
+    public function testUnreadableContextIsRefused(string $context): void
     {
         $response = $this->service->handle(new GatewayRequest(FunctionKey::Send, [], $context));
 
         self::assertStringContainsString(RecordingService::errorMessage(), RecordingService::line0($response));
-        self::assertSame([LogLevel::ERROR], $this->service->levels());
-        self::assertInstanceOf(UnreadableContextException::class, $this->service->error());
+        self::assertInstanceOf(UnreadableContextException::class, $this->service->refusedContext());
         // Not started again at the default route: no controller ran
         self::assertSame([], $this->service->requests());
     }

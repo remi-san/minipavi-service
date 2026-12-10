@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Core\Context\Signing;
 
-use MiniPaviService\MiniPaviServiceException;
+use MiniPaviService\Core\Context\RefusedContextException;
 
 /**
  * A context the service didn't sign (ContextSigner::verify()): it isn't restored, and is
- * responded to as a context that can't be read (Core\Context\UnreadableContextException) is,
- * with Service's error response: logged as an error, FrameworkMessage::Error on line 0
+ * refused (RefusedContextException) as a context that can't be read
+ * (Core\Context\UnreadableContextException) is: logged as a warning, and responded to with
+ * Service's error response, FrameworkMessage::Error on line 0
  */
-final class ForgedContextException extends \RuntimeException implements MiniPaviServiceException {}
+final class ForgedContextException extends \RuntimeException implements RefusedContextException {}
