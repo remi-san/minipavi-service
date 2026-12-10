@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Tests\Page\Building;
 
+use MiniPaviService\Minitel\Terminal;
 use MiniPaviService\Page\Building\AttributeValues;
 use MiniPaviService\Page\Building\PageXmlException;
 use MiniPaviService\Page\Building\Placement;
 use MiniPaviService\Page\Building\Rows;
+use MiniPaviService\Tests\Support\Page\ParsedPages;
+use MiniPaviService\Tests\Support\Vdt\ScreenRows;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -62,13 +65,6 @@ final class PlacementTest extends TestCase
         self::assertSame('3', $placed->string('col'));
     }
 
-    public function testThePageAcceptsWhatRefusesALoop(): void
-    {
-        $this->expectNotToPerformAssertions();
-
-        Placement::page()->refuseInLoop();
-    }
-
     /**
      * @return iterable<string, array{Placement}>
      */
@@ -88,22 +84,29 @@ final class PlacementTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{Placement}>
+     * @return iterable<string, array{string}>
      */
-    public static function withoutSignatureBefore(): iterable
+    public static function endKeyOnThePage(): iterable
     {
-        yield 'first on the page' => [Placement::page()];
-        yield 'on the page after others' => [Placement::page(['text', 'line'])];
-        yield 'in a loop after others' => [Placement::loop(['text'])];
-        yield 'when an item is drawn' => [Placement::loopItem(new Rows(first: 5))];
+        yield 'first on the page' => ['<page type="static"><endkey/></page>'];
+        yield 'on the page after others' => [
+            '<page type="static"><text row="1">A</text><line row="2" length="3"/><endkey/></page>',
+        ];
     }
 
-    #[DataProvider('withoutSignatureBefore')]
-    public function testTheFirstOfItsTagIsAccepted(Placement $placement): void
+    /**
+     * An element drawn once per page (<endkey>), refused in a loop and after another of its
+     * tag, is drawn on the page: alone, or after elements of other tags
+     */
+    #[DataProvider('endKeyOnThePage')]
+    public function testAnElementDrawnOncePerPageIsDrawnOnThePage(string $xml): void
     {
-        $this->expectNotToPerformAssertions();
+        $page = (new ParsedPages())->parse($xml);
 
-        $placement->refuseSecond('signature');
+        self::assertContains(
+            '24|             Connexion/fin              |',
+            ScreenRows::drawn($page->display(new Terminal())),
+        );
     }
 
     /**

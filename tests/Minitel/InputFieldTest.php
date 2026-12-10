@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Tests\Minitel;
 
+use MiniPaviService\Gateway\Command\InputCommand;
 use MiniPaviService\InvalidValueException;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\InputDisplay;
@@ -96,18 +97,18 @@ final class InputFieldTest extends TestCase
 
     public function testAMaskedFieldCanBePrefilledWithNothing(): void
     {
-        $this->expectNotToPerformAssertions();
-
         $field = new InputField(new Span(new Position(5, 1), 10), mask: new Mask('*'));
-        $field->checkPrefill(InputValues::none());
-        $field->checkPrefill(InputValues::lines(''));
+
+        // The command reading it, as the gateway is sent it
+        self::assertSame([], (new InputCommand($field, InputValues::none()))->prefill->texts());
+        self::assertSame([''], (new InputCommand($field, InputValues::lines('')))->prefill->texts());
     }
 
     public function testAFieldThatIsntMaskedCanBePrefilled(): void
     {
-        $this->expectNotToPerformAssertions();
+        $field = new InputField(new Span(new Position(5, 1), 10), lines: 2);
 
-        (new InputField(new Span(new Position(5, 1), 10), lines: 2))->checkPrefill(InputValues::lines('a', 'b'));
+        self::assertSame(['a', 'b'], (new InputCommand($field, InputValues::lines('a', 'b')))->prefill->texts());
     }
 
     public function testValuesAreTheLinesSentBack(): void

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Tests\Minitel;
 
+use MiniPaviService\Gateway\Command\FormCommand;
 use MiniPaviService\InvalidValueException;
 use MiniPaviService\Minitel\FormField;
 use MiniPaviService\Minitel\FunctionKey;
@@ -258,14 +259,16 @@ final class InputFormTest extends TestCase
 
     public function testAMaskedFieldCanBePrefilledWithNothing(): void
     {
-        $this->expectNotToPerformAssertions();
-
         $form = new InputForm([
             new FormField('login', new Span(new Position(5, 10), 10)),
             new FormField('pin', new Span(new Position(6, 10), 10), new Mask('*')),
         ]);
-        $form->checkPrefill(InputValues::fields(['login' => 'remi']));
-        $form->checkPrefill(InputValues::fields(['login' => 'remi', 'pin' => '']));
+
+        // The command reading the form, as the gateway is sent it
+        $withoutPin = new FormCommand($form, InputValues::fields(['login' => 'remi']));
+        self::assertSame(['remi', ''], $form->textsOf($withoutPin->prefill));
+        $withEmptyPin = new FormCommand($form, InputValues::fields(['login' => 'remi', 'pin' => '']));
+        self::assertSame(['remi', ''], $form->textsOf($withEmptyPin->prefill));
     }
 
     /**
