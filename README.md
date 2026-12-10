@@ -305,9 +305,11 @@ KernelBuilder::for($router, $messages)
       last clear screen, with what still shows of what came before it: row 0, and the
       character a REP after it repeats; `ClearScreens::fromLast()`). The page's screen, input
       and context come back with the key as the client's state (`HtmlPageState`). A browser
-      can post anything there, so each is read up to 32 KB (`HtmlForm::MAX_POSTED_BYTES`):
-      the screen's Videotex, the input's JSON, and the lines typed all together. A page
-      posting one back over it is refused as a request that can't be read: logged as an
+      can post anything there, so each is read up to 32 KB (`HtmlForm::MAX_POSTED_BYTES`,
+      `PostedBound`): the screen's Videotex (its base64 isn't decoded beyond that of 32 KB),
+      the input's JSON, and the lines typed all together, which are also no more than an
+      input has (30, a form's fields at most, `InputForm::MAX_FIELDS`). A page posting one
+      back over it is refused as a request that can't be read: logged as an
       error, it gets a blank page with `FrameworkMessage::Error` on line 0, and its next key
       starts again at the default route. A real page posts far less, unless its service draws
       more than 32 KB without clearing the screen.
@@ -856,9 +858,11 @@ $tester->connect()->assertRoute('home')->assertScreenContains('BIENVENUE')
   screen, the exception lost. The tester records what the service logs at `error` and above
   (`Testing\ErrorRecorder`), besides the builder's loggers, which keep receiving everything,
   and the action during which the service fails (`connect()`, `press()` or `disconnect()`)
-  rethrows the exception, with its message and trace. A test of an error says so before the
-  action, with `expectError()` (any exception) or `expectError(SomeException::class)`: the
-  action then fails if the service doesn't fail, or fails with another exception, and the test
+  rethrows the exception, with its message and trace. A refused context (forged, expired or
+  unreadable: `RefusedContextException`) isn't rethrown, as it is logged as a warning, not an
+  error: the test sees the error response, `FrameworkMessage::Error` on line 0. A test of an
+  error says so before the action, with `expectError()` (any exception) or
+  `expectError(SomeException::class)`: the action then fails if the service doesn't fail, or fails with another exception, and the test
   goes on with the screen the user sees (a failed disconnection gets the error response
   too). It is for the next action only, and checked by it: `expectError()` with no action
   after it fails nothing:
