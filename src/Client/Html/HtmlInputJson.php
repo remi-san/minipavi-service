@@ -84,7 +84,7 @@ final readonly class HtmlInputJson
 
     /**
      * A field from its JSON, null without its position and size, off the screen, or with a
-     * mask that isn't one
+     * mask or a character for its empty cells that isn't one
      */
     private static function field(PostedValues $field): ?HtmlField
     {
@@ -99,8 +99,8 @@ final readonly class HtmlInputJson
                 new Span(new Position($row, $col), $length),
                 $field->text('text'),
                 self::mask($field->text('mask')),
-                // Written with one character at least (HtmlInput): without one (e.g. a page
-                // from before it was posted back), the default one
+                // Written with one (HtmlInput): without one (e.g. a page from before it was
+                // posted back, or before an InputDisplay had to have one), the default one
                 self::spaceChar($field->text('spaceChar')),
             );
         } catch (InvalidValueException) {

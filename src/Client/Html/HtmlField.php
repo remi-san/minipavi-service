@@ -19,12 +19,11 @@ final readonly class HtmlField
 {
     /**
      * @param ?Mask $mask shown for each character typed; null: what is typed
-     * @param string $spaceChar drawn in its empty cells: its first character, one at least
-     *                          (HtmlInput gives the one the gateway draws: InputDisplay's,
-     *                          or the gateway's own when it has none)
+     * @param string $spaceChar drawn in its empty cells (HtmlInput gives InputDisplay's)
      *
-     * @throws InvalidValueException for an empty spaceChar: drawn() would repeat whatever
-     *                               character the Minitel showed last
+     * @throws InvalidValueException for a spaceChar that can't show in the empty cells of a
+     *                               field (InputDisplay::checkSpaceChar()): the input may be
+     *                               posted back by the browser
      */
     public function __construct(
         public Span $span,
@@ -32,9 +31,7 @@ final readonly class HtmlField
         public ?Mask $mask = null,
         public string $spaceChar = InputDisplay::SPACE_CHAR,
     ) {
-        if ($spaceChar === '') {
-            throw new InvalidValueException('A field shows one character at least in its empty cells, not none');
-        }
+        InputDisplay::checkSpaceChar($spaceChar);
     }
 
     /**
@@ -47,9 +44,9 @@ final readonly class HtmlField
 
     /**
      * The field as the Minitel shows it once the text is typed in, as the gateway draws it
-     * (MiniPavi 1.6.1, MiniPavi::addCommandInput*()) and echoes what is typed: the first
-     * character of spaceChar in each of its cells, then, from its start, the text, cut to its
-     * length, or its mask for each character
+     * (MiniPavi 1.6.1, MiniPavi::addCommandInput*()) and echoes what is typed: spaceChar in
+     * each of its cells, then, from its start, the text, cut to its length, or its mask for
+     * each character
      */
     public function drawn(string $typed): Vdt
     {
@@ -58,7 +55,7 @@ final readonly class HtmlField
 
         return Vdt::join(
             $start,
-            Vdt::repeat(mb_substr($this->spaceChar, start: 0, length: 1), $this->span->length),
+            Vdt::repeat($this->spaceChar, $this->span->length),
             $start,
             Vdt::text($this->mask?->shown($text) ?? $text),
         );
