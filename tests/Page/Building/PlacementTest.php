@@ -34,10 +34,11 @@ final class PlacementTest extends TestCase
 
     public function testInALoopWhenThePageIsReadRowIsLeftForTheItems(): void
     {
-        // The rows of its items aren't known yet: row is checked when they are drawn
+        // The rows of its items aren't known yet: row is checked when they are drawn, and the
+        // element is on the last row, where an element of any size can be
         $placed = Placement::loop()->placeByRow(new AttributeValues(['row' => 'x', 'col' => '3']));
 
-        self::assertSame([false, '3'], [$placed->has('row'), $placed->string('col')]);
+        self::assertSame([24, '3'], [$placed->int('row', default: 0), $placed->string('col')]);
     }
 
     /**
