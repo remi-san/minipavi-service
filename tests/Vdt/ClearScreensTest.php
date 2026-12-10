@@ -254,20 +254,20 @@ final class ClearScreensTest extends TestCase
 
     /**
      * Each character still showing on row 0 is written once, in the order drawn: a double-size
-     * one on row 1 (positioned there, then from the last row, as row 1 refuses its size, and LF),
-     * over two columns, then the one drawn over its left half
+     * one on row 1 (from the last row, as row 1 refuses its size, and LF), over two columns,
+     * then the one drawn over its left half
      */
     public function testFromTheLastWritesWhatRow0ShowsOnceInTheOrderDrawn(): void
     {
         self::assertSame(
-            "\x1F\x41\x41\x1F\x58\x41\x1B\x4F\x0AA\x1F\x40\x41x\x1Ex\x0C",
+            "\x1F\x58\x41\x1B\x4F\x0AA\x1F\x40\x41x\x1Ex\x0C",
             (new ClearScreens())
                 ->fromLast(new Vdt("\x1F\x58\x41\x1B\x4F\x0AA\x1F\x40\x41x\x0A\x0C"))
                 ->toString(),
         );
         // Shown in both columns, written once
         self::assertSame(
-            "\x1F\x41\x41\x1F\x58\x41\x1B\x4F\x0AA\x1EA\x0C",
+            "\x1F\x58\x41\x1B\x4F\x0AA\x1EA\x0C",
             (new ClearScreens())
                 ->fromLast(new Vdt("\x1F\x58\x41\x1B\x4F\x0AA\x0C"))
                 ->toString(),

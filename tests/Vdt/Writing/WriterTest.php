@@ -102,7 +102,8 @@ final class WriterTest extends TestCase
 
     /**
      * Row 1 refuses a tall size: a tall character there, its top half on row 0, gets it on
-     * the last row, from which LF wraps to row 1. The next one at its side needs no more
+     * the last row, from which LF wraps to row 1, without moving to row 1 first. The next one
+     * at its side needs no more
      */
     public function testWritesATallCharacterOnRowOneFromTheLastRow(): void
     {
@@ -112,10 +113,34 @@ final class WriterTest extends TestCase
         $writer->glyph(new Position(row: 1, col: 6), bytes: 'B', attributes: $tall, zone: Zone::none());
 
         $written = $writer->vdt();
-        self::assertSame("\x1F\x41\x45\x1F\x58\x45\x1B\x4D\x0AAB", $written);
+        self::assertSame("\x1F\x58\x45\x1B\x4D\x0AAB", $written);
         $screen = Screen::of(new Vdt($written));
         self::assertSame(['AB', 'AB'], [trim($screen->line(0)), trim($screen->line(1))]);
         self::assertSame(2, $screen->cell(0, 5)?->attributes->height());
+    }
+
+    /**
+     * A tall character on row 1 is written from the last row unless the cursor is already at
+     * it with a tall size: not after a normal character, nor after a tall one elsewhere
+     */
+    public function testWritesATallCharacterOnRowOneFromTheLastRowUnlessTheCursorIsAtItWithItsSize(): void
+    {
+        $tall = Attributes::defaults()->withSize(CharacterSize::DoubleHeight);
+        $writer = new Writer();
+        $writer->glyph(
+            new Position(row: 1, col: 4),
+            bytes: 'a',
+            attributes: Attributes::defaults(),
+            zone: Zone::none(),
+        );
+        $writer->glyph(new Position(row: 1, col: 5), bytes: 'A', attributes: $tall, zone: Zone::none());
+        $writer->glyph(new Position(row: 1, col: 10), bytes: 'B', attributes: $tall, zone: Zone::none());
+
+        $written = $writer->vdt();
+        self::assertSame("\x1F\x41\x44a\x1F\x58\x45\x1B\x4D\x0AA\x1F\x58\x4A\x1B\x4D\x0AB", $written);
+        $screen = Screen::of(new Vdt($written));
+        self::assertSame(['A    B', 'aA    B'], [trim($screen->line(0)), trim($screen->line(1))]);
+        self::assertSame(2, $screen->cell(0, 10)?->attributes->height());
     }
 
     /**
