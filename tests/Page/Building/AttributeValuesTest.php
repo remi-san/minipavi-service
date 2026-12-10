@@ -98,6 +98,7 @@ final class AttributeValuesTest extends TestCase
         yield 'negative, with spaces' => [' -12 ', 'count="-12" must be a number from 0'];
         yield 'a minus sign alone' => ['-', 'count="-" is not a number'];
         yield 'a minus sign before letters' => ['-a', 'count="-a" is not a number'];
+        yield 'a minus sign between digits' => ['1-2', 'count="1-2" is not a number'];
         // Not cast to the largest int, which the author didn't write
         yield 'past the largest' => ['9223372036854775808', 'count="9223372036854775808" is too large a number'];
         yield 'far past the largest' => ['99999999999999999999', 'count="99999999999999999999" is too large a number'];

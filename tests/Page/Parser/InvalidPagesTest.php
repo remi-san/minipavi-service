@@ -6,6 +6,8 @@ namespace MiniPaviService\Tests\Page\Parser;
 
 use MiniPaviService\Minitel\FormField;
 use MiniPaviService\Page\Building\AttributeValues;
+use MiniPaviService\Page\Building\OncePerPage;
+use MiniPaviService\Page\Building\Placement;
 use MiniPaviService\Page\Display\Line;
 use MiniPaviService\Page\Parser\Element\BackgroundBuilder;
 use MiniPaviService\Page\Parser\Element\EndKeyBuilder;
@@ -48,6 +50,8 @@ use PHPUnit\Framework\TestCase;
  */
 #[CoversClass(FormField::class)]
 #[CoversClass(AttributeValues::class)]
+#[CoversClass(OncePerPage::class)]
+#[CoversClass(Placement::class)]
 #[CoversClass(Line::class)]
 #[CoversClass(ElementFactory::class)]
 #[CoversClass(BackgroundBuilder::class)]
@@ -275,6 +279,10 @@ final class InvalidPagesTest extends TestCase
         ];
         yield 'endkey after one in an if' => [
             "<page type=\"template\"><if test=\"a\"><endkey/></if>\n<endkey/></page>",
+            'f.xml line 2: <endkey>: only one <endkey> per page',
+        ];
+        yield 'endkey after one among others in an if' => [
+            "<page type=\"template\"><if test=\"a\"><text>x</text><endkey/><line/></if>\n<endkey/></page>",
             'f.xml line 2: <endkey>: only one <endkey> per page',
         ];
         yield 'endkey in an if after one' => [

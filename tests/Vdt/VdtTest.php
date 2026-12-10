@@ -240,6 +240,14 @@ final class VdtTest extends TestCase
         Vdt::repeat('-', $count);
     }
 
+    public function testTheLengthOfTextIsTheCellsItIsShownIn(): void
+    {
+        self::assertSame(1, Vdt::textLength('é'));
+        self::assertSame(2, Vdt::textLength('ab'));
+        self::assertSame(2, Vdt::textLength('ß'));
+        self::assertSame(3, Vdt::textLength('…'));
+    }
+
     public function testRepeatsACharacterOfTextEncodedAsText(): void
     {
         // The G2 character once, then REP: the Minitel repeats the character it showed

@@ -7,7 +7,9 @@ namespace MiniPaviService\Tests\Page\Parser;
 use MiniPaviService\Message\MessagesXmlParser;
 use MiniPaviService\Minitel\Terminal;
 use MiniPaviService\Page\Building\AttributeValues;
+use MiniPaviService\Page\Building\OncePerPage;
 use MiniPaviService\Page\Building\PageXmlException;
+use MiniPaviService\Page\Building\Placement;
 use MiniPaviService\Page\Display\Background;
 use MiniPaviService\Page\Display\Display;
 use MiniPaviService\Page\MinitelPage;
@@ -54,6 +56,8 @@ use PHPUnit\Framework\TestCase;
  * The elements a service adds to the page format, and their errors
  */
 #[CoversClass(AttributeValues::class)]
+#[CoversClass(OncePerPage::class)]
+#[CoversClass(Placement::class)]
 #[CoversClass(Background::class)]
 #[CoversClass(Display::class)]
 #[CoversClass(MinitelPage::class)]

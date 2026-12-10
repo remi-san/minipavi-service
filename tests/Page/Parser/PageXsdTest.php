@@ -130,6 +130,7 @@ final class PageXsdTest extends TestCase
         'line of a character shown as three',
         'two endkeys',
         'endkey after one in an if',
+        'endkey after one among others in an if',
         'endkey in an if after one',
         'endkeys in an if and its opposite',
         'message of no service',
