@@ -15,13 +15,23 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A CAN in the zones (Zones::clearLine()), as the writers keep them: text spaces from its
- * column to the last one, the first one a delimiter if it starts a zone
+ * The zones as the writers keep them: the zone a cell is in (Zones::before()), and a CAN
+ * (Zones::clearLine()): text spaces from its column to the last one, the first one a
+ * delimiter if it starts a zone
  */
 #[CoversClass(Zones::class)]
 #[CoversClass(Zone::class)]
 final class ZonesTest extends TestCase
 {
+    public function testACellIsInTheZoneTheCellsBeforeItLeave(): void
+    {
+        $zones = self::mosaicRow(3);
+
+        // Column 5, the first red one, is in the zone column 4 leaves, not in its own
+        self::assertSame(Color::Blue, $zones->before(3, 5)->background());
+        self::assertSame(Color::Red, $zones->before(3, 6)->background());
+    }
+
     public function testACanDrawsTextSpacesUpToTheLastColumn(): void
     {
         $zones = self::mosaicRow(3);
@@ -29,7 +39,7 @@ final class ZonesTest extends TestCase
         $zones->clearLine(new Position(3, 5), Attributes::defaults(), delimiter: null);
 
         // Text cells keep the zone the mosaic cell before the CAN leaves, to the last column
-        self::assertSame(Color::Blue, $zones->of(3, ScreenSize::COLS)->background());
+        self::assertSame(Color::Blue, $zones->ofRow(3)[ScreenSize::COLS]->background());
     }
 
     public function testTheFirstSpaceOfACanStartsItsDelimiterZone(): void
@@ -39,7 +49,7 @@ final class ZonesTest extends TestCase
 
         $zones->clearLine(new Position(3, 5), Attributes::defaults(), $delimiter);
 
-        self::assertSame(Color::Green, $zones->of(3, ScreenSize::COLS)->background());
+        self::assertSame(Color::Green, $zones->ofRow(3)[ScreenSize::COLS]->background());
     }
 
     /**

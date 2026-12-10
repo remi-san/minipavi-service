@@ -37,6 +37,9 @@ final class LintCommandTest extends TestCase
 
     private CommandTester $tester;
 
+    /** The files of the last lint(), which record the paths read */
+    private MemoryFiles $files;
+
     public function testChecksThePagesOfAFolderAndItsSubfolders(): void
     {
         self::assertSame(Command::SUCCESS, $this->lint(
@@ -52,6 +55,15 @@ final class LintCommandTest extends TestCase
         ));
         self::assertSame("3 pages checked, 0 errors\n", $this->tester->getDisplay());
         self::assertSame('', $this->tester->getErrorOutput());
+    }
+
+    public function testReadsEachFileOnce(): void
+    {
+        self::assertSame(Command::SUCCESS, $this->lint([
+            'pages/home.xml' => '<page type="static"><text>Home</text></page>',
+            'pages/messages.xml' => '<messages><message name="x">X</message></messages>',
+        ], ['pages']));
+        self::assertSame(['pages/home.xml', 'pages/messages.xml'], $this->files->read);
     }
 
     public function testChecksAFileGivenWhateverItsExtension(): void
@@ -342,8 +354,8 @@ final class LintCommandTest extends TestCase
      */
     private function lint(array $files, array $arguments): int
     {
-        $memory = new MemoryFiles($files);
-        $this->tester = new CommandTester(new LintCommand($memory, $memory));
+        $this->files = new MemoryFiles($files);
+        $this->tester = new CommandTester(new LintCommand($this->files, $this->files));
         $input = [];
         $paths = [];
         for ($i = 0; $i < \count($arguments); $i++) {

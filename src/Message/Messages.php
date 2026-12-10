@@ -33,7 +33,8 @@ final readonly class Messages
     }
 
     /**
-     * These messages, with texts redefining or adding some
+     * These messages, with texts redefining or adding some; these same messages without any
+     * (e.g. a page without <message>), whose texts aren't checked again
      *
      * @param array<string, string> $texts name => text
      *
@@ -41,6 +42,10 @@ final readonly class Messages
      */
     public function with(array $texts): self
     {
+        if ($texts === []) {
+            return $this;
+        }
+
         return new self($texts + $this->texts);
     }
 

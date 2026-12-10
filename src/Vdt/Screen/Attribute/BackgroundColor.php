@@ -21,9 +21,19 @@ final readonly class BackgroundColor implements Attribute
         private Color $color,
     ) {}
 
+    /**
+     * The background colour ESC and this byte set, or null if it sets another attribute
+     */
+    public static function tryFromByte(string $byte): ?self
+    {
+        $color = ColorByte::colorOf(self::FIRST, $byte);
+
+        return $color === null ? null : new self($color);
+    }
+
     public function code(): string
     {
-        return Videotex::escape(\chr(self::FIRST + $this->color->index()));
+        return Videotex::escape(ColorByte::of(self::FIRST, $this->color));
     }
 
     public function appliesOn(int $row): bool

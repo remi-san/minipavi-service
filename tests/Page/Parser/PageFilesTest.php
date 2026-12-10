@@ -67,6 +67,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(PageSettings::class)]
 #[CoversClass(PageType::class)]
 #[CoversClass(PageXmlParser::class)]
+#[CoversClass(PageXmlException::class)]
 #[CoversClass(StandardElement::class)]
 #[CoversClass(StandardElements::class)]
 #[CoversClass(ElementTagParser::class)]
@@ -199,6 +200,33 @@ final class PageFilesTest extends TestCase
         $this->expectExceptionMessage('/pages/home.xml: file not found');
 
         $parser->parseFile('/pages/home.xml');
+    }
+
+    public function testContentOfAFileReadAlreadyIsParsedWithTheFilesOfItsFolder(): void
+    {
+        $files = new MemoryFiles(['/pages/images/logo.vdt' => 'ok']);
+        $parser = new PageXmlParser((new MessagesXmlParser())->defaults(), files: $files);
+
+        $page = $parser->parseFileContent(
+            '/pages/home.xml',
+            '<page type="static"><image row="3" col="2">images/logo.vdt</image></page>',
+        );
+
+        self::assertSame(
+            [' 3| ok                                     |'],
+            ScreenRows::drawn($page->display(new Terminal())),
+        );
+        self::assertSame(['/pages/images/logo.vdt'], $files->read);
+    }
+
+    public function testErrorsOfTheContentOfAFileReadAlreadyGiveTheFile(): void
+    {
+        $parser = new PageXmlParser((new MessagesXmlParser())->defaults(), files: new MemoryFiles([]));
+
+        $this->expectException(PageXmlException::class);
+        $this->expectExceptionMessage('home.xml line 1: ');
+
+        $parser->parseFileContent('/pages/home.xml', '<page type="static"><unknown/></page>');
     }
 
     public function testParseFileReadsFilesFromTheFolderOfThePage(): void

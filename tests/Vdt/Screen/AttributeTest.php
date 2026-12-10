@@ -11,6 +11,7 @@ use MiniPaviService\Vdt\Screen\Attribute\BackgroundColor;
 use MiniPaviService\Vdt\Screen\Attribute\Blinking;
 use MiniPaviService\Vdt\Screen\Attribute\CharacterSize;
 use MiniPaviService\Vdt\Screen\Attribute\Charset;
+use MiniPaviService\Vdt\Screen\Attribute\ColorByte;
 use MiniPaviService\Vdt\Screen\Attribute\Inversion;
 use MiniPaviService\Vdt\Screen\Attribute\Masking;
 use MiniPaviService\Vdt\Screen\Attribute\TextColor;
@@ -32,6 +33,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(Blinking::class)]
 #[CoversClass(CharacterSize::class)]
 #[CoversClass(Charset::class)]
+#[CoversClass(ColorByte::class)]
 #[CoversClass(Inversion::class)]
 #[CoversClass(Masking::class)]
 #[CoversClass(TextColor::class)]

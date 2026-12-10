@@ -65,12 +65,13 @@ final class LintCommand extends Command
                 continue;
             }
             foreach ($files as $file) {
-                if (!XmlRoot::isPage($this->files->read($file))) {
+                $xml = $this->files->read($file);
+                if (!XmlRoot::isPage($xml)) {
                     continue;
                 }
                 $pages++;
                 try {
-                    $parser->parseFile($file);
+                    $parser->parseFileContent($file, $xml ?? throw PageXmlException::fileNotFound($file));
                 } catch (PageXmlException $e) {
                     $errors->report($e->getMessage());
                     $errorCount++;
