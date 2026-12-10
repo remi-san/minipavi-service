@@ -10,17 +10,21 @@ use MiniPaviService\Page\Building\PageXmlException;
 
 /**
  * Videotex files of a page (<background>, <image>): in its folder or its subfolders only,
- * since in a template the file name may come from the data
+ * since in a template the file name may come from the data. Each file is read once, whichever
+ * element reads it: a template builds its elements again at each display.
  */
-final readonly class PageFiles
+final class PageFiles
 {
+    /** @var array<string, string> Videotex content of the files read, by path */
+    private array $contents = [];
+
     /**
      * @param string $baseDir folder of the page
      * @param FileReader $files reads the Videotex files
      */
     public function __construct(
-        private string $baseDir,
-        private FileReader $files = new Files(),
+        private readonly string $baseDir,
+        private readonly FileReader $files = new Files(),
     ) {}
 
     /**
@@ -49,7 +53,7 @@ final readonly class PageFiles
     }
 
     /**
-     * Videotex content of a file named relative to the page's folder
+     * Videotex content of a file named relative to the page's folder, read the first time only
      *
      * @throws PageXmlException for no file, one outside the page's folder, or one that can't be
      *                          read
@@ -58,6 +62,8 @@ final readonly class PageFiles
     {
         $path = $this->path($file);
 
-        return $this->files->read($path) ?? throw new PageXmlException("Videotex file not found: {$path}");
+        return $this->contents[$path] ??= $this->files->read($path) ?? throw new PageXmlException(
+            "Videotex file not found: {$path}",
+        );
     }
 }

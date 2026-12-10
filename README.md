@@ -1019,15 +1019,17 @@ instructions, filled in with the data given to `Page::display($terminal, $data)`
 `PageXmlParser` takes, after the messages, all the display elements of the pages: a
 `Page\Parser\PageElements`, the framework's (`StandardElements`) by default. A service adds its
 own by giving its `PageElements` with the framework's, in an `ElementSets`. For each page,
-`builders()` gets the files of the page's folder (`PageFiles`) and the page's messages, and
-returns a `Page\Building\ElementBuilder` per element: its tag, and how it is built from its
-attributes (an `AttributeValues`, reading them typed: `int()`, `color('color')` (white by
-default), `optionalColor('bg')`, `position()` for `row` and `col`...) and text (placeholders
-already replaced). The builder is also told where the element is, a `Placement`: `build()`
-places it, e.g. with `$placement->placeByRow($attributes)`, whose `row` is then relative to the
-item inside a `<foreach>` (0 by default), or ignores it for an element that positions itself
-(as `<background>`). An element may be anywhere, unless a `Page\Building\PlacementRule` says
-where it may be: `placementRules()` gives them, checked when the page is read, e.g.
+`builders()` gets the files of the page's folder (`PageFiles`, whose `read()` reads each file
+once for the page, though a template builds its elements at each display) and the page's
+messages, and returns a `Page\Building\ElementBuilder` per element: its tag, and how it is
+built from its attributes (an `AttributeValues`, reading them typed: `int()`, `color('color')`
+(white by default), `optionalColor('bg')`, `position()` for `row` and `col`...) and text
+(placeholders already replaced). The builder is also told where the element is, a `Placement`:
+`build()` places it, e.g. with `$placement->placeByRow($attributes)`, whose `row` is then
+relative to the item inside a `<foreach>` (0 by default), or ignores it for an element that
+positions itself (as `<background>`). An element may be anywhere, unless a
+`Page\Building\PlacementRule` says where it may be: `placementRules()` gives them, checked when
+the page is read, e.g.
 `new OncePerPage('signature')` for an element drawn once per page, as `<endkey>`: refused
 after another of its tag anywhere in the page, and inside a `<foreach>`. A rule is about a tag, so a set may give one for another set's element; a
 rule about a tag that no element has is refused when `PageXmlParser` is built. Another rule
