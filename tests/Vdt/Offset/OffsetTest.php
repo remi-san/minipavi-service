@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Tests\Vdt\Offset;
 
+use MiniPaviService\InvalidValueException;
 use MiniPaviService\Tests\Support\Vdt\MovedScreens;
 use MiniPaviService\Tests\Support\Vdt\VdtFixtures;
 use MiniPaviService\Tests\Vdt\Screen\CursorTest;
@@ -147,6 +148,47 @@ final class OffsetTest extends TestCase
         );
         self::assertSame('', trim(Screen::of((new Offset(x: 37, y: 0))->apply($abcde))->line(2)));
         self::assertSame('', trim(Screen::of((new Offset(x: 0, y: -1))->apply(new Vdt("\x1F\x41\x41ABC")))->text()));
+    }
+
+    /**
+     * @return iterable<string, array{int, int}>
+     */
+    public static function offsetsOnTheScreen(): iterable
+    {
+        yield 'a whole screen left' => [-40, 0];
+        yield 'a whole screen right' => [40, 0];
+        yield 'a whole screen up' => [0, -24];
+        yield 'a whole screen down' => [0, 24];
+    }
+
+    #[DataProvider('offsetsOnTheScreen')]
+    public function testOffsetMovesAsFarAsAWholeScreen(int $x, int $y): void
+    {
+        // Moved a whole screen away, the content is off it
+        $moved = (new Offset($x, $y))->apply(new Vdt("\x1F\x41\x41A\x1F\x58\x68B"));
+
+        self::assertSame('', trim(Screen::of($moved)->text()));
+    }
+
+    /**
+     * @return iterable<string, array{int, int, string}>
+     */
+    public static function offsetsOffTheScreen(): iterable
+    {
+        yield 'one column past the left' => [-41, 0, 'x must be from -40 to 40, not -41'];
+        yield 'one column past the right' => [41, 0, 'x must be from -40 to 40, not 41'];
+        yield 'one row past the top' => [0, -25, 'y must be from -24 to 24, not -25'];
+        yield 'one row past the bottom' => [0, 25, 'y must be from -24 to 24, not 25'];
+        yield 'the largest integer' => [\PHP_INT_MAX, 0, 'x must be from -40 to 40, not ' . \PHP_INT_MAX];
+    }
+
+    #[DataProvider('offsetsOffTheScreen')]
+    public function testOffsetRefusesToMoveFurtherThanAWholeScreen(int $x, int $y, string $message): void
+    {
+        $this->expectException(InvalidValueException::class);
+        $this->expectExceptionMessage($message);
+
+        new Offset($x, $y);
     }
 
     #[DataProviderExternal(SequencesTest::class, 'sequencesDrawingNothing')]
