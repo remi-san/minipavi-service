@@ -21,12 +21,6 @@ interface Token
     public function playOn(Cursor $cursor, Pen $pen): void;
 
     /**
-     * Content followed by this token's bytes as read, without what the token erases: a
-     * clear screen (FF) erases the content before it (ClearScreens::fromLast())
-     */
-    public function appendTo(string $content): string;
-
-    /**
      * The bytes of this token, to draw it over other content: as read, but a clear screen
      * (FF) only brings the cursor home, as RS (ClearScreens::removed())
      */

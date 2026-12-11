@@ -35,4 +35,25 @@ final readonly class Player
             $token->playOn($cursor, $pen);
         }
     }
+
+    /**
+     * Plays the content as play() does, telling the listener too where the cursor is before
+     * each token (CursorListener::cursorAt()), and at the end, unless the content ends with a
+     * sequence it cuts (Parser::isCutAt()): what is drawn after it would complete that one
+     */
+    public function playFollowingCursor(Vdt $vdt, CursorListener $listener): void
+    {
+        $content = $vdt->toString();
+        $cursor = new Cursor();
+        $pen = new Pen($listener);
+        $offset = null;
+        foreach ($this->parser->parse($content) as $offset => $token) {
+            $listener->cursorAt($offset, $cursor->snapshot());
+            $token->playOn($cursor, $pen);
+        }
+        if ($offset !== null && $this->parser->isCutAt($content, $offset)) {
+            return;
+        }
+        $listener->cursorAt(\strlen($content), $cursor->snapshot());
+    }
 }

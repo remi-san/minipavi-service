@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace MiniPaviService\Vdt\Playing;
 
 /**
- * Where an escape sequence of Videotex content (ESC and the bytes it takes) ends, as Parser
+ * How long an escape sequence of Videotex content is (ESC and the bytes it takes), as Parser
  * cuts them
  *
  * @internal
@@ -15,12 +15,13 @@ final readonly class EscapeSequence
     private function __construct() {}
 
     /**
-     * Escape sequence starting at position start (ESC included)
+     * Length of the escape sequence starting at position start (ESC included): past the end
+     * of the content when it is cut by it
      */
-    public static function at(string $vdt, int $start): string
+    public static function lengthAt(string $vdt, int $start): int
     {
         $next = ord($vdt[$start + 1] ?? "\0");
-        $length = match (true) {
+        return match (true) {
             $next === 0x39 => 3, // PRO1 x
             // PRO2 x y, or ESC # SP x: whole screen or row attributes
             $next === 0x3A, $next === 0x23 => 4,
@@ -29,7 +30,6 @@ final readonly class EscapeSequence
             $next === 0x5B => self::csiLength($vdt, $start), // CSI ... final byte
             default => 2,
         };
-        return substr($vdt, $start, $length);
     }
 
     private static function csiLength(string $vdt, int $start): int

@@ -1,0 +1,77 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MiniPaviService\Vdt\Writing;
+
+use MiniPaviService\Vdt\Screen\Zones;
+
+/**
+ * Characters content drew that the screen still shows (StillShownWriter), each once, by the
+ * number of their drawing, to be written again in that order. Immutable.
+ *
+ * @internal
+ */
+final readonly class ShownCharacters
+{
+    /**
+     * @param array<int, DrawnCharacter> $characters by number
+     */
+    private function __construct(
+        private array $characters,
+    ) {}
+
+    /**
+     * The characters the cells show, each once
+     *
+     * @param array<int, array<int, array{int, DrawnCharacter}>> $cells by row, then column, the
+     *                                                                  character the cell shows
+     *                                                                  and its number
+     */
+    public static function of(array $cells): self
+    {
+        $characters = [];
+        foreach ($cells as $row) {
+            foreach ($row as [$number, $character]) {
+                $characters[$number] = $character;
+            }
+        }
+
+        return new self($characters);
+    }
+
+    /**
+     * Those drawn from the number from, up to the number to (not included)
+     */
+    public function drawnBetween(int $from, int $to): self
+    {
+        return new self(array_filter(
+            $this->characters,
+            static fn(int $number) => $number >= $from && $number < $to,
+            ARRAY_FILTER_USE_KEY,
+        ));
+    }
+
+    /**
+     * These, and character, drawn as the number-th, whether shown or not
+     */
+    public function with(int $number, DrawnCharacter $character): self
+    {
+        $characters = $this->characters;
+        $characters[$number] = $character;
+
+        return new self($characters);
+    }
+
+    /**
+     * Writes them with output, in the order drawn, in zones (DrawnCharacter::writeWith())
+     */
+    public function writeWith(Writer $output, Zones $zones): void
+    {
+        $characters = $this->characters;
+        ksort($characters);
+        foreach ($characters as $character) {
+            $character->writeWith($output, $zones);
+        }
+    }
+}

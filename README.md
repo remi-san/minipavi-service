@@ -34,7 +34,7 @@ interfaces → `Html\` and `MiniPavi\`, which don't use each other).
 | `Message\` | the messages shown on screen: `Message`, `FrameworkMessage`, `Messages` and their XML parser |
 | `Xml\` | reading an XML file, its errors with their file and line: `XmlDocument` and its `XmlException` (see [XML files of a service](#xml-files-of-a-service)) |
 | `Minitel\` | the user's terminal: `Terminal`, the `Key` a request comes with (its `FunctionKey`s, or a `ConnectionCode`) and the `KeyHandler` it tells what happened, its settings (`Keyboard`, `LocalEcho`, `Scroll`), its `ScreenSize` and `Color`s, the `InputField` and the `InputForm` (of `FormField`s) where the user types, each a `PageInput` checking its prefill (a field masked by a `Mask`; the cursor and the character of the empty cells, an `InputDisplay`: a dot by default, a space for blank cells; the gateway writes it and a mask as they are, so `RawCharacter` checks each is one character from space to ~), and the `InputValues` typed or prefilled |
-| `Vdt\` | Videotex: the content and its codes (`Vdt`, `Videotex`, `G2`), its clear screens (`ClearScreens`), and moving it (`Offset`); in `Playing\`, playing it on a simulated screen (`Parser` and its `Token`s in `Playing\Token\`, `Player`, `Pen`, `ScreenListener`); in `Writing\`, writing it again (`Writer`, `OffsetWriter`); in `Screen\`, the Minitel screen it draws (`Screen`, `Cell`) |
+| `Vdt\` | Videotex: the content and its codes (`Vdt`, `Videotex`, `G2`), its clear screens (`ClearScreens`), moving it (`Offset`), and writing it again compactly (`Compactor`); in `Playing\`, playing it on a simulated screen (`Parser` and its `Token`s in `Playing\Token\`, `Player`, `Pen`, `ScreenListener`); in `Writing\`, writing it again (`Writer`, `OffsetWriter`); in `Screen\`, the Minitel screen it draws (`Screen`, `Cell`) |
 | `Gateway\` | the requests and responses the service handles (`GatewayRequest`, `GatewayResponse`), what responds to them (`Responder`, which `Core\Service` is), and, in `Command\`, the commands a response sends (`Command`: the `WaitForKeyCommand` waiting for a key, the `ReadingCommand`s reading what the user types, `InputCommand` for a field and `FormCommand` for a form, both `PrefilledCommand`s, the `ServiceCallCommand` calling a service, with its `CallMode`) and the `CommandSender` a client sends them with |
 | `Client\` | the clients, translating between HTTP and the service's values (`Client`, `ClientExchange`): in `MiniPavi\`, `MiniPaviClient` for the MiniPavi gateway (through `MiniPaviCliGateway`); in `Html\`, `HtmlClient` for a browser (`/web`, with its page, `HtmlForm`, and the screen drawn in HTML, `HtmlRenderer`) |
 | `Http\` | the entry point for the web server, on PSR-7 / PSR-15: `Kernel` (running the request of the globals, or handling one it is given; built by `KernelBuilder`, which also builds the `WiredService` it runs, to run it without HTTP, as `ServiceTester` does; its loggers combined by `CombinedLogger`), `ResponseEmitter` (with its `HeaderSender`), `ServiceRunner` (and `ServiceClient`, a client with the requests it is for, giving the `Dispatcher` the case running a `ServiceRunner` through it); in `Dispatch\`, who handles the request (`Dispatcher`, `ConditionalRequestHandler`, `RequestMatcher`s); in `Url\`, the request's URLs (`RequestUrl`, their scheme and host from an `Origin`: `ServiceUrl` or `RequestOrigin`; `UrlAttribute`, `WithUrls`); in `Emulator\`, the emulator browsers are sent to (`EmulatorConfig`, `EmulatorRedirect`) |
@@ -301,9 +301,13 @@ KernelBuilder::for($router, $messages)
       before it, which the gateway keeps then: `HtmlPageState::after()`), its input (as
       JSON, `HtmlInputJson`), and the
       **screen so far**: a response drawing part of the
-      screen (e.g. "Dernière page" on line 0) is drawn over it, as on a Minitel (kept from its
-      last clear screen, with what still shows of what came before it: row 0, and the
-      character a REP after it repeats; `ClearScreens::fromLast()`). The page's screen, input
+      screen (e.g. "Dernière page" on line 0) is drawn over it, as on a Minitel. It is written
+      again from what it shows (`Compactor`): each character still shown once, then the
+      cursor as the Minitel is left (its position, its attributes, its character set, the
+      zone attributes waiting; its visibility and scrolling too, which the view doesn't
+      show), and the last character drawn, which a REP repeats; so a service updating a
+      field at each key without clearing the screen posts back a screen of the same size at
+      each key. The page's screen, input
       and context come back with the key as the client's state (`HtmlPageState`). A browser
       can post anything there, so each is read up to 32 KB (`HtmlForm::MAX_POSTED_BYTES`,
       `PostedBound`): the screen's Videotex (its base64 isn't decoded beyond that of 32 KB),
@@ -315,8 +319,8 @@ KernelBuilder::for($router, $messages)
       spaces in 2 bytes; text of 32 KB is read. A page posting back a value over these bounds
       is refused as a request that can't be read: logged as an
       error, it gets a blank page with `FrameworkMessage::Error` on line 0, and its next key
-      starts again at the default route. A real page posts far less, unless its service draws
-      more than 32 KB, or 32,768 cells, without clearing the screen.
+      starts again at the default route. A real page posts far less: about a screen's worth,
+      as it is written again.
 
     **What was typed** stays, as the gateway keeps it: it empties the lines typed in an input
     only for a new input command, and sends them again with each key until then. So a page
@@ -1245,6 +1249,8 @@ an `InvalidValueException`, as REP would repeat only the last.
 
 Other classes read Videotex content, e.g. of a `.vdt` file: `Screen::of()` draws it, `Offset`
 moves it on the screen, and `ClearScreens` works on its clear screens; `<image>` uses them.
+`Compactor` writes it again compactly, for the screen model (`Screen`), as the web view
+posts its screen back.
 
 ```php
 use MiniPaviService\Vdt\Offset;
@@ -1318,10 +1324,23 @@ echo Screen::of($moved)->preview();              // the screen, as text
   wide for a double-size space whose right half only stays on the screen), which leaves its
   bottom half as it shows.
 - **`ClearScreens`**: `removed($vdt)` is the same content without its clear screens (FF), to
-  draw it over other content, and `fromLast($vdt)` the content from its last one, what still
-  shows: before that FF, what still shows on row 0 (which FF doesn't clear) is written again,
-  then the last character drawn, which a REP after the FF repeats. It draws the same screen as
-  the content, as does any content appended to it, and doesn't grow when trimmed again.
+  draw it over other content.
+- **`Compactor`**: `compact($vdt)` writes the content again from what its screen still shows,
+  each character once in the order drawn (one FF at most, after what still shows on row 0,
+  which FF doesn't clear), then puts the cursor back as the content leaves it: its position
+  (and, on row 0, where LF takes it back), its attributes and character set, and the zone
+  attributes waiting for a delimiter; the last character drawn is drawn last, for a REP after
+  it. It draws the same screen as the content in the screen model (`Screen::of()`, what the
+  web view shows), as does any content appended to it, and its size is bounded by the
+  screen, not by what drew it. It is not for content sent to a Minitel: of the bytes sent as
+  they are, which the screen model doesn't draw, it keeps only the last cursor visibility
+  (CON or COF) and scrolling (`Minitel\Scroll`), so that the modes a response after it is
+  drawn in on a Minitel stay the same; the other PRO sequences, the whole screen and row
+  attributes (`ESC #`) and the redefined characters (DRCS) are left out. The
+  cursor can only be put back by drawing when it is in a masked or underlined zone (the next
+  delimiter keeps them), or on row 0 coming from one: the content after the last point where
+  it isn't is kept as it is, which lasts until the next positioning, as does a sequence the
+  content's end cuts (the Minitel completes it with what it is sent next).
 - **`Screen::of($vdt)`**: the `Screen` drawn by the content: a `Cell` (character,
   attributes, and the `Part` of the character the cell shows) or `null` per row and column.
   `line($row)` and `text()` give the text of a row and of the screen, G2 characters decoded

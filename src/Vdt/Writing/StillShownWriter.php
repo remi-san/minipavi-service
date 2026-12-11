@@ -6,60 +6,110 @@ namespace MiniPaviService\Vdt\Writing;
 
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Vdt\Playing\ClearedSpaces;
+use MiniPaviService\Vdt\Playing\CursorListener;
 use MiniPaviService\Vdt\Playing\Player;
-use MiniPaviService\Vdt\Playing\ScreenListener;
 use MiniPaviService\Vdt\Playing\StandInSpace;
 use MiniPaviService\Vdt\Screen\Attributes;
+use MiniPaviService\Vdt\Screen\CursorSnapshot;
 use MiniPaviService\Vdt\Screen\Zone;
 use MiniPaviService\Vdt\Screen\Zones;
 use MiniPaviService\Vdt\Vdt;
 use MiniPaviService\Vdt\Videotex;
 
 /**
- * Writes what the last clear screen (FF) of content leaves of what comes before it: row 0,
- * the status line, which FF doesn't clear, written again from the characters that still show
- * on it (Writer), then the last character drawn, which a REP after the FF draws again, drawn
- * where the FF clears it. What ClearScreens::fromLast() keeps before the FF: as it writes only
- * what still shows, content trimmed again and again doesn't grow. It keeps only what row 0
- * shows, so its memory is bounded by the screen, not by what the content draws. It listens to
- * one content only, so only write() builds it.
+ * Writes content again from what it still shows, leaving the Minitel as the content does, so
+ * that what is drawn after it shows the same: the screen written from the characters still
+ * shown on it (Writer), each once, in the order drawn; then the cursor put back as the content
+ * leaves it (Writer::restoreCursor()), and the modes bytes sent as they are set (KeptModes:
+ * the cursor's visibility, scrolling). A clear screen (FF) is written
+ * once, after row 0, the status line, which it doesn't clear, and the last character drawn,
+ * which a REP after the FF draws again, drawn where the FF clears it.
+ *
+ * Its size is bounded by the screen, not by what the content draws, but for one case: the
+ * cursor can only be put back by drawing when its zone is masked or underlined
+ * (CursorSnapshot::isRestorable()), so the content after the last point where it isn't is kept
+ * as it is, written after the cursor put back as it was at that point. That lasts until the
+ * next positioning, which a page makes at each key. A sequence the end of the content cuts is
+ * kept so too, for what is drawn after it to complete it.
+ *
+ * The other bytes sent as they are (PRO sequences but scrolling, whole screen or row
+ * attributes, redefined characters...) are left out: it draws the same screen as the content in
+ * the screen model (Screen), not on a Minitel that would show them.
+ *
+ * It keeps only the characters the screen shows, so its memory is bounded by the screen too.
+ * It listens to one content only, so only write() builds it.
  *
  * @internal
  */
-final class StillShownWriter implements ScreenListener
+final class StillShownWriter implements CursorListener
 {
     // How many characters were drawn: the next one's number, in the order drawn
     private int $drawn = 0;
 
     /**
-     * @var array<int, array{int, DrawnCharacter}> by column of row 0, the character it shows
-     *      and its number: no more than the row's columns, whatever the content draws
+     * @var array<int, array<int, array{int, DrawnCharacter}>> by row, then column, the
+     *      character the cell shows and its number: no more than the screen's cells, whatever
+     *      the content draws
      */
     private array $shown = [];
 
-    /**
-     * @var ?array{array<int, array{int, DrawnCharacter}>, ?string} what the last clear screen
-     *      leaves, as shown and the last character drawn at that FF, written once the
-     *      content is played, so that an FF costs no writing; null before one
-     */
-    private ?array $cleared = null;
+    // The last character drawn since the last clear screen; null before one is
+    private ?DrawnCharacter $last = null;
 
-    private function __construct() {}
+    // What the last clear screen leaves of row 0, written once the content is played, so that
+    // an FF costs no writing; null before one
+    private ?ShownCharacters $statusRowCleared = null;
+
+    // The last character drawn at the last clear screen, which a REP after it draws again; null
+    // before one, or if none was
+    private ?string $lastCleared = null;
+
+    // How many characters were drawn before the last clear screen: those row 0 shows then are
+    // written before it
+    private int $drawnBeforeClear = 0;
+
+    // The modes bytes sent as they are set so far
+    private KeptModes $modes;
+
+    // The last point where the cursor is restorable: set by cursorAt() at the start of the
+    // content at least, where the cursor, as the Minitel starts, is
+    private RestorablePoint $restorable;
+
+    private function __construct()
+    {
+        $this->modes = new KeptModes();
+    }
 
     /**
-     * What the last clear screen of the content leaves of what comes before it, to write
-     * before that FF; empty without a clear screen
+     * The content written again from what it still shows (see the class)
      */
     public static function write(Vdt $vdt): Vdt
     {
         $writer = new self();
-        (new Player())->play($vdt, $writer);
-        if ($writer->cleared === null) {
-            return new Vdt('');
+        (new Player())->playFollowingCursor($vdt, $writer);
+        $point = $writer->restorable;
+        $output = new Writer();
+        $zones = new Zones();
+        if ($writer->statusRowCleared !== null) {
+            $writer->statusRowCleared->writeWith($output, $zones);
+            if ($writer->lastCleared !== null) {
+                $output->raw(Videotex::HOME . $writer->lastCleared);
+            }
+            $output->clear();
+            $zones->clear();
         }
-        [$shown, $last] = $writer->cleared;
+        // Drawn since the last clear screen, before that point; the last one too, which a REP
+        // after it draws again, even if the content after that point then draws over it
+        $characters = ShownCharacters::of($writer->shown)->drawnBetween($writer->drawnBeforeClear, $point->drawn);
+        if ($point->last !== null) {
+            $characters = $characters->with($point->drawn - 1, $point->last);
+        }
+        $characters->writeWith($output, $zones);
+        // After the cursor, as setting scrolling first would make its LF scroll
+        $output->restoreCursor($point->cursor);
+        $output->raw($point->modes->toString());
 
-        return new Vdt(self::written($shown) . ($last === null ? '' : Videotex::HOME . $last));
+        return new Vdt($output->vdt() . substr($vdt->toString(), $point->length));
     }
 
     public function glyph(Position $position, string $bytes, Attributes $attributes): void
@@ -92,49 +142,48 @@ final class StillShownWriter implements ScreenListener
     /**
      * What this clear screen leaves, kept to be written by write(): the characters still
      * shown on row 0, then, off row 0 (RS), the last character drawn, which the FF clears but
-     * a REP after it draws again
+     * a REP after it draws again. The other rows are cleared
      */
     public function clear(?string $last): void
     {
-        $this->cleared = [$this->shown, $last];
+        $statusRow = $this->shown[0] ?? [];
+        $this->statusRowCleared = ShownCharacters::of([$statusRow]);
+        $this->lastCleared = $last;
+        $this->drawnBeforeClear = $this->drawn;
+        $this->shown = [0 => $statusRow];
+        $this->last = null;
     }
 
+    /**
+     * Bytes sent as they are: of them, only the modes they set are kept (KeptModes), the rest
+     * changing nothing the screen shows
+     */
     public function raw(string $bytes): void
     {
-        // Changes nothing the screen shows
+        $this->modes = $this->modes->after($bytes);
     }
 
     /**
-     * The characters shown on row 0, written in the order drawn, each once
-     *
-     * @param array<int, array{int, DrawnCharacter}> $shown by column, the character it shows
-     *                                                      and its number
+     * Keeps the point as the last one where the cursor is restorable, if it is
      */
-    private static function written(array $shown): string
+    public function cursorAt(int $length, CursorSnapshot $cursor): void
     {
-        $characters = [];
-        foreach ($shown as [$number, $character]) {
-            $characters[$number] = $character;
+        if (!$cursor->isRestorable()) {
+            return;
         }
-        ksort($characters);
-        $writer = new Writer();
-        $zones = new Zones();
-        foreach ($characters as $character) {
-            $character->writeWith($writer, $zones);
-        }
-
-        return $writer->vdt();
+        $this->restorable = new RestorablePoint($length, $cursor, $this->drawn, $this->last, $this->modes);
     }
 
     /**
-     * Keeps a character drawn as the one the columns of row 0 it covers show, in place of the
-     * one they showed (none for one drawn elsewhere, which isn't kept)
+     * Keeps a character drawn as the one the cells it covers show, in place of the one they
+     * showed
      */
     private function draw(DrawnCharacter $character): void
     {
         $number = $this->drawn++;
-        foreach ($character->statusRowColumns() as $col) {
-            $this->shown[$col] = [$number, $character];
+        foreach ($character->cells() as [$row, $col]) {
+            $this->shown[$row][$col] = [$number, $character];
         }
+        $this->last = $character;
     }
 }

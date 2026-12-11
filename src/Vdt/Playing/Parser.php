@@ -32,7 +32,9 @@ use MiniPaviService\Vdt\Videotex;
 final readonly class Parser
 {
     /**
-     * @return list<Token>
+     * The tokens of the content, in its order
+     *
+     * @return array<int, Token> by the offset in the content of the byte each starts at
      */
     public function parse(string $vdt): array
     {
@@ -40,23 +42,40 @@ final readonly class Parser
         $length = strlen($vdt);
         for ($i = 0; $i < $length; $i += strlen($sequence)) {
             $sequence = self::sequenceAt($vdt, $i);
-            $tokens[] = self::token($sequence);
+            $tokens[$i] = self::token($sequence);
         }
         return $tokens;
     }
 
     /**
-     * The bytes of the token at offset i: a control code and the bytes it takes, or a byte.
-     * Cut at the end of the content
+     * Whether the token at offset is cut by the end of the content: the Minitel would read the
+     * rest of it from what it is sent next
+     */
+    public function isCutAt(string $vdt, int $offset): bool
+    {
+        return self::lengthAt($vdt, $offset) > (strlen($vdt) - $offset);
+    }
+
+    /**
+     * The bytes of the token at offset i (lengthAt()), cut at the end of the content
      */
     private static function sequenceAt(string $vdt, int $i): string
     {
+        return substr($vdt, $i, self::lengthAt($vdt, $i));
+    }
+
+    /**
+     * Length of the token at offset i: a control code and the bytes it takes, or a byte. Past
+     * the end of the content when it is cut by it
+     */
+    private static function lengthAt(string $vdt, int $i): int
+    {
         return match ($vdt[$i]) {
-            Videotex::G2, Videotex::G2_SYN => substr($vdt, $i, self::g2Length($vdt, $i)),
-            Videotex::REPEAT, Videotex::SEP, Videotex::SS3 => substr($vdt, $i, length: 2), // one byte follows each
-            Videotex::POSITION => substr($vdt, $i, length: 3),
-            Videotex::ESC => EscapeSequence::at($vdt, $i),
-            default => $vdt[$i],
+            Videotex::G2, Videotex::G2_SYN => self::g2Length($vdt, $i),
+            Videotex::REPEAT, Videotex::SEP, Videotex::SS3 => 2, // one byte follows each
+            Videotex::POSITION => 3,
+            Videotex::ESC => EscapeSequence::lengthAt($vdt, $i),
+            default => 1,
         };
     }
 

@@ -30,22 +30,22 @@ final readonly class DrawnCharacter
     ) {}
 
     /**
-     * The columns of row 0 it covers: drawn on it, or tall on row 1, its top half on row 0
-     * (CoveredCells); none for one drawn elsewhere
+     * The cells of the screen it covers (CoveredCells): a wide one at the last column covers
+     * only that one
      *
-     * @return list<int>
+     * @return list<array{int, int}> each cell's row and column
      */
-    public function statusRowColumns(): array
+    public function cells(): array
     {
-        $columns = [];
-        foreach (CoveredCells::of($this->position->row, $this->position->col, $this->attributes) as [$row, $col]) {
-            if ($row !== 0 || !ScreenSize::hasColumn($col)) {
+        $cells = [];
+        foreach (CoveredCells::of($this->position->row, $this->position->col, $this->attributes) as $cell) {
+            if (!ScreenSize::hasColumn($cell[1])) {
                 continue;
             }
-            $columns[] = $col;
+            $cells[] = $cell;
         }
 
-        return $columns;
+        return $cells;
     }
 
     /**
