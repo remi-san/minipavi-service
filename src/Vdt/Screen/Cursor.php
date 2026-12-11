@@ -56,6 +56,17 @@ final class Cursor
     }
 
     /**
+     * The cursor as it is now: its state, and the one it goes back to from row 0 (down())
+     */
+    public function snapshot(): CursorSnapshot
+    {
+        return new CursorSnapshot(
+            new CursorState($this->row, $this->col, $this->attributes, $this->zone),
+            $this->beforeStatusRow,
+        );
+    }
+
+    /**
      * Attributes of what the cursor draws next
      */
     public function attributes(): Attributes

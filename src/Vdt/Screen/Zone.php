@@ -112,6 +112,32 @@ final readonly class Zone
     }
 
     /**
+     * Whether the zone shows neither masking nor underline, as no zone does (none()): what the
+     * next delimiter keeps of it when they don't wait (delimited()). Its background colour,
+     * which no delimiter keeps, isn't read: a positioning, leaving none(), puts a cursor back
+     * in a plain zone as it was (Writing\CursorWriter)
+     */
+    public function isPlain(): bool
+    {
+        return $this->shown->masking === Masking::Unmask && $this->shown->underlining === Underlining::NoUnderline;
+    }
+
+    /**
+     * The zone attributes waiting for the next delimiter, to send them again: the
+     * underlining, the background colour and the masking, those that wait
+     *
+     * @return list<Attribute>
+     */
+    public function waitingAttributes(): array
+    {
+        return array_values(array_filter([
+            $this->waitingUnderline,
+            $this->waitingBackground === null ? null : new BackgroundColor($this->waitingBackground),
+            $this->waitingMask,
+        ]));
+    }
+
+    /**
      * After a delimiter drawn with these character attributes: the zone it starts, with what
      * waited, the rest kept, on the last background colour applied (printDelimiter())
      */
