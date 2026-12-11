@@ -7,12 +7,16 @@ namespace MiniPaviService\Vdt;
 use MiniPaviService\Vdt\Writing\StillShownWriter;
 
 /**
- * Writes Videotex content again, compactly: what its screen still shows, each character
- * once, then the cursor as the content leaves it (its position and visibility, its
- * attributes, its character set and the zone attributes waiting), and the last character
- * drawn, which a REP draws again. It draws the same screen, and so does content drawn after
- * it, whatever drew it: its size is bounded by the screen, not by what the content drew
- * (StillShownWriter says when it keeps part of the content as it is).
+ * Writes Videotex content again, compactly, for the screen model (Screen), as the web view
+ * posts its screen back: what its screen still shows, each character once, then the cursor
+ * as the content leaves it (its position, its attributes, its character set and the zone
+ * attributes waiting), and the last character drawn, which a REP draws again. It draws the
+ * same screen in the model, and so does content drawn after it, whatever drew it: its size is
+ * bounded by the screen, not by what the content drew (StillShownWriter says when it keeps
+ * part of the content as it is). Not for content sent to a Minitel: of the bytes sent as they
+ * are, which the model doesn't draw, it keeps only the cursor's visibility and scrolling
+ * (KeptModes), not the other PRO sequences, the whole screen or row attributes, nor the
+ * redefined characters.
  */
 final readonly class Compactor
 {

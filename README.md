@@ -303,10 +303,11 @@ KernelBuilder::for($router, $messages)
       **screen so far**: a response drawing part of the
       screen (e.g. "Dernière page" on line 0) is drawn over it, as on a Minitel. It is written
       again from what it shows (`Compactor`): each character still shown once, then the
-      cursor as the Minitel is left (its position and visibility, its attributes, its
-      character set, the zone attributes waiting), and the last character drawn, which a REP
-      repeats; so a service updating a field at each key without clearing the screen posts
-      back a screen of the same size at each key. The page's screen, input
+      cursor as the Minitel is left (its position, its attributes, its character set, the
+      zone attributes waiting; its visibility and scrolling too, which the view doesn't
+      show), and the last character drawn, which a REP repeats; so a service updating a
+      field at each key without clearing the screen posts back a screen of the same size at
+      each key. The page's screen, input
       and context come back with the key as the client's state (`HtmlPageState`). A browser
       can post anything there, so each is read up to 32 KB (`HtmlForm::MAX_POSTED_BYTES`,
       `PostedBound`): the screen's Videotex (its base64 isn't decoded beyond that of 32 KB),
@@ -1248,7 +1249,8 @@ an `InvalidValueException`, as REP would repeat only the last.
 
 Other classes read Videotex content, e.g. of a `.vdt` file: `Screen::of()` draws it, `Offset`
 moves it on the screen, and `ClearScreens` works on its clear screens; `<image>` uses them.
-`Compactor` writes it again compactly, as the web view posts its screen back.
+`Compactor` writes it again compactly, for the screen model (`Screen`), as the web view
+posts its screen back.
 
 ```php
 use MiniPaviService\Vdt\Offset;
@@ -1326,11 +1328,15 @@ echo Screen::of($moved)->preview();              // the screen, as text
 - **`Compactor`**: `compact($vdt)` writes the content again from what its screen still shows,
   each character once in the order drawn (one FF at most, after what still shows on row 0,
   which FF doesn't clear), then puts the cursor back as the content leaves it: its position
-  (and, on row 0, where LF takes it back), its visibility (CON or COF; the other bytes sent
-  as they are, which change nothing the screen shows, are left out), its attributes and
-  character set, and the zone attributes waiting for a delimiter; the last character drawn
-  is drawn last, for a REP after it. It draws the same screen as the content, as does any
-  content appended to it, and its size is bounded by the screen, not by what drew it. The
+  (and, on row 0, where LF takes it back), its attributes and character set, and the zone
+  attributes waiting for a delimiter; the last character drawn is drawn last, for a REP after
+  it. It draws the same screen as the content in the screen model (`Screen::of()`, what the
+  web view shows), as does any content appended to it, and its size is bounded by the
+  screen, not by what drew it. It is not for content sent to a Minitel: of the bytes sent as
+  they are, which the screen model doesn't draw, it keeps only the last cursor visibility
+  (CON or COF) and scrolling (`Minitel\Scroll`), so that the modes a response after it is
+  drawn in on a Minitel stay the same; the other PRO sequences, the whole screen and row
+  attributes (`ESC #`) and the redefined characters (DRCS) are left out. The
   cursor can only be put back by drawing when it is in a masked or underlined zone (the next
   delimiter keeps them), or on row 0 coming from one: the content after the last point where
   it isn't is kept as it is, which lasts until the next positioning, as does a sequence the
