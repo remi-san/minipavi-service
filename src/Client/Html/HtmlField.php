@@ -43,6 +43,21 @@ final readonly class HtmlField
     }
 
     /**
+     * What is typed in the field, of what the browser posted for it (which may be anything),
+     * held as the gateway holds what a Minitel sends (MiniPavi 1.6.1,
+     * MiniPavi::receiveFromUser()): UTF-8 (anything else replaced, as mb_scrub() does),
+     * without control characters, cut to its length in characters
+     */
+    public function typed(string $posted): string
+    {
+        return $this->span->cut((string) preg_replace(
+            '/\p{Cc}/u',
+            replacement: '',
+            subject: mb_scrub($posted, encoding: 'UTF-8'),
+        ));
+    }
+
+    /**
      * The field as the Minitel shows it once the text is typed in, as the gateway draws it
      * (MiniPavi 1.6.1, MiniPavi::addCommandInput*()) and echoes what is typed: spaceChar in
      * each of its cells, then, from its start, the text, cut to its length, or its mask for

@@ -77,6 +77,25 @@ final readonly class HtmlInput
     }
 
     /**
+     * The lines typed in the input, of those the browser posted (which may be anything), as
+     * the gateway sends them: one per field, in their order, each as HtmlField::typed() (none
+     * posted: empty); a line past the last field is left out
+     *
+     * @param list<string> $posted
+     *
+     * @return list<string>
+     */
+    public function typed(array $posted): array
+    {
+        $typed = [];
+        foreach ($this->fields as $index => $field) {
+            $typed[] = $field->typed($posted[$index] ?? '');
+        }
+
+        return $typed;
+    }
+
+    /**
      * The input as the Minitel shows it once the lines are typed in (one per field, in their
      * order: what the page posts), each field as HtmlField::drawn() (none typed: empty)
      *
