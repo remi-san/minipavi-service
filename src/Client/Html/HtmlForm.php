@@ -126,13 +126,14 @@ final readonly class HtmlForm
     }
 
     /**
-     * What the page posted back with a key; null without a key (e.g. the first request)
+     * What the page posted back with a key; null without a key (e.g. the first request). The
+     * lines are held to the page's input, as the gateway holds them (HtmlInput::typed())
      *
      * @throws RefusedPageException for a page posted back with a hidden value over
      *                              MAX_POSTED_BYTES (its screen, before it is decoded too;
      *                              its input; its lines), with a screen drawing more than
-     *                              MAX_POSTED_CELLS cells, or with more lines than an input
-     *                              has
+     *                              MAX_POSTED_CELLS cells, with more lines than an input
+     *                              has, or with a key its input isn't validated with
      */
     public function read(ServerRequestInterface $request): ?PostedForm
     {
@@ -144,6 +145,7 @@ final readonly class HtmlForm
         $bound = new PostedBound(self::MAX_POSTED_BYTES);
         $screen = self::screen($bound->base64($form, self::SCREEN));
         $input = $this->inputs->decode($bound->text($form, self::INPUT));
+        $input?->checkValidatedWith($key);
         // No more lines than an input has: a form's fields, or a message's, one per row
         $lines = $bound->texts($form, self::CONTENT, max(InputForm::MAX_FIELDS, ScreenSize::ROWS));
 

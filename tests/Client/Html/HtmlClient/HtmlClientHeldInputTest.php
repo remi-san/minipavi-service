@@ -8,12 +8,21 @@ use MiniPaviService\Client\Html\HtmlClient;
 use MiniPaviService\Client\Html\HtmlField;
 use MiniPaviService\Client\Html\HtmlForm;
 use MiniPaviService\Client\Html\HtmlInput;
+use MiniPaviService\Controller\Response\RunCommand;
+use MiniPaviService\Core\Context\ContextSerializer;
+use MiniPaviService\Core\Service;
+use MiniPaviService\Core\Sessions;
 use MiniPaviService\Gateway\Command\Command;
 use MiniPaviService\Gateway\Command\FormCommand;
 use MiniPaviService\Gateway\Command\InputCommand;
 use MiniPaviService\Gateway\GatewayRequest;
 use MiniPaviService\Gateway\GatewayResponse;
+use MiniPaviService\Gateway\RefusedRequestException;
+use MiniPaviService\Http\ServiceRunner;
+use MiniPaviService\Message\FrameworkMessage;
+use MiniPaviService\Message\MessagesXmlParser;
 use MiniPaviService\Minitel\FormField;
+use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\InputField;
 use MiniPaviService\Minitel\InputForm;
 use MiniPaviService\Minitel\Mask;
@@ -22,10 +31,13 @@ use MiniPaviService\Minitel\Span;
 use MiniPaviService\Tests\Support\Http\BrowserPages;
 use MiniPaviService\Tests\Support\Http\HtmlClients;
 use MiniPaviService\Tests\Support\Http\HttpRequests;
+use MiniPaviService\Tests\Support\Http\MemoryLogger;
+use MiniPaviService\Tests\Support\Service\Routers;
 use MiniPaviService\Vdt\Vdt;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LogLevel;
 
 /**
  * What the browser posts back with a key, which may be anything, held to the input the
@@ -97,6 +109,89 @@ final class HtmlClientHeldInputTest extends TestCase
         ]] + BrowserPages::posted($page, 'ENVOI'));
 
         self::assertSame(['abcde'], self::requestOf(BrowserPages::posted($waiting, 'SUITE'))->content);
+    }
+
+    /**
+     * An input, and a key it is validated with
+     *
+     * @return iterable<string, array{Command, FunctionKey}>
+     */
+    public static function validatingKeys(): iterable
+    {
+        $field = new InputField(new Span(new Position(5, 1), 5), validWith: [FunctionKey::Send, FunctionKey::Next]);
+        yield 'a key given' => [new InputCommand($field), FunctionKey::Next];
+        // As the gateway, which sends it whatever its validwith (InputForm adds it)
+        yield 'Sommaire, for a form' => [
+            new FormCommand(new InputForm([new FormField('name', new Span(new Position(1, 1), 4))])),
+            FunctionKey::Summary,
+        ];
+    }
+
+    #[DataProvider('validatingKeys')]
+    public function testAKeyTheInputIsValidatedWithIsRead(Command $input, FunctionKey $key): void
+    {
+        $page = HtmlClients::page(new GatewayResponse(new Vdt(), '{}', $input));
+
+        self::assertSame($key, self::requestOf(BrowserPages::posted($page, $key->value))->key);
+    }
+
+    public function testAKeyTheInputIsntValidatedWithIsRefused(): void
+    {
+        // The page disables its button: only a page posted by hand has it. The gateway ignores
+        // it, the input staying (MiniPavi 1.6.1, MiniPavi::receiveFromUser())
+        $page = HtmlClients::page(
+            new GatewayResponse(
+                new Vdt(),
+                '{}',
+                new InputCommand(new InputField(new Span(new Position(5, 1), 5), validWith: [FunctionKey::Send])),
+            ),
+        );
+
+        $this->expectException(RefusedRequestException::class);
+        $this->expectExceptionMessage("Posted SOMMAIRE, which doesn't validate the input (ENVOI)");
+
+        self::requestOf(BrowserPages::posted($page, 'SOMMAIRE'));
+    }
+
+    public function testAnyKeyIsReadWithoutInput(): void
+    {
+        $page = HtmlClients::page(new GatewayResponse(new Vdt(), '{}'));
+
+        self::assertSame(FunctionKey::Correction, self::requestOf(BrowserPages::posted($page, 'CORRECTION'))->key);
+    }
+
+    public function testAKeyTheInputIsntValidatedWithGetsTheErrorLoggedAsAWarning(): void
+    {
+        $router = Routers::responding(static fn() => RunCommand::readInput(
+            Vdt::text('home'),
+            new InputCommand(new InputField(new Span(new Position(5, 1), 5))),
+        ));
+        $logger = new MemoryLogger();
+        $runner = new ServiceRunner(
+            new Service(
+                new Sessions(new ContextSerializer($router), $router),
+                (new MessagesXmlParser())->defaults(),
+                logger: $logger,
+            ),
+            HtmlClients::client(),
+        );
+        $home = (string) $runner->handle(HttpRequests::to('Mozilla/5.0'))->getBody();
+        $logger->records = [];
+
+        $html = (string) $runner
+            ->handle(HttpRequests::posting('Mozilla/5.0', [], BrowserPages::posted($home, 'SOMMAIRE')))
+            ->getBody();
+
+        self::assertStringContainsString(
+            (new MessagesXmlParser())->defaults()->get(FrameworkMessage::Error),
+            BrowserPages::shownLine($html, 0),
+        );
+        // Not even shown on the page posted: a blank page, as for any refused page
+        self::assertStringNotContainsString('home', BrowserPages::shownText($html));
+        self::assertSame(
+            [[LogLevel::WARNING, 'Request refused']],
+            array_map(static fn(array $record) => [$record[0], $record[1]], $logger->records),
+        );
     }
 
     /**
