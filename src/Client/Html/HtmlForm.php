@@ -128,11 +128,11 @@ final readonly class HtmlForm
     /**
      * What the page posted back with a key; null without a key (e.g. the first request)
      *
-     * @throws InvalidValueException for a page posted back with a hidden value over
-     *                               MAX_POSTED_BYTES (its screen, before it is decoded too;
-     *                               its input; its lines), with a screen drawing more than
-     *                               MAX_POSTED_CELLS cells, or with more lines than an input
-     *                               has
+     * @throws RefusedPageException for a page posted back with a hidden value over
+     *                              MAX_POSTED_BYTES (its screen, before it is decoded too;
+     *                              its input; its lines), with a screen drawing more than
+     *                              MAX_POSTED_CELLS cells, or with more lines than an input
+     *                              has
      */
     public function read(ServerRequestInterface $request): ?PostedForm
     {
@@ -142,7 +142,7 @@ final readonly class HtmlForm
             return null;
         }
         $bound = new PostedBound(self::MAX_POSTED_BYTES);
-        $screen = (new DrawingLimit(self::MAX_POSTED_CELLS))->check(new Vdt($bound->base64($form, self::SCREEN)));
+        $screen = self::screen($bound->base64($form, self::SCREEN));
         $input = $bound->text($form, self::INPUT);
         // No more lines than an input has: a form's fields, or a message's, one per row
         $lines = $bound->texts($form, self::CONTENT, max(InputForm::MAX_FIELDS, ScreenSize::ROWS));
@@ -151,6 +151,20 @@ final readonly class HtmlForm
             $key,
             new HtmlPageState($screen, $this->inputs->decode($input), $form->text(self::CONTEXT), $lines),
         );
+    }
+
+    /**
+     * The screen posted back, if it draws no more than MAX_POSTED_CELLS cells (DrawingLimit)
+     *
+     * @throws RefusedPageException if it draws more
+     */
+    private static function screen(string $posted): Vdt
+    {
+        try {
+            return (new DrawingLimit(self::MAX_POSTED_CELLS))->check(new Vdt($posted));
+        } catch (InvalidValueException $e) {
+            throw new RefusedPageException($e->getMessage(), previous: $e);
+        }
     }
 
     /**

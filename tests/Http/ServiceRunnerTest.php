@@ -16,6 +16,7 @@ use MiniPaviService\Core\Context\Signing\SystemClock;
 use MiniPaviService\Core\Service;
 use MiniPaviService\Core\Sessions;
 use MiniPaviService\Gateway\GatewayRequest;
+use MiniPaviService\Gateway\RefusedRequestException;
 use MiniPaviService\Http\ServiceRunner;
 use MiniPaviService\Message\FrameworkMessage;
 use MiniPaviService\Message\MessagesXmlParser;
@@ -88,6 +89,25 @@ final class ServiceRunnerTest extends TestCase
         $error = $this->logger->records[0][2]['exception'] ?? null;
         self::assertInstanceOf(\Throwable::class, $error);
         self::assertSame('Not JSON', $error->getMessage());
+    }
+
+    public function testRespondsToARequestTheClientRefusesWithAnErrorLoggedAsAWarning(): void
+    {
+        // E.g. a page the browser posted back that the web client doesn't read: anyone can send
+        // one, so it isn't an error of the service
+        $refusal = new class('Forged page') extends \RuntimeException implements RefusedRequestException {};
+        $client = new MemoryClient($refusal);
+
+        (new ServiceRunner($this->service, $client))->handle(HttpRequests::to('Mozilla/5.0'));
+
+        [[$request, $response]] = $client->responded;
+        self::assertEquals(
+            Vdt::line0((new MessagesXmlParser())->defaults()->get(FrameworkMessage::Error)),
+            $response->vdt,
+        );
+        // Responded to through the client, for a request it couldn't read
+        self::assertEquals(new GatewayRequest(null), $request);
+        self::assertSame([[LogLevel::WARNING, 'Request refused', ['exception' => $refusal]]], $this->logger->records);
     }
 
     public function testAFailureAfterTheRequestWasReadIsRespondedToThroughTheExchangeRead(): void

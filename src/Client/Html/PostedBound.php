@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Client\Html;
 
-use MiniPaviService\InvalidValueException;
-
 /**
  * The bound values posted back by the browser are read within (HtmlForm::read()): what it
  * posts may be anything, and PostedValues reads it typed, whatever its size; this refuses a
@@ -25,7 +23,7 @@ final readonly class PostedBound
     /**
      * A value that is text (PostedValues::text())
      *
-     * @throws InvalidValueException if it is over maxBytes
+     * @throws RefusedPageException if it is over maxBytes
      */
     public function text(PostedValues $values, string $name): string
     {
@@ -39,7 +37,7 @@ final readonly class PostedBound
      * A value that is base64, decoded; '' if it isn't base64. Not decoded if it is longer
      * than the base64 of maxBytes
      *
-     * @throws InvalidValueException if it, or its base64, is over maxBytes
+     * @throws RefusedPageException if it, or its base64, is over maxBytes
      */
     public function base64(PostedValues $values, string $name): string
     {
@@ -58,14 +56,14 @@ final readonly class PostedBound
      *
      * @return list<string>
      *
-     * @throws InvalidValueException if there are more, or they are over maxBytes
+     * @throws RefusedPageException if there are more, or they are over maxBytes
      */
     public function texts(PostedValues $values, string $name, int $maxCount): array
     {
         $texts = $values->texts($name);
         $count = \count($texts);
         if ($count > $maxCount) {
-            throw new InvalidValueException("Posted {$count} values of {$name}, over {$maxCount}");
+            throw new RefusedPageException("Posted {$count} values of {$name}, over {$maxCount}");
         }
         self::check($name, implode('', $texts), $this->maxBytes);
 
@@ -73,13 +71,13 @@ final readonly class PostedBound
     }
 
     /**
-     * @throws InvalidValueException if value is over maxBytes
+     * @throws RefusedPageException if value is over maxBytes
      */
     private static function check(string $name, string $value, int $maxBytes): void
     {
         $bytes = \strlen($value);
         if ($bytes > $maxBytes) {
-            throw new InvalidValueException("Posted {$name} over {$maxBytes} bytes: {$bytes}");
+            throw new RefusedPageException("Posted {$name} over {$maxBytes} bytes: {$bytes}");
         }
     }
 }
