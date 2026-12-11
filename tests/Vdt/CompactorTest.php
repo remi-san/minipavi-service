@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Tests\Vdt;
 
+use MiniPaviService\Minitel\Scroll;
 use MiniPaviService\Tests\Support\Vdt\VdtFixtures;
 use MiniPaviService\Vdt\Compactor;
 use MiniPaviService\Vdt\Playing\EscapeSequence;
@@ -319,12 +320,32 @@ final class CompactorTest extends TestCase
         );
     }
 
-    public function testKeepsTheCursorVisibilityOnly(): void
+    /**
+     * Of the bytes sent as they are, which change nothing the screen model draws, only the
+     * modes they set are kept, for what a Minitel draws after it: the last cursor visibility
+     * (CON or COF) and the last scrolling, after the cursor put back (whose LF would scroll)
+     */
+    public function testKeepsTheModesTheBytesSentAsTheyAreSet(): void
     {
-        self::assertStringEndsWith(
-            Videotex::CURSOR_ON,
+        self::assertSame(
+            "\x1F\x43\x41A\x1F\x43\x42" . Videotex::CURSOR_ON . Scroll::On->sequence(),
             (new Compactor())
-                ->compact(new Vdt("\x14\x1F\x43\x41A\x11\x07"))
+                ->compact(
+                    new Vdt(
+                        Videotex::CURSOR_OFF
+                        . Scroll::Off->sequence()
+                        . "\x07\x1F\x43\x41A"
+                        . Videotex::CURSOR_ON
+                        . Scroll::On->sequence()
+                        . "\x1B\x3A\x69\x45",
+                    ),
+                )
+                ->toString(),
+        );
+        self::assertSame(
+            "\x1F\x41\x41" . Videotex::CURSOR_OFF . Scroll::Off->sequence(),
+            (new Compactor())
+                ->compact(new Vdt(Scroll::Off->sequence() . Videotex::CURSOR_OFF))
                 ->toString(),
         );
     }

@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Vdt\Writing;
 
+use MiniPaviService\Minitel\Scroll;
 use MiniPaviService\Vdt\Videotex;
 
 /**
  * The modes of the Minitel that bytes sent as they are set, which content written again keeps
- * (StillShownWriter): the cursor's visibility (CON or COF), as the last sequence setting it,
- * so that what is drawn after it on a Minitel goes on in it. It doesn't change what the screen
- * model (Screen) draws. Immutable.
+ * (StillShownWriter): the cursor's visibility (CON or COF) and scrolling (Minitel\Scroll),
+ * each as the last sequence setting it, so that what is drawn after it on a Minitel goes on in
+ * them. Neither changes what the screen model (Screen) draws. Immutable.
  *
  * @internal
  */
@@ -18,9 +19,11 @@ final readonly class KeptModes
 {
     /**
      * @param string $visibility the last CON or COF; '' before one
+     * @param string $scrolling  the last Scroll sequence; '' before one
      */
     public function __construct(
         private string $visibility = '',
+        private string $scrolling = '',
     ) {}
 
     /**
@@ -30,7 +33,8 @@ final readonly class KeptModes
     public function after(string $bytes): self
     {
         return match ($bytes) {
-            Videotex::CURSOR_ON, Videotex::CURSOR_OFF => new self($bytes),
+            Videotex::CURSOR_ON, Videotex::CURSOR_OFF => new self($bytes, $this->scrolling),
+            Scroll::On->sequence(), Scroll::Off->sequence() => new self($this->visibility, $bytes),
             default => $this,
         };
     }
@@ -40,6 +44,6 @@ final readonly class KeptModes
      */
     public function toString(): string
     {
-        return $this->visibility;
+        return $this->visibility . $this->scrolling;
     }
 }

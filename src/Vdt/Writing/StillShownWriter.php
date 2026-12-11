@@ -21,7 +21,7 @@ use MiniPaviService\Vdt\Videotex;
  * that what is drawn after it shows the same: the screen written from the characters still
  * shown on it (Writer), each once, in the order drawn; then the cursor put back as the content
  * leaves it (Writer::restoreCursor()), and the modes bytes sent as they are set (KeptModes:
- * the cursor's visibility). A clear screen (FF) is written
+ * the cursor's visibility, scrolling). A clear screen (FF) is written
  * once, after row 0, the status line, which it doesn't clear, and the last character drawn,
  * which a REP after the FF draws again, drawn where the FF clears it.
  *
@@ -32,7 +32,7 @@ use MiniPaviService\Vdt\Videotex;
  * next positioning, which a page makes at each key. A sequence the end of the content cuts is
  * kept so too, for what is drawn after it to complete it.
  *
- * The other bytes sent as they are (PRO sequences, whole screen or row
+ * The other bytes sent as they are (PRO sequences but scrolling, whole screen or row
  * attributes, redefined characters...) are left out: it draws the same screen as the content in
  * the screen model (Screen), not on a Minitel that would show them.
  *
@@ -105,6 +105,7 @@ final class StillShownWriter implements CursorListener
             $characters = $characters->with($point->drawn - 1, $point->last);
         }
         $characters->writeWith($output, $zones);
+        // After the cursor, as setting scrolling first would make its LF scroll
         $output->restoreCursor($point->cursor);
         $output->raw($point->modes->toString());
 
