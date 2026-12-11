@@ -397,10 +397,10 @@ final class CompactorTest extends TestCase
     }
 
     /**
-     * Random content, of the codes that draw or move, sometimes cut at its end, and a response
-     * drawn over it: the same each run (seeded), so that a failure can be replayed
+     * Random content, of the codes that draw or move, sometimes cut at its end, and responses
+     * drawn over it, one per key: the same each run (seeded), so that a failure can be replayed
      *
-     * @return iterable<string, array{Vdt, Vdt}>
+     * @return iterable<string, array{Vdt, list<Vdt>}>
      */
     public static function randomContents(): iterable
     {
@@ -462,20 +462,29 @@ final class CompactorTest extends TestCase
             static fn(int $code) => $codes[$code],
             array_map(static fn() => $random->getInt(0, \count($codes) - 1), range(1, $length)),
         ));
-        for ($n = 0; $n < 200; $n++) {
+        $cut = static fn() => $cuts[$random->getInt(0, \count($cuts) - 1)];
+        for ($n = 0; $n < 100; $n++) {
             yield "content {$n}" => [
-                new Vdt($content($random->getInt(1, 40)) . $cuts[$random->getInt(0, \count($cuts) - 1)]),
-                new Vdt($content($random->getInt(1, 10))),
+                new Vdt($content($random->getInt(1, 40)) . $cut()),
+                array_map(static fn() => new Vdt($content($random->getInt(1, 10)) . $cut()), range(start: 1, end: 3)),
             ];
         }
     }
 
+    /**
+     * @param list<Vdt> $responses
+     */
     #[DataProvider('randomContents')]
-    public function testNeverChangesTheScreen(Vdt $vdt, Vdt $response): void
+    public function testNeverChangesTheScreen(Vdt $vdt, array $responses): void
     {
         $compact = (new Compactor())->compact($vdt);
-
         self::assertEquals(Screen::of($vdt), Screen::of($compact));
-        self::assertEquals(Screen::of($vdt->append($response)), Screen::of($compact->append($response)));
+        // As the web view keeps its screen: each response drawn over it, written again
+        foreach ($responses as $response) {
+            $vdt = $vdt->append($response);
+            $compact = (new Compactor())->compact($compact->append($response));
+
+            self::assertEquals(Screen::of($vdt), Screen::of($compact));
+        }
     }
 }
