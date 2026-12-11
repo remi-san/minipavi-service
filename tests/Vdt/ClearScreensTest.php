@@ -47,13 +47,9 @@ use MiniPaviService\Vdt\Screen\Zone;
 use MiniPaviService\Vdt\Screen\ZoneAttributes;
 use MiniPaviService\Vdt\Screen\Zones;
 use MiniPaviService\Vdt\Vdt;
-use MiniPaviService\Vdt\Writing\DrawnCharacter;
-use MiniPaviService\Vdt\Writing\StillShownWriter;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Random\Engine\Mt19937;
-use Random\Randomizer;
 
 #[CoversClass(ClearScreens::class)]
 #[CoversClass(Parser::class)]
@@ -98,30 +94,8 @@ use Random\Randomizer;
 #[CoversClass(ZoneAttributes::class)]
 #[CoversClass(Zones::class)]
 #[CoversClass(CoveredCells::class)]
-#[CoversClass(StillShownWriter::class)]
-#[CoversClass(DrawnCharacter::class)]
 final class ClearScreensTest extends TestCase
 {
-    public function testFromTheLastKeepsWhatShows(): void
-    {
-        $vdt = new Vdt("\x1F\x41\x41A\x0C\x1F\x41\x41B\x0C\x1F\x42\x41C");
-
-        // Before it, the last character drawn, which it clears, off row 0 (RS)
-        self::assertSame(
-            "\x1EB\x0C\x1F\x42\x41C",
-            (new ClearScreens())
-                ->fromLast($vdt)
-                ->toString(),
-        );
-        // Without a clear screen: all of it
-        self::assertSame(
-            "\x1F\x41\x41A",
-            (new ClearScreens())
-                ->fromLast(new Vdt("\x1F\x41\x41A"))
-                ->toString(),
-        );
-    }
-
     public function testKeepsTheOtherSequencesAsTheyAre(): void
     {
         // A position in digits (row 7), 1, 2, A, B, a repetition of B, SEP and SS3 each
@@ -132,12 +106,6 @@ final class ClearScreensTest extends TestCase
             "{$kept}\x1E\x1F\x41\x41C",
             (new ClearScreens())
                 ->removed(new Vdt("{$kept}\x0C\x1F\x41\x41C"))
-                ->toString(),
-        );
-        self::assertSame(
-            $kept,
-            (new ClearScreens())
-                ->fromLast(new Vdt($kept))
                 ->toString(),
         );
     }
@@ -169,226 +137,11 @@ final class ClearScreensTest extends TestCase
     public function testKeepsEachSequenceAsItIs(string $sequence): void
     {
         self::assertSame(
-            "A{$sequence}B",
-            (new ClearScreens())
-                ->fromLast(new Vdt("A{$sequence}B"))
-                ->toString(),
-        );
-        self::assertSame(
-            "\x1EA\x0C{$sequence}",
-            (new ClearScreens())
-                ->fromLast(new Vdt("A\x0C{$sequence}"))
-                ->toString(),
-        );
-        self::assertSame(
             "{$sequence}\x1E",
             (new ClearScreens())
                 ->removed(new Vdt("{$sequence}\x0C"))
                 ->toString(),
         );
-    }
-
-    /**
-     * Content whose screen fromLast() keeps: what a clear screen (FF) leaves of it, row 0 and
-     * the last character, which a repetition (REP) after it draws again
-     *
-     * @return iterable<string, array{Vdt}>
-     */
-    public static function screens(): iterable
-    {
-        yield 'a line-0 message, then a clear screen' => [
-            Vdt::line0('Hello')->append(new Vdt("\x0CPage")),
-        ];
-        yield 'a character, then a clear screen and a repetition' => [new Vdt("X\x0C\x12\x43")];
-        yield 'a line-0 message and a character drawn after it, then clear screens' => [
-            new Vdt("\x1F\x40\x41\x1BBStatus\x18\x0A\x0EA\x0C\x1F\x40\x48x\x0A\x0C\x12\x42"),
-        ];
-        // Double height set on the last row, then LF to row 1: its top half on row 0
-        yield 'a tall character on row 1, then a clear screen' => [new Vdt("\x1F\x58\x41\x1B\x4D\x0AAB\x0C")];
-        // Double size: its top half over 2 columns of row 0, the first then drawn over
-        yield 'a double-size character on row 1, drawn over on row 0' => [
-            new Vdt("\x1F\x58\x41\x1B\x4F\x0AA\x1F\x40\x41x\x0A\x0C"),
-        ];
-        yield 'a repetition of the character printed before, then a clear screen' => [new Vdt("\x12\x42\x0C\x12\x42")];
-        yield 'without a clear screen' => [new Vdt("\x1F\x40\x41top\x1F\x41\x41A\x12\x42")];
-    }
-
-    #[DataProvider('screens')]
-    public function testFromTheLastDrawsTheSameScreen(Vdt $vdt): void
-    {
-        // Screens are values: equal when each cell shows the same character, attributes and part
-        self::assertEquals(Screen::of($vdt), Screen::of((new ClearScreens())->fromLast($vdt)));
-    }
-
-    public function testFromTheLastKeepsRowZero(): void
-    {
-        $screen = Screen::of((new ClearScreens())->fromLast(Vdt::line0('Hello')->append(new Vdt("\x0CPage"))));
-
-        self::assertSame('Hello', rtrim($screen->line(0)));
-        self::assertSame('Page', rtrim($screen->line(1)));
-    }
-
-    public function testFromTheLastKeepsTheCharacterARepetitionDraws(): void
-    {
-        $screen = Screen::of((new ClearScreens())->fromLast(new Vdt("X\x0C\x12\x43")));
-
-        self::assertSame('XXX', rtrim($screen->line(1)));
-    }
-
-    public function testFromTheLastDrawsTheSameScreenWithWhatFollows(): void
-    {
-        // The web view appends the next response to the content kept: a repetition of the
-        // last character, and more on row 0
-        $vdt = new Vdt("\x1F\x40\x41X\x0C");
-        $then = new Vdt("\x12\x42\x1F\x40\x45!");
-
-        $screen = Screen::of(
-            (new ClearScreens())
-                ->fromLast($vdt)
-                ->append($then),
-        );
-
-        self::assertSame(['X   !', 'XX'], [rtrim($screen->line(0)), rtrim($screen->line(1))]);
-        self::assertEquals(Screen::of($vdt->append($then)), $screen);
-    }
-
-    /**
-     * Each character still showing on row 0 is written once, in the order drawn: a double-size
-     * one on row 1 (from the last row, as row 1 refuses its size, and LF), over two columns,
-     * then the one drawn over its left half
-     */
-    public function testFromTheLastWritesWhatRow0ShowsOnceInTheOrderDrawn(): void
-    {
-        self::assertSame(
-            "\x1F\x58\x41\x1B\x4F\x0AA\x1F\x40\x41x\x1Ex\x0C",
-            (new ClearScreens())
-                ->fromLast(new Vdt("\x1F\x58\x41\x1B\x4F\x0AA\x1F\x40\x41x\x0A\x0C"))
-                ->toString(),
-        );
-        // Shown in both columns, written once
-        self::assertSame(
-            "\x1F\x58\x41\x1B\x4F\x0AA\x1EA\x0C",
-            (new ClearScreens())
-                ->fromLast(new Vdt("\x1F\x58\x41\x1B\x4F\x0AA\x0C"))
-                ->toString(),
-        );
-    }
-
-    public function testFromTheLastDoesntGrowWithWhatRow0Shows(): void
-    {
-        // As the web view keeps its screen: each response appended, then trimmed
-        $response = Vdt::clearScreen()->append(Vdt::line0('Message'), Vdt::text('Page'));
-        $screen = (new ClearScreens())->fromLast($response);
-        $once = \strlen($screen->toString());
-        for ($page = 0; $page < 3; $page++) {
-            $screen = (new ClearScreens())->fromLast($screen->append($response));
-        }
-
-        self::assertSame($once, \strlen($screen->toString()));
-        self::assertSame('Message', rtrim(Screen::of($screen)->line(0)));
-    }
-
-    /**
-     * What it keeps of what is drawn is bounded by row 0, not by the content: 8 KB of
-     * repetitions, drawing 63 characters each, cost no more memory than 8 KB of text, on
-     * row 0 too
-     */
-    public function testFromTheLastKeepsNoMoreThanTheScreenOfWhatIsDrawn(): void
-    {
-        // The peak memory of 8 KB of the sequence repeated
-        $peak = static function (string $sequence): int {
-            $vdt = new Vdt(substr(str_repeat($sequence, 8 * 1024), offset: 0, length: 8 * 1024));
-            // Without the garbage of the tests before, which collecting it while measuring
-            // would take off the peak
-            gc_collect_cycles();
-            $before = memory_get_usage();
-            memory_reset_peak_usage();
-            (new ClearScreens())->fromLast($vdt);
-
-            return memory_get_peak_usage() - $before;
-        };
-        // Once first, so that the classes it loads, depending on the tests run before, don't
-        // count in the text's
-        $peak('A');
-        $text = $peak('A');
-
-        self::assertLessThan(2 * $text, $peak("A\x12\x7F"));
-        self::assertLessThan(2 * $text, $peak("\x1F\x40\x41A\x12\x7F"));
-    }
-
-    /**
-     * Random content, of the codes that draw or move: the same each run (seeded), so that a
-     * failure can be replayed
-     *
-     * @return iterable<string, array{Vdt, Vdt}>
-     */
-    public static function randomContents(): iterable
-    {
-        $random = new Randomizer(new Mt19937(seed: 287));
-        $codes = [
-            'A',
-            'b',
-            ' ',
-            '0',
-            '~',
-            "\x60",
-            "\x7F",
-            "\x1A",
-            "\x19\x42e",
-            "\x19\x23",
-            "\x0C",
-            "\x0C",
-            "\x12\x42",
-            "\x12\x45",
-            "\x18",
-            "\x0E",
-            "\x0F",
-            "\x08",
-            "\x09",
-            "\x0A",
-            "\x0B",
-            "\x0D",
-            "\x1E",
-            "\x1F\x40\x41",
-            "\x1F\x40\x46",
-            "\x1F\x41\x41",
-            "\x1F\x43\x45",
-            "\x1F\x58\x66",
-            "\x1F\x40\x68",
-            "\x1BA",
-            "\x1BB",
-            "\x1BG",
-            "\x1BH",
-            "\x1BI",
-            "\x1BL",
-            "\x1BM",
-            "\x1BN",
-            "\x1BO",
-            "\x1BQ",
-            "\x1BT",
-            "\x1BX",
-            "\x1B_",
-            "\x1BZ",
-            "\x1BY",
-            "\x1B]",
-            "\x1B\\",
-        ];
-        for ($n = 0; $n < 200; $n++) {
-            $content = static fn(int $length) => new Vdt(implode('', array_map(
-                static fn(int $code) => $codes[$code],
-                array_map(static fn() => $random->getInt(0, \count($codes) - 1), range(1, $length)),
-            )));
-            yield "content {$n}" => [$content($random->getInt(1, 40)), $content($random->getInt(1, 10))];
-        }
-    }
-
-    #[DataProvider('randomContents')]
-    public function testFromTheLastNeverChangesTheScreen(Vdt $vdt, Vdt $then): void
-    {
-        $fromLast = (new ClearScreens())->fromLast($vdt);
-
-        self::assertEquals(Screen::of($vdt), Screen::of($fromLast));
-        self::assertEquals(Screen::of($vdt->append($then)), Screen::of($fromLast->append($then)));
     }
 
     public function testRemovedDrawsOverWhatIsShown(): void

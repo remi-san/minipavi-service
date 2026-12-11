@@ -46,6 +46,8 @@ final readonly class Videotex
     public const SS3 = "\x1D";
     // CAN: clears the row from the cursor to its end, with the current background color
     public const CLEAR_LINE = "\x18";
+    // CON and COF: the cursor shown, or hidden
+    public const CURSOR_ON = "\x11";
     public const CURSOR_OFF = "\x14";
     // Back to the standard character sets G0 and G1, after redefined characters (DRCS)
     public const RESET_CHARSETS = "\x1B\x28\x40\x1B\x29\x63";

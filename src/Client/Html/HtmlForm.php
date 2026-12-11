@@ -10,7 +10,7 @@ use MiniPaviService\Message\Messages;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\InputForm;
 use MiniPaviService\Minitel\ScreenSize;
-use MiniPaviService\Vdt\ClearScreens;
+use MiniPaviService\Vdt\Compactor;
 use MiniPaviService\Vdt\DrawingLimit;
 use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Vdt;
@@ -29,8 +29,8 @@ final readonly class HtmlForm
      * Videotex (its base64 not decoded beyond that of these bytes), its input's JSON, and its
      * lines all together, which are also no more than an input has. What the browser posts
      * may be anything, and the screen is parsed again to draw the next page; a real page posts far
-     * less (a screen from its last clear, an input of 30 fields at most), unless its service
-     * draws more than 32 KB without clearing the screen
+     * less (a screen written again from what it shows, about a screen's worth: Compactor; an
+     * input of 30 fields at most)
      */
     public const MAX_POSTED_BYTES = 32 * 1024;
 
@@ -67,19 +67,18 @@ final readonly class HtmlForm
     /**
      * @param Messages $messages the service's: the labels of the keys, and the error leaving it
      * @param HtmlInputJson $inputs how the input is posted back with the page
-     * @param ClearScreens $clearScreens what still shows of the screen, from its last clear
-     *                                   screen
+     * @param Compactor $compactor writes the screen again from what it shows, to post it back
      */
     public function __construct(
         private HtmlRenderer $renderer,
         private Messages $messages,
         private HtmlInputJson $inputs = new HtmlInputJson(),
-        private ClearScreens $clearScreens = new ClearScreens(),
+        private Compactor $compactor = new Compactor(),
     ) {}
 
     /**
-     * The page showing its screen (from its last clear screen, what still shows), with the
-     * fields of its input, the keys, and, hidden, its context and input to post back. Without
+     * The page showing its screen, with the fields of its input, the keys, and, hidden, its
+     * context, its input and its screen (written again from what it shows) to post back. Without
      * an input, it posts back its lines as they are, those the gateway still has
      *
      * @param string $serviceUrl URL of the service's script: the page's title, in the browser,
@@ -87,7 +86,7 @@ final readonly class HtmlForm
      */
     public function render(HtmlPageState $page, string $serviceUrl): string
     {
-        $screen = $this->clearScreens->fromLast($page->screen);
+        $screen = $this->compactor->compact($page->screen);
         $input = $page->input;
         $hidden =
             self::hidden(self::CONTEXT, $page->context)

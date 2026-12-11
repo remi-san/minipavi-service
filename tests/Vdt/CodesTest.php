@@ -91,6 +91,7 @@ final class CodesTest extends TestCase
     {
         self::assertSame([
             VDT_CLRLN,
+            VDT_CURON,
             VDT_CUROFF,
             VDT_FDINV,
             VDT_FDNORM,
@@ -103,6 +104,7 @@ final class CodesTest extends TestCase
             VDT_RESET_DRCS,
         ], [
             Videotex::CLEAR_LINE,
+            Videotex::CURSOR_ON,
             Videotex::CURSOR_OFF,
             Inversion::Inverse->code(),
             Inversion::NoInverse->code(),

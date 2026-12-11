@@ -22,14 +22,6 @@ final readonly class ClearScreen implements Token
     }
 
     /**
-     * FF alone: it erases the content before it
-     */
-    public function appendTo(string $content): string
-    {
-        return Videotex::CLEAR_SCREEN;
-    }
-
-    /**
      * RS: over other content, it only brings the cursor home
      */
     public function drawnOver(): string
