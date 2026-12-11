@@ -133,6 +133,14 @@ final class CompactorTest extends TestCase
                 ->compact(new Vdt("\x1F\x43\x41" . str_repeat("X\x08", times: 50)))
                 ->toString(),
         );
+        // A double-width character on the last column, its right half off the screen: once
+        // drawn over, no longer written
+        self::assertSame(
+            "\x1F\x43\x68B\x1F\x44\x41",
+            (new Compactor())
+                ->compact(new Vdt("\x1F\x43\x68\x1BNA\x1F\x43\x68B"))
+                ->toString(),
+        );
         // Nothing drawn: only the cursor, home, as the Minitel starts
         self::assertSame(
             "\x1F\x41\x41",
@@ -187,6 +195,10 @@ final class CompactorTest extends TestCase
         ];
         yield 'a repetition of the character printed before, then a clear screen' => [new Vdt("\x12\x42\x0C\x12\x42")];
         yield 'without a clear screen' => [new Vdt("\x1F\x40\x41top\x1F\x41\x41A\x12\x42")];
+        // Its right half off the screen, its bottom left quarter drawn over
+        yield 'a double-size character on the last column, drawn over' => [
+            new Vdt("\x1F\x43\x68\x1BOA\x1F\x43\x68B"),
+        ];
         yield 'zones, drawn over' => [
             new Vdt("\x1F\x43\x41\x1BQ\x1BZ Red\x1BY\x1BT Blue\x1F\x43\x43\x1BB\x1B]x\x0Emosaic"),
         ];
