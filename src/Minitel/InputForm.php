@@ -16,9 +16,6 @@ final readonly class InputForm implements PageInput
     // Fields of a form at most, as the gateway takes them
     public const MAX_FIELDS = 30;
 
-    // Keys that can validate a form: the others move between its fields or edit them
-    private const VALIDATING = [FunctionKey::Send, FunctionKey::Refresh, FunctionKey::Guide, FunctionKey::Summary];
-
     /** @var list<FunctionKey> keys validating the form, Sommaire always among them */
     public array $validWith;
 
@@ -48,7 +45,8 @@ final readonly class InputForm implements PageInput
             }
         }
         foreach ($validWith as $key) {
-            if (!\in_array($key, self::VALIDATING, strict: true)) {
+            // The others move between its fields or edit them
+            if ($key->editsInput() || $key->movesInInput()) {
                 throw new InvalidValueException(
                     "{$key->value} can't validate a form: Suite, Retour, Correction and Annulation move between its fields or edit them",
                 );

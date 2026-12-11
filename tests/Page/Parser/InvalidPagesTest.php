@@ -406,6 +406,14 @@ final class InvalidPagesTest extends TestCase
             'f.xml line 1: <input>: unknown validwith key "envoi,suite" '
                 . '(sommaire, annulation, retour, repetition, guide, correction, suite, envoi)',
         ];
+        yield 'input: a key editing it' => [
+            '<page type="static"><input validwith="envoi correction"/></page>',
+            "f.xml line 1: <input>: CORRECTION can't validate a text field: Correction and Annulation edit it",
+        ];
+        yield 'input: a key moving between the lines of a message' => [
+            '<page type="static"><input lines="2" validwith="envoi retour"/></page>',
+            "f.xml line 1: <input>: RETOUR can't validate a message: Suite, Retour, Correction and Annulation move between its lines or edit them",
+        ];
     }
 
     /**

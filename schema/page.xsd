@@ -298,7 +298,7 @@ StandardElements' constructor or its without()) is still described here, as the 
 
 	<xs:complexType name="input">
 		<xs:annotation>
-			<xs:documentation>Input field read by Page::inputCommand(), at the top level of the page only, one per page, without placeholders. A one-line field is a text input where every validwith key validates; with several lines, Suite and Retour move between them.</xs:documentation>
+			<xs:documentation>Input field read by Page::inputCommand(), at the top level of the page only, one per page, without placeholders. A one-line field is a text input, where Correction and Annulation edit what is typed; with several lines, a message, where Suite and Retour also move between the lines.</xs:documentation>
 		</xs:annotation>
 		<xs:attribute name="row" type="rowNumber">
 			<xs:annotation>
@@ -325,12 +325,12 @@ StandardElements' constructor or its without()) is still described here, as the 
 		</xs:attribute>
 		<xs:attribute name="validwith">
 			<xs:annotation>
-				<xs:documentation>Keys validating the input, separated by spaces (default envoi)</xs:documentation>
+				<xs:documentation>Keys validating the input, separated by spaces (default envoi); Suite and Retour on a one-line input only</xs:documentation>
 			</xs:annotation>
 			<xs:simpleType>
 				<xs:restriction>
 					<xs:simpleType>
-						<xs:list itemType="functionKey"/>
+						<xs:list itemType="inputKey"/>
 					</xs:simpleType>
 					<xs:minLength value="1"/>
 				</xs:restriction>
@@ -558,6 +558,20 @@ StandardElements' constructor or its without()) is still described here, as the 
 				</xs:restriction>
 			</xs:simpleType>
 		</xs:union>
+	</xs:simpleType>
+
+	<xs:simpleType name="inputKey">
+		<xs:annotation>
+			<xs:documentation>A key that can validate an input: Correction and Annulation edit it (Suite and Retour move between the lines of a message, which only the parser checks)</xs:documentation>
+		</xs:annotation>
+		<xs:restriction base="functionKey">
+			<xs:enumeration value="envoi"/>
+			<xs:enumeration value="sommaire"/>
+			<xs:enumeration value="retour"/>
+			<xs:enumeration value="repetition"/>
+			<xs:enumeration value="guide"/>
+			<xs:enumeration value="suite"/>
+		</xs:restriction>
 	</xs:simpleType>
 
 	<xs:simpleType name="formKey">

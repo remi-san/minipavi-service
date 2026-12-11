@@ -19,12 +19,16 @@ final readonly class InputField implements PageInput
     /**
      * @param Span $span first line of the field
      * @param int $lines of the field, from the span's row
-     * @param list<FunctionKey> $validWith keys validating the field
+     * @param list<FunctionKey> $validWith keys validating the field: Envoi, Répétition, Guide,
+     *                                     Sommaire, and for a text field Suite and Retour
      * @param InputDisplay $display the cursor, and what the empty cells show
      * @param ?Mask $mask shown for each character typed, instead of it; null: what is typed
      *
-     * @throws InvalidValueException for a field off the screen, or a masked message (the
-     *                               gateway shows what is typed in a message as it is)
+     * @throws InvalidValueException for a field off the screen, a masked message (the
+     *                               gateway shows what is typed in a message as it is), or a
+     *                               key the gateway never sends for it (Correction and
+     *                               Annulation edit a field, Suite and Retour move between
+     *                               the lines of a message)
      */
     public function __construct(
         public Span $span,
@@ -41,6 +45,9 @@ final readonly class InputField implements PageInput
         }
         if ($mask !== null && $lines > 1) {
             throw new InvalidValueException("A masked input field is one line (lines=\"1\"), not {$lines}");
+        }
+        foreach ($validWith as $key) {
+            $this->checkValidatingKey($key);
         }
     }
 
@@ -68,6 +75,27 @@ final readonly class InputField implements PageInput
             $this->span->cut(...),
             \array_slice($content, offset: 0, length: $this->lines),
         ));
+    }
+
+    /**
+     * Checks the gateway sends the key while the field is read (MiniPavi 1.6.1,
+     * MiniPavi::receiveFromUser()): it doesn't edit it, nor move between the lines of a
+     * message
+     *
+     * @throws InvalidValueException for a key it never sends
+     */
+    private function checkValidatingKey(FunctionKey $key): void
+    {
+        if ($this->isMessage() && ($key->editsInput() || $key->movesInInput())) {
+            throw new InvalidValueException(
+                "{$key->value} can't validate a message: Suite, Retour, Correction and Annulation move between its lines or edit them",
+            );
+        }
+        if ($key->editsInput()) {
+            throw new InvalidValueException(
+                "{$key->value} can't validate a text field: Correction and Annulation edit it",
+            );
+        }
     }
 
     /**

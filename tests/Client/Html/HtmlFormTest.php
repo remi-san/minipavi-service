@@ -53,7 +53,7 @@ final class HtmlFormTest extends TestCase
             new InputField(
                 new Span(new Position(2, 3), 4),
                 lines: 2,
-                validWith: [FunctionKey::Send, FunctionKey::Next],
+                validWith: [FunctionKey::Send, FunctionKey::Guide],
             ),
             InputValues::lines('a"b'),
         );
@@ -90,7 +90,7 @@ final class HtmlFormTest extends TestCase
             . '&quot;mask&quot;:&quot;&quot;,&quot;spaceChar&quot;:&quot;.&quot;},'
             . '{&quot;row&quot;:3,&quot;col&quot;:3,&quot;length&quot;:4,&quot;text&quot;:&quot;&quot;,'
             . '&quot;mask&quot;:&quot;&quot;,&quot;spaceChar&quot;:&quot;.&quot;}],'
-            . '&quot;validWith&quot;:[&quot;ENVOI&quot;,&quot;SUITE&quot;]}">'
+            . '&quot;validWith&quot;:[&quot;ENVOI&quot;,&quot;GUIDE&quot;]}">'
             // The screen written again: before its last clear screen, off row 0, the character
             // a REP after it would repeat, then what shows, and the cursor after Y
             . '<input type="hidden" name="screen" value="'
@@ -103,9 +103,9 @@ final class HtmlFormTest extends TestCase
             . '<button type="submit" name="key" value="ANNULATION" style="order: 1" disabled>Annulation</button>'
             . '<button type="submit" name="key" value="RETOUR" style="order: 2" disabled>Retour</button>'
             . '<button type="submit" name="key" value="REPETITION" style="order: 3" disabled>Répétition</button>'
-            . '<button type="submit" name="key" value="GUIDE" style="order: 4" disabled>Guide</button>'
+            . '<button type="submit" name="key" value="GUIDE" style="order: 4">Guide</button>'
             . '<button type="submit" name="key" value="CORRECTION" style="order: 5" disabled>Correction</button>'
-            . '<button type="submit" name="key" value="SUITE" style="order: 6">Suite</button>'
+            . '<button type="submit" name="key" value="SUITE" style="order: 6" disabled>Suite</button>'
             . '</div>'
             . '</form></body></html>',
             $html,
