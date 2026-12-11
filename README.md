@@ -996,8 +996,10 @@ elements are drawn in order:
 | `<form validwith>` with `<input name row col length mask/>` in it | form read by `Page::inputCommand()`, instead of an `<input>`: a one-line field per `<input>` (default: row 1, column 1, to the end of the row), read by its `name` (`Page::inputValues()`); see below |
 
 - `validwith`: keys validating the input, separated by spaces (default `envoi`): envoi, sommaire,
-  annulation, retour, repetition, guide, correction, suite (`FunctionKey::xmlName()`). A one-line field is a text input
-  where every key validates; with several lines, Suite and Retour move between them.
+  retour, repetition, guide, suite (`FunctionKey::xmlName()`). Correction and Annulation edit
+  what is typed, so the gateway never sends them while an input is read: they can't validate
+  it. A one-line field is a text input; with several lines, a message, where Suite and Retour
+  move between the lines, so they can't validate it either (`InputField` refuses these keys).
 - `<form>`: at the top level of the page, one per page (and not with an `<input>`), without
   placeholders. Its fields are its `<input>`s (1 to 30, nothing else), each with a `name`
   unique in the form, on rows 1 to 24, not sharing a cell, without `lines` or `validwith`.
