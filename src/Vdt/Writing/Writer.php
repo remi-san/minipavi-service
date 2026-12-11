@@ -7,8 +7,12 @@ namespace MiniPaviService\Vdt\Writing;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\ScreenSize;
 use MiniPaviService\Vdt\Screen\Attribute\Attribute;
+use MiniPaviService\Vdt\Screen\Attribute\BackgroundColor;
+use MiniPaviService\Vdt\Screen\Attribute\Charset;
 use MiniPaviService\Vdt\Screen\Attributes;
 use MiniPaviService\Vdt\Screen\Cursor;
+use MiniPaviService\Vdt\Screen\CursorSnapshot;
+use MiniPaviService\Vdt\Screen\CursorState;
 use MiniPaviService\Vdt\Screen\Zone;
 use MiniPaviService\Vdt\Screen\Zones;
 use MiniPaviService\Vdt\Videotex;
@@ -109,6 +113,26 @@ final class Writer
     }
 
     /**
+     * Puts the cursor back as it is in snapshot, drawing nothing: positioned, which leaves its
+     * zone plain, then its attributes and the zone attributes waiting set again. On row 0, it
+     * is first put back as it was before the positioning that brought it there, which the
+     * next one keeps for leaving the row. The cursor must be restorable
+     * (CursorSnapshot::isRestorable()): only a delimiter, which draws, masks or underlines a
+     * zone
+     */
+    public function restoreCursor(CursorSnapshot $snapshot): void
+    {
+        $state = $snapshot->state;
+        if ($state->row !== 0) {
+            $this->restore($state);
+            return;
+        }
+        $this->restore($snapshot->beforeStatusRow);
+        $this->position(new Position(0, $state->col));
+        $this->setUp($state);
+    }
+
+    /**
      * Bytes sent as they are, which don't change what the screen shows (ScreenListener::raw())
      */
     public function raw(string $bytes): void
@@ -174,24 +198,71 @@ final class Writer
         $this->cursor->advance($width);
     }
 
-    // Positions the cursor at position if needed, then sends the attributes that changed. Row 1
-    // refuses a tall size (Attributes::isWritableOn()): a tall character there, unless the
-    // cursor is already at position with its size, gets it on the last row, from which LF wraps
-    // to row 1, keeping it. Positioning resets the size, so it goes straight to the last row
+    // Positions the cursor at position if needed, then sends the attributes that changed. A
+    // size its row refuses is set from another row (settingPosition()), unless the cursor is
+    // already at position with its size
     private function placeFor(Position $position, Attributes $attributes): void
     {
-        if (
-            $attributes->isWritableOn($position->row)
-            || $this->isAt($position) && $this->cursor->attributes()->isSizedAs($attributes)
-        ) {
-            $this->moveTo($position);
+        if ($this->isAt($position) && $this->cursor->attributes()->isSizedAs($attributes)) {
             $this->sendChangesTo($attributes);
             return;
         }
-        $this->moveTo(new Position(ScreenSize::ROWS, $position->col));
+        $this->moveTo(self::settingPosition($position, $attributes));
         $this->sendChangesTo($attributes);
+        $this->wrapTo($position);
+    }
+
+    // Puts the cursor in state: positioned (even where it is already, to set its zone and its
+    // attributes back), then set up (setUp())
+    private function restore(CursorState $state): void
+    {
+        $position = new Position($state->row, $state->col);
+        $this->position(self::settingPosition($position, $state->attributes));
+        $this->setUp($state);
+        $this->wrapTo($position);
+    }
+
+    // Where to position the cursor to set attributes for position. Row 1 refuses a tall size
+    // (Attributes::isWritableOn()): it is set on the last row, from which LF wraps to row 1
+    // keeping it (wrapTo()). Positioning resets the size, so it goes straight to the last row
+    private static function settingPosition(Position $position, Attributes $attributes): Position
+    {
+        if ($attributes->isWritableOn($position->row)) {
+            return $position;
+        }
+
+        return new Position(ScreenSize::ROWS, $position->col);
+    }
+
+    // From the last row, where a tall size was set for position on row 1, LF to it
+    private function wrapTo(Position $position): void
+    {
+        if ($this->cursor->position()->row === $position->row) {
+            return;
+        }
         $this->send(Videotex::CURSOR_DOWN);
         $this->cursor->down();
+    }
+
+    // Sets the attributes and the zone attributes waiting of state, the cursor just positioned
+    // (with the default attributes, and nothing waiting). In mosaic, what waits is sent before
+    // SO, in text, as underlining waits only there. In text, a background colour, which would
+    // wait for a delimiter, is set in mosaic, then kept by the SI sendChangesTo() sends
+    private function setUp(CursorState $state): void
+    {
+        $attributes = $state->attributes;
+        $waiting = $state->zone->waitingAttributes();
+        if ($attributes->isMosaic()) {
+            $this->sendAttributes($waiting);
+            $this->sendChangesTo($attributes);
+            return;
+        }
+        if ($attributes->background() !== $this->cursor->attributes()->background()) {
+            $this->switchTo(Charset::Mosaic);
+            $this->sendAttributes([new BackgroundColor($attributes->background())]);
+        }
+        $this->sendChangesTo($attributes);
+        $this->sendAttributes($waiting);
     }
 
     // Whether the Minitel's cursor is known to be at position
@@ -206,6 +277,12 @@ final class Writer
         if ($this->isAt($position)) {
             return;
         }
+        $this->position($position);
+    }
+
+    // Positions the cursor (US), which resets the attributes and the zone
+    private function position(Position $position): void
+    {
         $this->send(Videotex::position($position->row, $position->col));
         $this->cursor->reset($position->row, $position->col);
         $this->cursorKnown = true;
@@ -219,10 +296,16 @@ final class Writer
             $attributes = $attributes->withBackground($current->background());
         }
         if ($attributes->charset() !== $current->charset()) {
-            $this->cursor->switchCharset($attributes->charset());
-            $this->send($attributes->charset()->code());
+            $this->switchTo($attributes->charset());
         }
         $this->sendAttributes(AttributeChanges::ofCharacters($current, $attributes)->attributes());
+    }
+
+    // Switches to charset (SO or SI), the cursor following it
+    private function switchTo(Charset $charset): void
+    {
+        $this->cursor->switchCharset($charset);
+        $this->send($charset->code());
     }
 
     private function send(string $bytes): void

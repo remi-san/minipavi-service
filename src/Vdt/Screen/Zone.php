@@ -115,7 +115,7 @@ final readonly class Zone
      * Whether the zone shows neither masking nor underline, as no zone does (none()): what the
      * next delimiter keeps of it when they don't wait (delimited()). Its background colour,
      * which no delimiter keeps, isn't read: a positioning, leaving none(), puts a cursor back
-     * in a plain zone as it was (Writing\CursorWriter)
+     * in a plain zone as it was (Writing\Writer::restoreCursor())
      */
     public function isPlain(): bool
     {
@@ -130,11 +130,18 @@ final readonly class Zone
      */
     public function waitingAttributes(): array
     {
-        return array_values(array_filter([
-            $this->waitingUnderline,
-            $this->waitingBackground === null ? null : new BackgroundColor($this->waitingBackground),
-            $this->waitingMask,
-        ]));
+        $waiting = [];
+        if ($this->waitingUnderline !== null) {
+            $waiting[] = $this->waitingUnderline;
+        }
+        if ($this->waitingBackground !== null) {
+            $waiting[] = new BackgroundColor($this->waitingBackground);
+        }
+        if ($this->waitingMask !== null) {
+            $waiting[] = $this->waitingMask;
+        }
+
+        return $waiting;
     }
 
     /**

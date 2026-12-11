@@ -50,9 +50,13 @@ use MiniPaviService\Vdt\Screen\ZoneAttributes;
 use MiniPaviService\Vdt\Screen\Zones;
 use MiniPaviService\Vdt\Vdt;
 use MiniPaviService\Vdt\Videotex;
-use MiniPaviService\Vdt\Writing\CursorWriter;
+use MiniPaviService\Vdt\Writing\AttributeChanges;
 use MiniPaviService\Vdt\Writing\DrawnCharacter;
+use MiniPaviService\Vdt\Writing\KeptModes;
+use MiniPaviService\Vdt\Writing\RestorablePoint;
+use MiniPaviService\Vdt\Writing\ShownCharacters;
 use MiniPaviService\Vdt\Writing\StillShownWriter;
+use MiniPaviService\Vdt\Writing\Writer;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -66,7 +70,11 @@ use Random\Randomizer;
 #[CoversClass(Compactor::class)]
 #[CoversClass(StillShownWriter::class)]
 #[CoversClass(DrawnCharacter::class)]
-#[CoversClass(CursorWriter::class)]
+#[CoversClass(ShownCharacters::class)]
+#[CoversClass(RestorablePoint::class)]
+#[CoversClass(KeptModes::class)]
+#[CoversClass(Writer::class)]
+#[CoversClass(AttributeChanges::class)]
 #[CoversClass(CursorSnapshot::class)]
 #[CoversClass(Parser::class)]
 #[CoversClass(EscapeSequence::class)]

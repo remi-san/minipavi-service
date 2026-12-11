@@ -25,7 +25,7 @@ final readonly class CursorSnapshot
 
     /**
      * Whether a positioning and attributes, drawing nothing, can put a cursor back as it is
-     * (Writing\CursorWriter): its zone, and on row 0 the one it goes back to, plain
+     * (Writing\Writer::restoreCursor()): its zone, and on row 0 the one it goes back to, plain
      * (Zone::isPlain()), as only a delimiter masks or underlines a zone
      */
     public function isRestorable(): bool
