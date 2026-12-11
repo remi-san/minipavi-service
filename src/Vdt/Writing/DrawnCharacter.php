@@ -37,10 +37,15 @@ final readonly class DrawnCharacter
      */
     public function cells(): array
     {
-        return array_values(array_filter(
-            CoveredCells::of($this->position->row, $this->position->col, $this->attributes),
-            static fn(array $cell) => ScreenSize::hasColumn($cell[1]),
-        ));
+        $cells = [];
+        foreach (CoveredCells::of($this->position->row, $this->position->col, $this->attributes) as $cell) {
+            if (!ScreenSize::hasColumn($cell[1])) {
+                continue;
+            }
+            $cells[] = $cell;
+        }
+
+        return $cells;
     }
 
     /**

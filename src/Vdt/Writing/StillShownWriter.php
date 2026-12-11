@@ -10,7 +10,6 @@ use MiniPaviService\Vdt\Playing\CursorListener;
 use MiniPaviService\Vdt\Playing\Player;
 use MiniPaviService\Vdt\Playing\StandInSpace;
 use MiniPaviService\Vdt\Screen\Attributes;
-use MiniPaviService\Vdt\Screen\Cursor;
 use MiniPaviService\Vdt\Screen\CursorSnapshot;
 use MiniPaviService\Vdt\Screen\Zone;
 use MiniPaviService\Vdt\Screen\Zones;
@@ -73,10 +72,8 @@ final class StillShownWriter implements CursorListener
      */
     private array $restorable;
 
-    private function __construct()
-    {
-        $this->restorable = [0, (new Cursor())->snapshot(), 0, null, ''];
-    }
+    // Set at the start of the content, where the cursor, as the Minitel starts, is restorable
+    private function __construct() {}
 
     /**
      * The content written again from what it still shows (see the class)
