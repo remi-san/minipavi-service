@@ -11,6 +11,7 @@ use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\InputForm;
 use MiniPaviService\Minitel\ScreenSize;
 use MiniPaviService\Vdt\ClearScreens;
+use MiniPaviService\Vdt\DrawingLimit;
 use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Vdt;
 use Psr\Http\Message\ServerRequestInterface;
@@ -32,6 +33,14 @@ final readonly class HtmlForm
      * draws more than 32 KB without clearing the screen
      */
     public const MAX_POSTED_BYTES = 32 * 1024;
+
+    /**
+     * The most cells the screen the page posts back may draw (read(), DrawingLimit): parsing
+     * it costs what it draws, not its bytes, as a REP draws up to 63 characters and a CAN up
+     * to 40 spaces in 2 bytes. Text draws a cell for each byte, so a screen of
+     * MAX_POSTED_BYTES drawing nothing more is read
+     */
+    public const MAX_POSTED_CELLS = self::MAX_POSTED_BYTES;
 
     // Names of the form's fields
     private const KEY = 'key';
@@ -122,7 +131,8 @@ final readonly class HtmlForm
      *
      * @throws InvalidValueException for a page posted back with a hidden value over
      *                               MAX_POSTED_BYTES (its screen, before it is decoded too;
-     *                               its input; its lines), or with more lines than an input
+     *                               its input; its lines), with a screen drawing more than
+     *                               MAX_POSTED_CELLS cells, or with more lines than an input
      *                               has
      */
     public function read(ServerRequestInterface $request): ?PostedForm
@@ -133,14 +143,14 @@ final readonly class HtmlForm
             return null;
         }
         $bound = new PostedBound(self::MAX_POSTED_BYTES);
-        $screen = $bound->base64($form, self::SCREEN);
+        $screen = (new DrawingLimit(self::MAX_POSTED_CELLS))->check(new Vdt($bound->base64($form, self::SCREEN)));
         $input = $bound->text($form, self::INPUT);
         // No more lines than an input has: a form's fields, or a message's, one per row
         $lines = $bound->texts($form, self::CONTENT, max(InputForm::MAX_FIELDS, ScreenSize::ROWS));
 
         return new PostedForm(
             $key,
-            new HtmlPageState(new Vdt($screen), $this->inputs->decode($input), $form->text(self::CONTEXT), $lines),
+            new HtmlPageState($screen, $this->inputs->decode($input), $form->text(self::CONTEXT), $lines),
         );
     }
 

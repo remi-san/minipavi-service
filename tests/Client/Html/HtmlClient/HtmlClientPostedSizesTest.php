@@ -142,6 +142,44 @@ final class HtmlClientPostedSizesTest extends TestCase
         HtmlClients::client()->exchange(self::posting(['screen' => $encoded]), HtmlClients::SERVICE_URL);
     }
 
+    public function testAScreenOfTheBoundInTextIsRead(): void
+    {
+        // A cell drawn by each byte: as many as the bound allows
+        $request = HtmlClients::client()
+            ->exchange(self::posting(['screen' => base64_encode(str_repeat(
+                'A',
+                HtmlForm::MAX_POSTED_BYTES,
+            ))]), HtmlClients::SERVICE_URL)
+            ->request();
+
+        self::assertSame(FunctionKey::Send, $request->key);
+    }
+
+    /**
+     * Screens of HtmlForm::MAX_POSTED_BYTES drawing more cells than the bound: each REP
+     * repeating 63 times the character before it, each CAN clearing a row to its end
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function screensDrawingMore(): iterable
+    {
+        yield 'repetitions (REP)' => [substr(
+            str_repeat("A\x12\x7F", HtmlForm::MAX_POSTED_BYTES),
+            offset: 0,
+            length: HtmlForm::MAX_POSTED_BYTES,
+        )];
+        yield 'clear lines (CAN)' => [str_repeat("\x18", HtmlForm::MAX_POSTED_BYTES)];
+    }
+
+    #[DataProvider('screensDrawingMore')]
+    public function testAScreenDrawingMoreCellsThanTheBoundIsRefused(string $screen): void
+    {
+        $this->expectException(InvalidValueException::class);
+        $this->expectExceptionMessage('Videotex drawing over 32768 cells');
+
+        HtmlClients::client()->exchange(self::posting(['screen' => base64_encode($screen)]), HtmlClients::SERVICE_URL);
+    }
+
     public function testAPageIsReadWithAsManyLinesAsAFormHasFields(): void
     {
         $request = HtmlClients::client()

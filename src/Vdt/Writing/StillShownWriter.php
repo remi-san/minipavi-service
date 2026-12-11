@@ -20,21 +20,29 @@ use MiniPaviService\Vdt\Videotex;
  * the status line, which FF doesn't clear, written again from the characters that still show
  * on it (Writer), then the last character drawn, which a REP after the FF draws again, drawn
  * where the FF clears it. What ClearScreens::fromLast() keeps before the FF: as it writes only
- * what still shows, content trimmed again and again doesn't grow. It listens to one content
- * only, so only write() builds it.
+ * what still shows, content trimmed again and again doesn't grow. It keeps only what row 0
+ * shows, so its memory is bounded by the screen, not by what the content draws. It listens to
+ * one content only, so only write() builds it.
  *
  * @internal
  */
 final class StillShownWriter implements ScreenListener
 {
-    /** @var list<DrawnCharacter> the characters drawn, in the order drawn */
-    private array $drawn = [];
+    // How many characters were drawn: the next one's number, in the order drawn
+    private int $drawn = 0;
 
-    /** @var array<int, int> by column of row 0, the index in drawn of the character it shows */
+    /**
+     * @var array<int, array{int, DrawnCharacter}> by column of row 0, the character it shows
+     *      and its number: no more than the row's columns, whatever the content draws
+     */
     private array $shown = [];
 
-    // What the last clear screen leaves, written; empty before one
-    private string $stillShown = '';
+    /**
+     * @var ?array{array<int, array{int, DrawnCharacter}>, ?string} what the last clear screen
+     *      leaves, as shown and the last character drawn at that FF, written once the
+     *      content is played, so that an FF costs no writing; null before one
+     */
+    private ?array $cleared = null;
 
     private function __construct() {}
 
@@ -46,8 +54,12 @@ final class StillShownWriter implements ScreenListener
     {
         $writer = new self();
         (new Player())->play($vdt, $writer);
+        if ($writer->cleared === null) {
+            return new Vdt('');
+        }
+        [$shown, $last] = $writer->cleared;
 
-        return new Vdt($writer->stillShown);
+        return new Vdt(self::written($shown) . ($last === null ? '' : Videotex::HOME . $last));
     }
 
     public function glyph(Position $position, string $bytes, Attributes $attributes): void
@@ -78,20 +90,13 @@ final class StillShownWriter implements ScreenListener
     }
 
     /**
-     * What this clear screen leaves: the characters still shown on row 0, written in the
-     * order drawn, then, off row 0 (RS), the last character drawn, which the FF clears but a
-     * REP after it draws again
+     * What this clear screen leaves, kept to be written by write(): the characters still
+     * shown on row 0, then, off row 0 (RS), the last character drawn, which the FF clears but
+     * a REP after it draws again
      */
     public function clear(?string $last): void
     {
-        $writer = new Writer();
-        $zones = new Zones();
-        $shown = array_unique($this->shown);
-        sort($shown);
-        foreach ($shown as $index) {
-            $this->drawn[$index]->writeWith($writer, $zones);
-        }
-        $this->stillShown = $writer->vdt() . ($last === null ? '' : Videotex::HOME . $last);
+        $this->cleared = [$this->shown, $last];
     }
 
     public function raw(string $bytes): void
@@ -100,14 +105,36 @@ final class StillShownWriter implements ScreenListener
     }
 
     /**
-     * Keeps a character drawn, as the one the columns of row 0 it covers show (none for one
-     * drawn elsewhere)
+     * The characters shown on row 0, written in the order drawn, each once
+     *
+     * @param array<int, array{int, DrawnCharacter}> $shown by column, the character it shows
+     *                                                      and its number
+     */
+    private static function written(array $shown): string
+    {
+        $characters = [];
+        foreach ($shown as [$number, $character]) {
+            $characters[$number] = $character;
+        }
+        ksort($characters);
+        $writer = new Writer();
+        $zones = new Zones();
+        foreach ($characters as $character) {
+            $character->writeWith($writer, $zones);
+        }
+
+        return $writer->vdt();
+    }
+
+    /**
+     * Keeps a character drawn as the one the columns of row 0 it covers show, in place of the
+     * one they showed (none for one drawn elsewhere, which isn't kept)
      */
     private function draw(DrawnCharacter $character): void
     {
+        $number = $this->drawn++;
         foreach ($character->statusRowColumns() as $col) {
-            $this->shown[$col] = \count($this->drawn);
+            $this->shown[$col] = [$number, $character];
         }
-        $this->drawn[] = $character;
     }
 }
