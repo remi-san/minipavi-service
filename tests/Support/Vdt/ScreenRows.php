@@ -49,6 +49,27 @@ final class ScreenRows
     }
 
     /**
+     * Each cell of the screen drawn by Videotex content, by row then column: its row, its
+     * column, then all it holds (var_export(): its bytes, every attribute, its part), or null
+     * if empty. Two contents draw the same screen if and only if these are the same: what
+     * assertEquals() compares of two Screens, but some 15 times faster, which the tests drawing
+     * hundreds of screens need (#351)
+     *
+     * @return list<string>
+     */
+    public static function cellsDrawn(Vdt $vdt): array
+    {
+        $cells = [];
+        foreach (Screen::of($vdt)->cells as $row => $columns) {
+            foreach ($columns as $col => $cell) {
+                $cells[] = "{$row},{$col}: " . var_export($cell, return: true);
+            }
+        }
+
+        return $cells;
+    }
+
+    /**
      * Rows of the screen drawn by Videotex content that are not empty, as in Screen::preview()
      *
      * @return list<string>

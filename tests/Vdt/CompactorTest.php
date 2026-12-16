@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MiniPaviService\Tests\Vdt;
 
 use MiniPaviService\Minitel\Scroll;
+use MiniPaviService\Tests\Support\Vdt\ScreenRows;
 use MiniPaviService\Tests\Support\Vdt\VdtFixtures;
 use MiniPaviService\Vdt\Compactor;
 use MiniPaviService\Vdt\Playing\EscapeSequence;
@@ -273,8 +274,8 @@ final class CompactorTest extends TestCase
     #[DataProvider('screens')]
     public function testDrawsTheSameScreen(Vdt $vdt): void
     {
-        // Screens are values: equal when each cell shows the same character, attributes and part
-        self::assertEquals(Screen::of($vdt), Screen::of((new Compactor())->compact($vdt)));
+        // Each cell showing the same character, in the same attributes, the same part of it
+        self::assertSame(ScreenRows::cellsDrawn($vdt), ScreenRows::cellsDrawn((new Compactor())->compact($vdt)));
     }
 
     /**
@@ -356,12 +357,11 @@ final class CompactorTest extends TestCase
     {
         $compact = (new Compactor())->compact($vdt);
 
-        self::assertEquals(Screen::of($vdt->append($response)), Screen::of($compact->append($response)));
+        $drawn = ScreenRows::cellsDrawn($vdt->append($response));
+
+        self::assertSame($drawn, ScreenRows::cellsDrawn($compact->append($response)));
         // As the web view keeps its screen: the response drawn over it, written again
-        self::assertEquals(
-            Screen::of($vdt->append($response)),
-            Screen::of((new Compactor())->compact($compact->append($response))),
-        );
+        self::assertSame($drawn, ScreenRows::cellsDrawn((new Compactor())->compact($compact->append($response))));
     }
 
     public function testARepetitionFirstDrawsTheLastCharacterAgain(): void
@@ -632,7 +632,7 @@ final class CompactorTest extends TestCase
             $vdt = new Vdt($content . str_repeat($more, $times));
             $compact = (new Compactor())->compact($vdt);
 
-            self::assertEquals(Screen::of($vdt), Screen::of($compact));
+            self::assertSame(ScreenRows::cellsDrawn($vdt), ScreenRows::cellsDrawn($compact));
             $sizes[] = \strlen($compact->toString());
         }
 
@@ -752,13 +752,13 @@ final class CompactorTest extends TestCase
     public function testNeverChangesTheScreen(Vdt $vdt, array $responses): void
     {
         $compact = (new Compactor())->compact($vdt);
-        self::assertEquals(Screen::of($vdt), Screen::of($compact));
+        self::assertSame(ScreenRows::cellsDrawn($vdt), ScreenRows::cellsDrawn($compact));
         // As the web view keeps its screen: each response drawn over it, written again
         foreach ($responses as $response) {
             $vdt = $vdt->append($response);
             $compact = (new Compactor())->compact($compact->append($response));
 
-            self::assertEquals(Screen::of($vdt), Screen::of($compact));
+            self::assertSame(ScreenRows::cellsDrawn($vdt), ScreenRows::cellsDrawn($compact));
         }
     }
 }
