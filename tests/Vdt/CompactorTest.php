@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MiniPaviService\Tests\Vdt;
 
 use MiniPaviService\Minitel\Scroll;
+use MiniPaviService\Tests\Support\Vdt\ScreenRows;
 use MiniPaviService\Tests\Support\Vdt\VdtFixtures;
 use MiniPaviService\Vdt\Compactor;
 use MiniPaviService\Vdt\Playing\EscapeSequence;
@@ -70,12 +71,12 @@ use MiniPaviService\Vdt\Writing\Writer;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Random\Engine\Mt19937;
-use Random\Randomizer;
 
 /**
  * The compact rewrite of content, as the web view posts its screen back: it must draw the
- * same screen, and so must what is drawn after it, the next response
+ * same screen, and so must what is drawn after it, the next response. Random content is in
+ * CompactorRandomContentTest, and what the rewrite costs in CompactorCostTest: apart, so that
+ * their time doesn't count in the mutation testing of each class this one covers (#351)
  */
 #[CoversClass(Compactor::class)]
 #[CoversClass(StillShownWriter::class)]
@@ -273,8 +274,8 @@ final class CompactorTest extends TestCase
     #[DataProvider('screens')]
     public function testDrawsTheSameScreen(Vdt $vdt): void
     {
-        // Screens are values: equal when each cell shows the same character, attributes and part
-        self::assertEquals(Screen::of($vdt), Screen::of((new Compactor())->compact($vdt)));
+        // Each cell showing the same character, in the same attributes, the same part of it
+        self::assertSame(ScreenRows::cellsDrawn($vdt), ScreenRows::cellsDrawn((new Compactor())->compact($vdt)));
     }
 
     /**
@@ -356,12 +357,11 @@ final class CompactorTest extends TestCase
     {
         $compact = (new Compactor())->compact($vdt);
 
-        self::assertEquals(Screen::of($vdt->append($response)), Screen::of($compact->append($response)));
+        $drawn = ScreenRows::cellsDrawn($vdt->append($response));
+
+        self::assertSame($drawn, ScreenRows::cellsDrawn($compact->append($response)));
         // As the web view keeps its screen: the response drawn over it, written again
-        self::assertEquals(
-            Screen::of($vdt->append($response)),
-            Screen::of((new Compactor())->compact($compact->append($response))),
-        );
+        self::assertSame($drawn, ScreenRows::cellsDrawn((new Compactor())->compact($compact->append($response))));
     }
 
     public function testARepetitionFirstDrawsTheLastCharacterAgain(): void
@@ -632,133 +632,10 @@ final class CompactorTest extends TestCase
             $vdt = new Vdt($content . str_repeat($more, $times));
             $compact = (new Compactor())->compact($vdt);
 
-            self::assertEquals(Screen::of($vdt), Screen::of($compact));
+            self::assertSame(ScreenRows::cellsDrawn($vdt), ScreenRows::cellsDrawn($compact));
             $sizes[] = \strlen($compact->toString());
         }
 
         self::assertSame(array_fill(start_index: 0, count: 3, value: $sizes[0]), $sizes);
-    }
-
-    /**
-     * What it keeps of what is drawn is bounded by the screen, not by the content: 8 KB of
-     * repetitions, drawing 63 characters each, cost no more memory than 8 KB of text, on
-     * row 0 too
-     */
-    public function testKeepsNoMoreThanTheScreenOfWhatIsDrawn(): void
-    {
-        // The peak memory of 8 KB of the sequence repeated
-        $peak = static function (string $sequence): int {
-            $vdt = new Vdt(substr(str_repeat($sequence, 8 * 1024), offset: 0, length: 8 * 1024));
-            // Without the garbage of the tests before, which collecting it while measuring
-            // would take off the peak
-            gc_collect_cycles();
-            $before = memory_get_usage();
-            memory_reset_peak_usage();
-            (new Compactor())->compact($vdt);
-
-            return memory_get_peak_usage() - $before;
-        };
-        // Once first, so that the classes it loads, depending on the tests run before, don't
-        // count in the text's
-        $peak('A');
-        $text = $peak('A');
-
-        self::assertLessThan(2 * $text, $peak("A\x12\x7F"));
-        self::assertLessThan(2 * $text, $peak("\x1F\x40\x41A\x12\x7F"));
-    }
-
-    /**
-     * Random content, of the codes that draw or move, sometimes cut at its end, and responses
-     * drawn over it, one per key: the same each run (seeded), so that a failure can be replayed
-     *
-     * @return iterable<string, array{Vdt, list<Vdt>}>
-     */
-    public static function randomContents(): iterable
-    {
-        $random = new Randomizer(new Mt19937(seed: 338));
-        $codes = [
-            'A',
-            'b',
-            ' ',
-            ' ',
-            '0',
-            '~',
-            "\x60",
-            "\x7F",
-            "\x1A",
-            "\x19\x42e",
-            "\x19\x23",
-            "\x0C",
-            "\x12\x42",
-            "\x12\x45",
-            "\x18",
-            "\x0E",
-            "\x0F",
-            "\x08",
-            "\x09",
-            "\x0A",
-            "\x0B",
-            "\x0D",
-            "\x1E",
-            "\x1F\x40\x41",
-            "\x1F\x40\x46",
-            "\x1F\x41\x41",
-            "\x1F\x41\x68",
-            "\x1F\x43\x45",
-            "\x1F\x58\x41",
-            "\x1F\x58\x66",
-            "\x1F\x40\x68",
-            "\x1BA",
-            "\x1BB",
-            "\x1BG",
-            "\x1BH",
-            "\x1BI",
-            "\x1BL",
-            "\x1BM",
-            "\x1BN",
-            "\x1BO",
-            "\x1BQ",
-            "\x1BT",
-            "\x1BX",
-            "\x1B_",
-            "\x1BZ",
-            "\x1BY",
-            "\x1B]",
-            "\x1B\\",
-            "\x11",
-            "\x14",
-            Scroll::On->sequence(),
-            Scroll::On->sequence(),
-            Scroll::Off->sequence(),
-        ];
-        $cuts = ['', '', '', "\x19", "\x1B", "\x1F\x43", "\x12", "\x1B\x3A"];
-        $content = static fn(int $length) => implode('', array_map(
-            static fn(int $code) => $codes[$code],
-            array_map(static fn() => $random->getInt(0, \count($codes) - 1), range(1, $length)),
-        ));
-        $cut = static fn() => $cuts[$random->getInt(0, \count($cuts) - 1)];
-        for ($n = 0; $n < 100; $n++) {
-            yield "content {$n}" => [
-                new Vdt($content($random->getInt(1, 40)) . $cut()),
-                array_map(static fn() => new Vdt($content($random->getInt(1, 10)) . $cut()), range(start: 1, end: 3)),
-            ];
-        }
-    }
-
-    /**
-     * @param list<Vdt> $responses
-     */
-    #[DataProvider('randomContents')]
-    public function testNeverChangesTheScreen(Vdt $vdt, array $responses): void
-    {
-        $compact = (new Compactor())->compact($vdt);
-        self::assertEquals(Screen::of($vdt), Screen::of($compact));
-        // As the web view keeps its screen: each response drawn over it, written again
-        foreach ($responses as $response) {
-            $vdt = $vdt->append($response);
-            $compact = (new Compactor())->compact($compact->append($response));
-
-            self::assertEquals(Screen::of($vdt), Screen::of($compact));
-        }
     }
 }

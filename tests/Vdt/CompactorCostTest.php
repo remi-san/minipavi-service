@@ -13,9 +13,9 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * What the compact rewrite costs, as the web view runs it on the screen a browser posts back:
- * no more than the screen model (Screen) costs. Apart from CompactorTest, so that its time
- * doesn't count in the mutation testing of each class the rewrite uses, as it covers only
- * Compactor
+ * in time, no more than the screen model (Screen) costs, and in memory, no more than the
+ * screen. Apart from CompactorTest, so that its time doesn't count in the mutation testing of
+ * each class the rewrite uses, as it covers only Compactor
  */
 #[CoversClass(Compactor::class)]
 final class CompactorCostTest extends TestCase
@@ -49,6 +49,34 @@ final class CompactorCostTest extends TestCase
 
             self::assertLessThan(4 * $screen, self::fastest(static fn() => (new Compactor())->compact($vdt)));
         }
+    }
+
+    /**
+     * What it keeps of what is drawn is bounded by the screen, not by the content: 8 KB of
+     * repetitions, drawing 63 characters each, cost no more memory than 8 KB of text, on
+     * row 0 too
+     */
+    public function testKeepsNoMoreThanTheScreenOfWhatIsDrawn(): void
+    {
+        // The peak memory of 8 KB of the sequence repeated
+        $peak = static function (string $sequence): int {
+            $vdt = new Vdt(substr(str_repeat($sequence, 8 * 1024), offset: 0, length: 8 * 1024));
+            // Without the garbage of the tests before, which collecting it while measuring
+            // would take off the peak
+            gc_collect_cycles();
+            $before = memory_get_usage();
+            memory_reset_peak_usage();
+            (new Compactor())->compact($vdt);
+
+            return memory_get_peak_usage() - $before;
+        };
+        // Once first, so that the classes it loads, depending on the tests run before, don't
+        // count in the text's
+        $peak('A');
+        $text = $peak('A');
+
+        self::assertLessThan(2 * $text, $peak("A\x12\x7F"));
+        self::assertLessThan(2 * $text, $peak("\x1F\x40\x41A\x12\x7F"));
     }
 
     /**
