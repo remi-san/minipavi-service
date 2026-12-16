@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MiniPaviService\Http;
 
 use MiniPaviService\Client\Html\HtmlFont;
+use MiniPaviService\Core\Context\Signing\ContextSigner;
 use MiniPaviService\Core\Routing\Router;
 use MiniPaviService\Core\Sessions;
 use MiniPaviService\Http\Dispatch\ConditionalRequestHandler;
@@ -199,14 +200,15 @@ final readonly class KernelBuilder
      */
     public function build(): Kernel
     {
-        $service = $this->buildService()->service;
+        $signer = $this->signer();
+        $service = $this->serviceWiring->wired($signer, $this->logger)->service;
         $origin = $this->handlerWiring->chosenOrigin($this->logger) ?? throw new \LogicException(
             'No URL of the service: give it (withServiceUrl()), or say it is taken from the request (withServiceUrlFromRequest())',
         );
         $psr17 = new Psr17Factory();
 
         return new Kernel(
-            $this->handlerWiring->handler($service, $origin, $this->logger),
+            $this->handlerWiring->handler($service, $signer, $origin, $this->logger),
             new ServerRequestCreator($psr17, $psr17, $psr17, $psr17),
             new ResponseEmitter(),
         );
@@ -224,11 +226,24 @@ final readonly class KernelBuilder
      */
     public function buildService(): WiredService
     {
-        $signer = $this->serviceWiring->chosenSigner($this->logger) ?? throw new \LogicException(
-            'No key signing the context: give one (withContextKey()), or say it is not signed (withUnsignedContext())',
-        );
+        return $this->serviceWiring->wired($this->signer(), $this->logger);
+    }
 
-        return $this->serviceWiring->wired($signer, $this->logger);
+    /**
+     * The signer the service chose for its context, which its clients are given too
+     * (ServiceClient::handlersFor())
+     *
+     * @throws \LogicException without a key signing the context, nor withUnsignedContext()
+     * @throws InvalidValueException if the context's lifetime is under a second or over a year,
+     *                               with a key
+     */
+    private function signer(): ContextSigner
+    {
+        return (
+            $this->serviceWiring->chosenSigner($this->logger) ?? throw new \LogicException(
+                'No key signing the context: give one (withContextKey()), or say it is not signed (withUnsignedContext())',
+            )
+        );
     }
 
     /**

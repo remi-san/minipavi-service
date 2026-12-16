@@ -6,12 +6,14 @@ namespace MiniPaviService\Tests\Http;
 
 use MiniPaviService\Client\Html\HtmlFont;
 use MiniPaviService\Core\Context\ContextSerializer;
+use MiniPaviService\Core\Context\Signing\UnsignedContext;
 use MiniPaviService\Core\Service;
 use MiniPaviService\Core\Sessions;
 use MiniPaviService\Gateway\GatewayRequest;
 use MiniPaviService\Http\Dispatch\AtHtmlPath;
 use MiniPaviService\Http\Dispatch\ConditionalRequestHandler;
 use MiniPaviService\Http\Dispatch\QueryParameterEquals;
+use MiniPaviService\Http\GivenClient;
 use MiniPaviService\Http\ServiceClient;
 use MiniPaviService\Message\Messages;
 use MiniPaviService\Message\MessagesXmlParser;
@@ -51,10 +53,10 @@ final class ServiceClientTest extends TestCase
         $client = new ServiceClient(
             'api',
             new QueryParameterEquals('api', 'true'),
-            new MemoryClient(new GatewayRequest(ConnectionCode::Connect)),
+            new GivenClient(new MemoryClient(new GatewayRequest(ConnectionCode::Connect))),
         );
 
-        $handlers = $client->handlersFor($this->service, new MemoryLogger());
+        $handlers = $client->handlersFor($this->service, new UnsignedContext(), new MemoryLogger());
         self::assertCount(1, $handlers);
         $handler = $handlers[0];
 
@@ -74,10 +76,14 @@ final class ServiceClientTest extends TestCase
         $client = new ServiceClient(
             'api',
             new QueryParameterEquals('api', 'true'),
-            new MemoryClient(new GatewayRequest(ConnectionCode::Connect), new \RuntimeException('Cannot write')),
+            new GivenClient(
+                new MemoryClient(new GatewayRequest(ConnectionCode::Connect), new \RuntimeException('Cannot write')),
+            ),
         );
 
-        $response = $client->handlersFor($this->service, $logger)[0]->handle(HttpRequests::to('Mozilla/5.0'));
+        $response = $client->handlersFor($this->service, new UnsignedContext(), $logger)[0]->handle(HttpRequests::to(
+            'Mozilla/5.0',
+        ));
 
         self::assertSame(500, $response->getStatusCode());
         self::assertSame([LogLevel::CRITICAL, 'Cannot send the response'], [
@@ -90,7 +96,7 @@ final class ServiceClientTest extends TestCase
     {
         $client = ServiceClient::gateway();
 
-        $handlers = $client->handlersFor($this->service, new MemoryLogger());
+        $handlers = $client->handlersFor($this->service, new UnsignedContext(), new MemoryLogger());
         self::assertCount(1, $handlers);
         $handler = $handlers[0];
 
@@ -107,15 +113,16 @@ final class ServiceClientTest extends TestCase
         ])));
         $page = HttpRequests::at('web');
 
-        $handler = self::handlerOf($client->handlersFor($this->service, new MemoryLogger()), $page) ?? self::fail(
-            'No handler',
-        );
+        $handler = self::handlerOf(
+            $client->handlersFor($this->service, new UnsignedContext(), new MemoryLogger()),
+            $page,
+        ) ?? self::fail('No handler');
         $html = (string) $handler->handle($page)->getBody();
 
         self::assertSame('web', $client->name());
         self::assertSame('web', $handler->name());
         self::assertNull(self::handlerOf(
-            $client->handlersFor($this->service, new MemoryLogger()),
+            $client->handlersFor($this->service, new UnsignedContext(), new MemoryLogger()),
             HttpRequests::to('Mozilla/5.0', ['web' => 'true']),
         ));
         self::assertStringContainsString('src: url("http://services/Svc/fonts/Minitel.ttf")', $html);
@@ -131,9 +138,10 @@ final class ServiceClientTest extends TestCase
         // Whatever its query
         $font = HttpRequests::at('fonts/Minitel.ttf', ['v' => '1']);
 
-        $handler = self::handlerOf($client->handlersFor($this->service, new MemoryLogger()), $font) ?? self::fail(
-            'No handler',
-        );
+        $handler = self::handlerOf(
+            $client->handlersFor($this->service, new UnsignedContext(), new MemoryLogger()),
+            $font,
+        ) ?? self::fail('No handler');
         $response = $handler->handle($font);
 
         self::assertSame('web-font', $handler->name());
@@ -144,7 +152,10 @@ final class ServiceClientTest extends TestCase
         // Only there, next to the script
         foreach (['fonts/Minitel.ttf/', 'fonts/minitel.ttf', 'Minitel.ttf', 'fonts/Other.ttf'] as $path) {
             self::assertNull(
-                self::handlerOf($client->handlersFor($this->service, new MemoryLogger()), HttpRequests::at($path)),
+                self::handlerOf(
+                    $client->handlersFor($this->service, new UnsignedContext(), new MemoryLogger()),
+                    HttpRequests::at($path),
+                ),
                 $path,
             );
         }

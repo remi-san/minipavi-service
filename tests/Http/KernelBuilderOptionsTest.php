@@ -10,6 +10,7 @@ use MiniPaviService\Controller\Response\ChangePage;
 use MiniPaviService\Gateway\GatewayRequest;
 use MiniPaviService\Http\CombinedLogger;
 use MiniPaviService\Http\Dispatch\QueryParameterEquals;
+use MiniPaviService\Http\GivenClient;
 use MiniPaviService\Http\HandlerWiring;
 use MiniPaviService\Http\KernelBuilder;
 use MiniPaviService\Http\KeyContextSigning;
@@ -57,7 +58,9 @@ final class KernelBuilderOptionsTest extends TestCase
         $html = (string) HomeKernels::serve(
             $this->builder
                 ->withContextKey('secret')
-                ->withClient(new ServiceClient('web', new QueryParameterEquals('web', 'true'), $replaced))
+                ->withClient(
+                    new ServiceClient('web', new QueryParameterEquals('web', 'true'), new GivenClient($replaced)),
+                )
                 ->withFont(HtmlFont::MINITEL_FONT),
             query: '',
             path: 'web',
