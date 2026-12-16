@@ -65,6 +65,12 @@ exclude = [
     "src/Vdt/Screen/Attributes.php",
     # A zone value: what it shows, and the attributes waiting for its next delimiter
     "src/Vdt/Screen/Zone.php",
+    # The zones model: a method per thing the screen does to them (a character, a delimiter,
+    # CAN, FF, a scroll) and per read of the zone a cell is in
+    "src/Vdt/Screen/Zones.php",
+    # A ScreenListener: a method per event the screen is told (ScreenListener), and building
+    # the cells from them
+    "src/Vdt/Screen/ScreenCells.php",
     # The Minitel's cursor: a method per move Videotex makes it do (US, RS, BS, HT, LF, VT,
     # CR, a character drawn) and per attribute change, which share its state
     "src/Vdt/Screen/Cursor.php",
