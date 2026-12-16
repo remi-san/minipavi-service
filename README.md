@@ -312,7 +312,10 @@ KernelBuilder::for($router, $messages)
       scrolling, which it does: a page with `scroll="on"` scrolls in the view as on a
       Minitel), and the last character drawn, which a REP repeats; so a service updating a
       field at each key without clearing the screen posts back a screen of the same size at
-      each key. The page's screen, input
+      each key. In roll mode, a screen showing half a tall character a scroll split, or whose
+      last character drawn scrolled off it, keeps what is drawn since as it is (see
+      `Compactor` below), so it grows at each key until the half is drawn over or scrolled
+      off, or a character is drawn. The page's screen, input
       and context come back with the key as the client's state (`HtmlPageState`). A browser
       can post anything there, so each is read up to 32 KB (`HtmlForm::MAX_POSTED_BYTES`,
       `PostedBound`): the screen's Videotex (its base64 isn't decoded beyond that of 32 KB),
