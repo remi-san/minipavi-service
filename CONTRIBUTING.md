@@ -109,7 +109,11 @@ or `<form>` (`ParsedNodes`).
 
 GitHub Actions runs the three checks on PHP 8.2, 8.3, 8.4 and 8.5 for every change to the
 framework, and the coverage (with its minimum) and the mutation testing (its MSI in the job's
-summary, with its minimum, when the change touches code) on PHP 8.4. It also checks, on PHP
+summary, with its minimum, when the change touches code) on PHP 8.4. Each job installs the
+newest dependencies its PHP allows: `composer.json` pins the platform to PHP 8.2.0
+(`config.platform.php`), so that a local install resolves them for the framework's minimum,
+and CI drops that pin before installing (Symfony Console 8 is tested on PHP 8.4 and 8.5, 7.x
+on 8.2 and 8.3). It also checks, on PHP
 8.4, that `composer.json` declares every PHP extension and library the code uses
 ([ComposerRequireChecker](https://github.com/maglnet/ComposerRequireChecker), configured in
 `composer-require-checker.json`, which allows PHPUnit's `Assert`: `Testing\ServiceTester`
