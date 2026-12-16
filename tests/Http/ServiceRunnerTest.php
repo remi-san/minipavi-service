@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MiniPaviService\Tests\Http;
 
 use MiniPaviService\Client\MiniPavi\MiniPaviClient;
+use MiniPaviService\Client\MiniPavi\UnreadableGatewayRequestException;
 use MiniPaviService\Controller\Request;
 use MiniPaviService\Controller\Response\DisplayPage;
 use MiniPaviService\Controller\Response\RunCommand;
@@ -254,7 +255,15 @@ final class ServiceRunnerTest extends TestCase
         );
         self::assertSame('{"route":"home","states":{},"parameters":{}}', $response['context'] ?? null);
         self::assertSame('http://services/Svc/index.php', $response['next'] ?? null);
-        self::assertSame(LogLevel::ERROR, $this->logger->records[0][0] ?? null);
+        // Anyone can post a body that isn't JSON: it isn't an error of the service
+        self::assertSame([LogLevel::WARNING, 'Request refused'], [
+            $this->logger->records[0][0] ?? null,
+            $this->logger->records[0][1] ?? null,
+        ]);
+        self::assertInstanceOf(
+            UnreadableGatewayRequestException::class,
+            $this->logger->records[0][2]['exception'] ?? null,
+        );
     }
 
     /**

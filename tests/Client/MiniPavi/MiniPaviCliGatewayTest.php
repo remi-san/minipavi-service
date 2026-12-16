@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace MiniPaviService\Tests\Client\MiniPavi;
 
 use MiniPaviService\Client\MiniPavi\MiniPaviCliGateway;
+use MiniPaviService\Client\MiniPavi\UnreadableGatewayRequestException;
 use MiniPaviService\Gateway\Command\CallMode;
 use MiniPaviService\Gateway\Command\FormCommand;
 use MiniPaviService\Gateway\Command\InputCommand;
 use MiniPaviService\Gateway\Command\ServiceCallCommand;
 use MiniPaviService\Gateway\GatewayRequest;
+use MiniPaviService\Gateway\RefusedRequestException;
 use MiniPaviService\Minitel\ConnectionCode;
 use MiniPaviService\Minitel\FormField;
 use MiniPaviService\Minitel\FunctionKey;
@@ -23,6 +25,7 @@ use MiniPaviService\Minitel\Span;
 use MiniPaviService\Tests\Support\Http\PhpInput;
 use MiniPaviService\Vdt\Vdt;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 
@@ -111,12 +114,36 @@ final class MiniPaviCliGatewayTest extends TestCase
         self::assertSame(ConnectionCode::BackgroundCall, $this->read(['fctn' => 'BGCALL-WM-1'])->key);
     }
 
-    public function testFailsOnARequestThatIsNotJson(): void
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function unreadableBodies(): iterable
     {
-        $this->expectException(\JsonException::class);
-        $this->expectExceptionMessage('Syntax error');
+        yield 'not JSON' => ['not JSON', 'Syntax error'];
+        yield 'no body' => ['', 'Syntax error'];
+        // MiniPaviCli decodes 10 levels at most
+        yield 'nested too deep' => [
+            str_repeat('[', times: 11) . str_repeat(']', times: 11),
+            'Maximum stack depth exceeded',
+        ];
+    }
 
-        PhpInput::read('not JSON', static fn() => (new MiniPaviCliGateway())->read());
+    /**
+     * Anyone can post such a body: it is refused, keeping why it couldn't be decoded
+     */
+    #[DataProvider('unreadableBodies')]
+    public function testRefusesARequestItCantDecode(string $body, string $reason): void
+    {
+        try {
+            PhpInput::read($body, static fn() => (new MiniPaviCliGateway())->read());
+            self::fail('The request was read');
+        } catch (UnreadableGatewayRequestException $refusal) {
+            self::assertInstanceOf(RefusedRequestException::class, $refusal);
+            self::assertSame('Cannot read the request: ' . $reason, $refusal->getMessage());
+            $previous = $refusal->getPrevious();
+            self::assertInstanceOf(\JsonException::class, $previous);
+            self::assertSame($reason, $previous->getMessage());
+        }
     }
 
     public function testSendsTheResponse(): void

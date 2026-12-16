@@ -71,9 +71,9 @@ final readonly class Service implements Responder
 
     /**
      * Response to a request refused: its context (forged, expired, unreadable), or what a
-     * client refuses to read (e.g. a page the browser posted back, ServiceRunner), as to one
-     * that failed (error()), but logged as a warning: anyone can send one, so it isn't an
-     * error of the service
+     * client refuses to read (e.g. a page the browser posted back, or a gateway's request that
+     * isn't JSON, ServiceRunner), as to one that failed (error()), but logged as a warning:
+     * anyone can send one, so it isn't an error of the service
      */
     public function refused(RefusedRequestException $refusal): ?GatewayResponse
     {
