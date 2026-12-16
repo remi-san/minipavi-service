@@ -6,22 +6,25 @@ namespace MiniPaviService\Vdt\Writing;
 
 /**
  * What content has drawn up to a point of it (ShownCells::soFar()): how many characters, the
- * last of them, and how far the screen has scrolled, from which the characters drawn before
- * the point are written where they show at it (ShownCells::charactersAt()). Immutable.
+ * last of them, and how the screen has scrolled, from which the characters drawn before the
+ * point are written as they show at it (ShownCells::writeAt()). Immutable.
  *
  * @internal
  */
 final readonly class DrawnSoFar
 {
     /**
-     * @param int             $count    how many characters were drawn
-     * @param ?DrawnCharacter $last     the last of them since the last clear screen; null if none
-     * @param int             $scrolled how many rows the screen had scrolled up (down if
-     *                                  negative), from the start of the content
+     * @param int             $count      how many characters were drawn
+     * @param ?DrawnCharacter $last       the last of them since the last clear screen; null if
+     *                                    none
+     * @param Scrolls         $scrolls    how the screen had scrolled
+     * @param bool            $whereShown whether they can be written where the screen shows
+     *                                    them, without the scrolls that moved them
      */
     public function __construct(
         public int $count,
         public ?DrawnCharacter $last,
-        public int $scrolled,
+        public Scrolls $scrolls,
+        public bool $whereShown,
     ) {}
 }

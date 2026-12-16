@@ -28,13 +28,20 @@ final class CompactorCostTest extends TestCase
     {
         $roll = Scroll::On->sequence();
         // A full screen, then scrolls down (VT on row 1) and up (LF on row 24), each a whole
-        // screen moved; and rows of tall characters scrolled up
+        // screen moved; rows of tall characters scrolled up
         $contents = [
             "\x1F\x41\x41"
                 . str_repeat('A', times: 959)
                 . $roll
                 . str_repeat("\x1F\x41\x41\x0B\x1F\x58\x41\x0A", times: 1024),
             $roll . "\x1F\x58\x41" . str_repeat("\x1BM" . str_repeat('T', times: 38) . "\x0D\x0A\x0A", times: 200),
+            // A tall row split, then the screen scrolled up and down, a screen each way, the
+            // last character scrolled off: written with its scrolls (Writing\Scrolls)
+            "\x1F\x42\x41\x1BM"
+                . str_repeat('T', times: 40)
+                . $roll
+                . "\x1F\x58\x41\x0A"
+                . str_repeat(str_repeat("\x0A", times: 24) . str_repeat("\x0B", times: 24), times: 200),
         ];
         foreach ($contents as $content) {
             $vdt = new Vdt(substr($content, offset: 0, length: 8 * 1024));

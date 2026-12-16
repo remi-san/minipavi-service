@@ -75,6 +75,25 @@ final readonly class ShownCharacters
     }
 
     /**
+     * Writes them with output where they were drawn, in the order drawn, in zones, with the
+     * scrolls that moved them since (DrawnCharacter::replayWith()), then those that take the
+     * screen to where it is (scrolls): each moves as it did, split or taken off the screen if
+     * it was, so that they show as the screen does once it scrolled so. Only for characters
+     * as drawn, not as shown after (shownAfter())
+     */
+    public function replayWith(Writer $output, Zones $zones, Scrolls $scrolls): void
+    {
+        $characters = $this->characters;
+        ksort($characters);
+        $previous = null;
+        foreach ($characters as $number => $character) {
+            $previous = $character->replayWith($output, $zones, $scrolls, $number, $previous);
+        }
+        // From where the screen is if none was written with a row that scrolls
+        ($previous ?? $scrolls->range())->scrollTo($scrolls->range(), $output, $zones);
+    }
+
+    /**
      * Writes them with output, in the order drawn, in zones (DrawnCharacter::writeWith())
      */
     public function writeWith(Writer $output, Zones $zones): void

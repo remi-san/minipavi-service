@@ -6,6 +6,7 @@ namespace MiniPaviService\Vdt\Writing;
 
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\ScreenSize;
+use MiniPaviService\Minitel\Scroll;
 use MiniPaviService\Vdt\Screen\Attribute\Attribute;
 use MiniPaviService\Vdt\Screen\Attribute\BackgroundColor;
 use MiniPaviService\Vdt\Screen\Attribute\Charset;
@@ -27,7 +28,8 @@ use MiniPaviService\Vdt\Videotex;
  *
  * It writes for a Minitel in page mode (a tall character on row 1 is written from the last
  * row, from which LF wraps to row 1), as a page is drawn (Setup); content written again in
- * roll mode sets it once the cursor is put back (StillShownWriter).
+ * roll mode sets it once the cursor is put back (StillShownWriter). Only its scrolls (scroll())
+ * are written in roll mode, set for them.
  *
  * @internal
  */
@@ -131,6 +133,29 @@ final class Writer
         $this->restore($snapshot->beforeStatusRow);
         $this->position(new Position(0, $state->col));
         $this->setUp($state);
+    }
+
+    /**
+     * Scrolls the screen by each of moves in turn, rows up (down if negative), in roll mode,
+     * set for them only: up with LF from the last row, down with VT from row 1, each
+     * positioned, in the default attributes, where the cursor is left
+     *
+     * @param list<int> $moves
+     */
+    public function scroll(array $moves): void
+    {
+        if ($moves === []) {
+            return;
+        }
+        $this->send(Scroll::On->sequence());
+        foreach ($moves as $rows) {
+            // Up if positive (never 0)
+            $up = abs($rows) === $rows;
+            $this->position(new Position($up ? ScreenSize::ROWS : 1, 1));
+            $this->send(str_repeat($up ? Videotex::CURSOR_DOWN : Videotex::CURSOR_UP, abs($rows)));
+            $this->zones->scrolled($rows);
+        }
+        $this->send(Scroll::Off->sequence());
     }
 
     /**
