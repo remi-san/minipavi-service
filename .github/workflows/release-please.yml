@@ -1,0 +1,28 @@
+name: Release
+
+# release-please (release-please-config.json, .release-please-manifest.json): on each push to
+# main, keeps a release PR open with the next version and its notes, from the Karma commits
+# since the last release, their BREAKING CHANGE footers first. Merging that PR tags the
+# version (vX.Y.Z) and creates its GitHub release, with those notes. In 0.x, a breaking
+# change bumps the minor version, a feat or a fix the patch.
+# It runs with GITHUB_TOKEN: the release PR it opens and the tag it pushes start no workflow
+# (CI doesn't run on the release PR, which only changes the manifest). Packagist, updated by
+# its webhook, still sees the tag.
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  release:
+    name: Release PR and release
+    runs-on: ubuntu-latest
+    # To open and update the release PR (and its labels), and to tag and create the release
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
