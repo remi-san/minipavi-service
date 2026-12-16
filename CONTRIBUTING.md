@@ -113,11 +113,16 @@ summary, with its minimum, when the change touches code) on PHP 8.4. Each job in
 newest dependencies its PHP allows: `composer.json` pins the platform to PHP 8.2.0
 (`config.platform.php`), so that a local install resolves them for the framework's minimum,
 and CI drops that pin before installing (Symfony Console 8 is tested on PHP 8.4 and 8.5, 7.x
-on 8.2 and 8.3). It also checks, on PHP
-8.4, that `composer.json` declares every PHP extension and library the code uses
-([ComposerRequireChecker](https://github.com/maglnet/ComposerRequireChecker), configured in
-`composer-require-checker.json`, which allows PHPUnit's `Assert`: `Testing\ServiceTester`
-only suggests PHPUnit, and says so when it is missing). The workflow's actions are pinned to
+on 8.2 and 8.3), and audits them (`composer audit`: a known security advisory, or an
+abandoned package, fails). Another job runs the tests on the lowest versions `composer.json`
+allows (`composer update --prefer-lowest --prefer-stable`), on PHP 8.2 and 8.5: as the tests
+fail on a deprecation, a floor raising deprecations on a newer PHP fails there, and is raised
+to the first version without them (nyholm/psr7 1.8.2; psr/http-factory 1.1, through
+`conflict`, as only nyholm/psr7 uses it). It also checks, on PHP 8.4, that `composer.json`
+is valid (`composer validate --strict`) and declares every PHP extension and library the
+code uses ([ComposerRequireChecker](https://github.com/maglnet/ComposerRequireChecker),
+configured in `composer-require-checker.json`, which allows PHPUnit's `Assert`:
+`Testing\ServiceTester` only suggests PHPUnit, and says so when it is missing). The workflow's actions are pinned to
 a commit, their version in a comment, as a tag can be moved: Dependabot updates them
 (`.github/dependabot.yml`).
 
