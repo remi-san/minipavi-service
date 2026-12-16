@@ -454,6 +454,11 @@ final class CompactorTest extends TestCase
             "{$roll}\x1F\x43\x41\x1BMA\x1F\x58\x41\x0A\x0A\x1F\x41\x41Z",
             "\x1F\x41\x41Z\x1F\x41\x42{$roll}",
         ];
+        // Then no half split shown: B, drawn before the scrolls, is written where it shows
+        yield 'the half of a split tall character drawn over, after another one' => [
+            "{$roll}\x1F\x4A\x41B\x1F\x43\x41\x1BMA\x1F\x58\x41\x0A\x0A\x1F\x41\x41Z",
+            "\x1F\x48\x41B\x1F\x41\x41Z\x1F\x41\x42{$roll}",
+        ];
         // Drawn after a scroll, moved by another, then split by a third: written as drawn,
         // then scrolled by both (LF on the last row); not by the one before it was drawn
         yield 'a tall character moved, then split' => [
