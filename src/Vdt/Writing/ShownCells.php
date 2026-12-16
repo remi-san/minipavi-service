@@ -14,9 +14,11 @@ use MiniPaviService\Vdt\Screen\Zone;
  * (DrawnCharacter) and its number, in the order drawn, for StillShownWriter to write them
  * again: no more than the screen's cells, whatever the content draws. In roll mode, the
  * characters move with their rows as the screen scrolls (Screen\ScrollListener); a scroll
- * splitting one (DrawnCharacter::staysWholeScrolling()), or taking off the screen the last
- * character drawn, which a REP draws again, leaves what was drawn unwritable as the screen
- * shows it (isWritable()).
+ * splitting one (a tall character across a row it keeps and a row it loses, or across row 0,
+ * which stays, and row 1), or taking off the screen the last character drawn, which a REP
+ * draws again, leaves what was drawn unwritable as the screen shows it (isWritable()). A
+ * scroll costs only what it can split (SplitCells) and the last character's cell, not the
+ * whole screen.
  *
  * @internal
  */
@@ -43,11 +45,13 @@ final class ShownCells
     // How many rows the screen has scrolled up so far (down if negative)
     private int $scrolled = 0;
 
-    /**
-     * @var array<int, array<int, true>> by row, then column, the cells showing part of a
-     *      character a scroll split
-     */
-    private array $split = [];
+    // The cells showing half a tall character a scroll split
+    private readonly SplitCells $split;
+
+    public function __construct()
+    {
+        $this->split = new SplitCells();
+    }
 
     /**
      * Keeps a character drawn at position, a delimiter starting delimiter if not null, as the
@@ -57,32 +61,25 @@ final class ShownCells
     {
         $character = new DrawnCharacter($position, $bytes, $attributes, $delimiter, $this->scrolled);
         $number = $this->drawn++;
-        foreach ($character->cells() as [$row, $col]) {
+        $cells = $character->cells();
+        foreach ($cells as [$row, $col]) {
             $this->shown[$row][$col] = [$number, $character];
-            unset($this->split[$row][$col]);
         }
+        $this->split->draw($character, $cells);
         $this->last = $character;
         $this->lastShown = true;
     }
 
     /**
      * Moves the characters shown with their rows, as the screen scrolls up by rows (down if
-     * negative; ScrolledRows), marking the cells of those it splits
+     * negative; ScrolledRows), keeping the cells of those it splits (SplitCells)
      */
     public function scroll(int $rows): void
     {
-        foreach ($this->shown as $row => $cells) {
-            foreach ($cells as $col => [$number, $character]) {
-                if ($this->staysWritable($row, $col, $number, $character, $rows)) {
-                    continue;
-                }
-                $this->split[$row][$col] = true;
-            }
-        }
+        $this->split->scroll($this->scrolled, $rows);
         $this->scrolled += $rows;
         $this->shown = ScrolledRows::of($this->shown, $rows);
-        $this->split = ScrolledRows::of($this->split, $rows);
-        $this->lastShown = $this->shows($this->drawn - 1);
+        $this->lastShown = $this->last !== null && $this->lastShown && $this->shows($this->last);
     }
 
     /**
@@ -97,7 +94,7 @@ final class ShownCells
         $this->drawnBeforeClear = $this->drawn;
         $this->shown = [0 => $statusRow];
         $this->last = null;
-        $this->split = [];
+        $this->split->clear();
 
         return ShownCharacters::of([$statusRow]);
     }
@@ -109,7 +106,7 @@ final class ShownCells
      */
     public function isWritable(): bool
     {
-        return array_filter($this->split) === [] && ($this->last === null || $this->lastShown);
+        return $this->split->isEmpty() && ($this->last === null || $this->lastShown);
     }
 
     /**
@@ -140,34 +137,14 @@ final class ShownCells
     }
 
     /**
-     * Whether the cell at row, col, showing character, drawn as the number-th, can still be
-     * written as it shows once the screen scrolls up by rows (down if negative): a character
-     * on row 0 drawn before the last clear screen is written before it (clear()), from where
-     * it was drawn; another one must stay whole (DrawnCharacter::staysWholeScrolling()). Once
-     * split, a character stays split, as the screen may then move it off the screen
+     * Whether the screen still shows the last character drawn, last, in the cell of its
+     * position: a scroll takes all its cells off the screen at once, but those of a tall
+     * character it splits, already unwritable (SplitCells)
      */
-    private function staysWritable(int $row, int $col, int $number, DrawnCharacter $character, int $rows): bool
+    private function shows(DrawnCharacter $last): bool
     {
-        if ($number < $this->drawnBeforeClear) {
-            return true;
-        }
+        [$row, $col] = $last->cellAfter($this->scrolled);
 
-        return !($this->split[$row][$col] ?? false) && $character->staysWholeScrolling($this->scrolled, $rows);
-    }
-
-    /**
-     * Whether the screen shows the number-th character drawn
-     */
-    private function shows(int $number): bool
-    {
-        foreach ($this->shown as $cells) {
-            foreach ($cells as [$shown]) {
-                if ($shown === $number) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
+        return ($this->shown[$row][$col][0] ?? null) === ($this->drawn - 1);
     }
 }

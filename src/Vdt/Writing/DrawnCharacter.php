@@ -35,43 +35,39 @@ final readonly class DrawnCharacter
 
     /**
      * Where it shows once the screen has scrolled up by scrolled rows (down if negative) from
-     * the start of the content: moved with its row, but on row 0, which doesn't scroll. Only
-     * for a character the scrolls since it was drawn left whole (staysWholeScrolling())
+     * the start of the content (cellAfter()). Only for a character the scrolls since it was
+     * drawn left whole and on the screen (ShownCells)
      */
     public function shownAfter(int $scrolled): self
     {
-        if ($this->position->row === 0) {
-            return $this;
-        }
-        $row = $this->position->row - ($scrolled - $this->scrolled);
+        [$row, $col] = $this->cellAfter($scrolled);
 
-        return new self(
-            new Position($row, $this->position->col),
-            $this->bytes,
-            $this->attributes,
-            $this->delimiter,
-            $scrolled,
-        );
+        return new self(new Position($row, $col), $this->bytes, $this->attributes, $this->delimiter, $scrolled);
     }
 
     /**
-     * Whether it stays whole as the screen, scrolled up by scrolled rows from the start of the
-     * content, scrolls up by more rows (down if negative): all its cells on row 0, which stays,
-     * or all on rows the scroll moves to rows 1 to ROWS (ScrolledRows), none lost
+     * The cell of its position once the screen has scrolled up by scrolled rows (down if
+     * negative) from the start of the content: moved with its row, but on row 0, which doesn't
+     * scroll. Its row may be off the screen, once it scrolled off it; that of a tall character
+     * is the row of its bottom half
+     *
+     * @return array{int, int} the cell's row and column
      */
-    public function staysWholeScrolling(int $scrolled, int $by): bool
+    public function cellAfter(int $scrolled): array
     {
-        $rows = array_column($this->shownAfter($scrolled)->cells(), 0);
-        if (max($rows) === 0) {
-            return true;
-        }
-        foreach ($rows as $row) {
-            if ($row < 1 || ($row - $by) < 1 || !ScreenSize::hasRow($row - $by)) {
-                return false;
-            }
+        if ($this->position->row === 0) {
+            return [0, $this->position->col];
         }
 
-        return true;
+        return [$this->position->row - ($scrolled - $this->scrolled), $this->position->col];
+    }
+
+    /**
+     * Whether it is on two rows (Attributes::height()), the only characters a scroll can split
+     */
+    public function isTall(): bool
+    {
+        return $this->attributes->height() > 1;
     }
 
     /**

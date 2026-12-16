@@ -62,6 +62,7 @@ use MiniPaviService\Vdt\Writing\KeptModes;
 use MiniPaviService\Vdt\Writing\RestorablePoint;
 use MiniPaviService\Vdt\Writing\ShownCells;
 use MiniPaviService\Vdt\Writing\ShownCharacters;
+use MiniPaviService\Vdt\Writing\SplitCells;
 use MiniPaviService\Vdt\Writing\StillShownWriter;
 use MiniPaviService\Vdt\Writing\Writer;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -79,6 +80,7 @@ use Random\Randomizer;
 #[CoversClass(DrawnCharacter::class)]
 #[CoversClass(DrawnSoFar::class)]
 #[CoversClass(ShownCells::class)]
+#[CoversClass(SplitCells::class)]
 #[CoversClass(ShownCharacters::class)]
 #[CoversClass(RestorablePoint::class)]
 #[CoversClass(KeptModes::class)]
@@ -422,6 +424,28 @@ final class CompactorTest extends TestCase
         yield 'a tall character on row 1 split, cleared, then scrolled' => [
             "\x1F\x58\x41\x1BM\x0AA{$roll}\x1F\x41\x41\x0B\x0C\x1F\x43\x41B\x1F\x58\x41\x0A",
             "\x1F\x58\x41\x1BM\x0AA\x1E\x41\x0C\x1F\x42\x41B\x1F\x58\x41{$roll}",
+        ];
+        // Its bottom half on row 24, its top half on row 23, which moves to row 24; B drawn
+        // after it, still shown
+        yield 'a tall character scrolled down, split' => [
+            "{$roll}\x1F\x58\x41\x1BMA\x1F\x43\x41B\x1F\x41\x41\x0B",
+            "\x1F\x58\x41\x1BMA\x1F\x43\x41B\x1F\x41\x41{$roll}\x0B",
+        ];
+        // Its bottom half, split, drawn over: written again as the screen shows it
+        yield 'the half of a split tall character drawn over' => [
+            "{$roll}\x1F\x43\x41\x1BMA\x1F\x58\x41\x0A\x0A\x1F\x41\x41Z",
+            "\x1F\x41\x41Z\x1F\x41\x42{$roll}",
+        ];
+        // Drawn after a scroll, moved by another, then split by a third: kept as it is from
+        // the positioning before that one
+        yield 'a tall character moved, then split' => [
+            "{$roll}\x1F\x58\x41\x0A\x1F\x43\x41\x1BMA\x1F\x58\x41\x0A\x0A",
+            "\x1F\x42\x41\x1BMA\x1F\x58\x41{$roll}\x0A",
+        ];
+        // On row 2, A's top half, which moves whole to row 1, then B's bottom half, split
+        yield 'a tall character split after one that is not' => [
+            "{$roll}\x1F\x43\x41\x1BMA\x1F\x42\x43\x1BMB\x1F\x58\x41\x0A",
+            "\x1F\x43\x41\x1BMA\x1F\x42\x43\x1BMB\x1F\x58\x41{$roll}\x0A",
         ];
         // Kept as it is from the positioning before the scroll
         yield 'a tall character on row 1 split' => [
