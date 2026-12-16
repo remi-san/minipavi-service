@@ -14,6 +14,11 @@ permissions:
 # The PHP extensions are those of the runner's PHP. composer.json alone lists those the
 # framework needs: composer install fails without one of them, and the dependencies job when
 # the code uses one it doesn't list
+#
+# composer.json pins the platform to PHP 8.2.0 (config.platform.php), so that a local install
+# resolves the dependencies for the framework's minimum PHP. Each job drops that pin before
+# installing, to resolve them for the runner's PHP instead: the newest versions each PHP
+# allows (e.g. Symfony Console 8 on PHP 8.4 and 8.5, 7.x on 8.2 and 8.3)
 
 jobs:
   check:
@@ -31,6 +36,9 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           coverage: none
+
+      - name: Resolve for this PHP
+        run: composer config --unset platform.php
 
       - name: Install
         run: composer install --no-interaction --no-progress
@@ -61,6 +69,9 @@ jobs:
           # A release's phar, at a fixed version: updated by hand (Dependabot doesn't see it)
           tools: composer-require-checker:4.25.0
 
+      - name: Resolve for this PHP
+        run: composer config --unset platform.php
+
       - name: Install
         run: composer install --no-interaction --no-progress
 
@@ -79,6 +90,9 @@ jobs:
         with:
           php-version: '8.4'
           coverage: pcov
+
+      - name: Resolve for this PHP
+        run: composer config --unset platform.php
 
       - name: Install
         run: composer install --no-interaction --no-progress
@@ -153,6 +167,9 @@ jobs:
         with:
           php-version: '8.4'
           coverage: pcov
+
+      - name: Resolve for this PHP
+        run: composer config --unset platform.php
 
       - name: Install
         run: composer install --no-interaction --no-progress
