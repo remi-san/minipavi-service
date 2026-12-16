@@ -15,7 +15,9 @@ Keep the page of `docs/` on the topic up to date when behaviour or the XML forma
 in a service.
 
 It is on [Packagist](https://packagist.org/packages/remi-san/minipavi-service), and versioned
-(tags such as `v0.1.0`).
+(tags such as `v0.1.0`), released with release-please: merging its release PR tags the next
+version and publishes its notes as a GitHub release, built from the commit messages (see
+"Releases" in `CONTRIBUTING.md`). The user merges that PR; the agents never touch it.
 
 ## Its users
 
@@ -125,6 +127,12 @@ messages between them, and keeps the user informed. It does write the Claude fil
 - **footer**: `Refs #<n>` on intermediate commits, and `Closes #<n>` on the commit that
   resolves the issue (if the PR body doesn't already say it). Put `BREAKING CHANGE: ...` there
   when a public API changes.
+
+The release notes are built from these messages: every `BREAKING CHANGE:` footer (whatever
+the type) comes first, then the subjects of the `feat`, `fix` and `perf` commits; the other
+types are left out. So pick the type for what the change is to a service, and write the
+subjects and footers that show for a developer writing a service: what changed for them, and
+what they must do.
 
 ## Checking a change
 
