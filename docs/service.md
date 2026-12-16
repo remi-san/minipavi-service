@@ -78,6 +78,12 @@ What else a service doesn't give has a default:
   chosen (`ClientWiring`), so that it can sign what it hands the user with it, as
   `ServiceClient::web()` does: a client that doesn't is given as it is, in a `GivenClient`
   (`new ServiceClient('api', $matcher, new GivenClient($client))`);
+- `withoutClient()`: takes the client of this name out, with its resources (e.g.
+  `withoutClient('web')`: neither `/web` nor its font is served, browsers asking for them
+  are sent to the emulator), for a service only for the Minitel (see the cost of the web
+  client under [`HtmlClient`](#htmlclient)); a name no client has (misspelt, or already
+  taken out) throws an `InvalidValueException`, rather than leave it served. A client given
+  again after it (`withClient()`, `withFont()`) is tried last;
 - `withContextLifetime()`: the seconds a signed context is valid for (default: 4 hours,
   `HmacContextSigner::LIFETIME`, see below); under a second or over a year
   (`HmacContextSigner::MAX_LIFETIME`, 366 days), with a key, makes `build()` throw an
@@ -86,7 +92,8 @@ What else a service doesn't give has a default:
   0 forbids them; a negative number makes `build()` throw an `InvalidValueException`);
 - `withFont()`: the TrueType font of the HTML client's screen (default: the framework's
   Minitel font, `HtmlFont::MINITEL_FONT`): it replaces the `web` client with
-  `ServiceClient::web()` with this font, served at the same URL; a file that can't be read throws an
+  `ServiceClient::web()` with this font, served at the same URL (and gives it back, if it
+  was taken out with `withoutClient()`); a file that can't be read throws an
   `InvalidValueException` there, rather than on each browser's request.
 
 `buildService()` gives the `Service` the `Kernel` runs, wired the same way, and the
@@ -296,6 +303,13 @@ a `GatewayRequest`, and a response into the page:
   character a scroll split is written with the scrolls between its characters: a few
   bytes a scrolled row in use, but a screen contrived to scroll before each of its
   characters can take about 32 KB, and so be refused.
+
+**The web client is open to any browser**, outside the gateway: without its inactivity
+timeout, and with an empty `Terminal`. Each post costs the service before a controller
+runs: bounding, compacting and drawing a posted screen of 32 KB took up to 0.55 s and about
+9 MB on a developer's machine (in roll mode, with double height and line feeds; 0.36 s for
+plain text). A service only for the Minitel takes it out
+(`KernelBuilder::withoutClient('web')`, see [`KernelBuilder`](#kernelbuilder)).
 
 **What the browser posts is held to the input the service asked for**, as the gateway
 holds what a Minitel sends (MiniPavi 1.6.1, `MiniPavi::receiveFromUser()`): a controller

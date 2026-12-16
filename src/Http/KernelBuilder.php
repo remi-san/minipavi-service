@@ -165,6 +165,20 @@ final readonly class KernelBuilder
     }
 
     /**
+     * The client of this name is taken out, with its resources (e.g. web, and its font, for a
+     * service only for the Minitel): the requests it took go to the next handler or client
+     * that matches them, or to the emulator. A client given again after it
+     * (withClient(), withFont()) is tried last
+     *
+     * @throws InvalidValueException if no client has this name (e.g. misspelt, or already
+     *                               taken out), rather than leave it served
+     */
+    public function withoutClient(string $name): self
+    {
+        return $this->withHandlerWiring($this->handlerWiring->withoutClient($name));
+    }
+
+    /**
      * Page changes (ChangePage) allowed in one request, more being taken as controllers
      * changing to each other endlessly (Sessions); 0 forbids them, and a negative number
      * makes build() throw
@@ -177,7 +191,8 @@ final readonly class KernelBuilder
     /**
      * The TrueType font of the HTML client's screen (HtmlFont), instead of the Minitel font of
      * the framework: the browsers' client (ServiceClient::web()) with this font replaces the
-     * client named web, and serves it at the same URL (fonts/Minitel.ttf next to the script).
+     * client named web (or is tried last, if it was taken out: withoutClient()), and serves it
+     * at the same URL (fonts/Minitel.ttf next to the script).
      * Checked here, at startup, as HtmlFont only reads it when a browser asks for it
      *
      * @throws InvalidValueException if the font file can't be read
