@@ -6,6 +6,7 @@ namespace MiniPaviService\Client\MiniPavi;
 
 use MiniPaviService\Client\Client;
 use MiniPaviService\Gateway\GatewayRequest;
+use MiniPaviService\Gateway\RefusedRequestException;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
@@ -29,7 +30,8 @@ final readonly class MiniPaviClient implements Client
      * The request given is not read: the gateway reads its own (MiniPaviCliGateway, from PHP's
      * globals)
      *
-     * @throws \Exception if it is not valid JSON
+     * @throws RefusedRequestException for a request the gateway can't read
+     *     (MiniPaviGateway::read())
      */
     public function exchange(ServerRequestInterface $request, string $serviceUrl): MiniPaviExchange
     {

@@ -8,6 +8,7 @@ use MiniPaviService\Gateway\Command\FormCommand;
 use MiniPaviService\Gateway\Command\InputCommand;
 use MiniPaviService\Gateway\Command\ServiceCallCommand;
 use MiniPaviService\Gateway\GatewayRequest;
+use MiniPaviService\Gateway\RefusedRequestException;
 use MiniPaviService\Vdt\Vdt;
 
 /**
@@ -23,7 +24,9 @@ interface MiniPaviGateway
      * gets it: MiniPaviCliGateway from PHP's globals, as MiniPaviCli does. A background call
      * (ConnectionCode::BackgroundCall) is read too: the service gives it no response
      *
-     * @throws \Exception if it is not valid JSON
+     * @throws RefusedRequestException for a request it can't read, as anyone can send one
+     *     (MiniPaviCliGateway: an UnreadableGatewayRequestException for a body that isn't JSON),
+     *     logged as a warning and responded to with Service's error response
      */
     public function read(): GatewayRequest;
 
