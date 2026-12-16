@@ -10,12 +10,17 @@ use MiniPaviService\Client\Html\PostedBound;
 use MiniPaviService\Core\Context\ContextSerializer;
 use MiniPaviService\Core\Service;
 use MiniPaviService\Core\Sessions;
+use MiniPaviService\Gateway\Command\FormCommand;
+use MiniPaviService\Gateway\GatewayResponse;
 use MiniPaviService\Gateway\RefusedRequestException;
 use MiniPaviService\Http\ServiceRunner;
 use MiniPaviService\Message\FrameworkMessage;
 use MiniPaviService\Message\MessagesXmlParser;
+use MiniPaviService\Minitel\FormField;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\InputForm;
+use MiniPaviService\Minitel\Position;
+use MiniPaviService\Minitel\Span;
 use MiniPaviService\Tests\Support\Http\BrowserPages;
 use MiniPaviService\Tests\Support\Http\HtmlClients;
 use MiniPaviService\Tests\Support\Http\HttpRequests;
@@ -50,7 +55,9 @@ final class HtmlClientPostedSizesTest extends TestCase
     {
         // As Videotex: its size is that of the Videotex, not of its base64
         yield 'the screen' => [static fn(string $bytes) => ['screen' => base64_encode($bytes)], 'screen'];
-        yield 'the input' => [static fn(string $bytes) => ['input' => $bytes], 'input'];
+        // Signed: the size of what is posted, signature included
+        yield 'the input' => [static fn(string $bytes) => ['input' => self::signedOf(\strlen($bytes))], 'input'];
+        yield 'the lines kept' => [static fn(string $bytes) => ['lines' => self::signedOf(\strlen($bytes))], 'lines'];
         // The lines all together, not each one
         yield 'the lines' => [
             static fn(string $bytes) => ['content' => [
@@ -183,15 +190,21 @@ final class HtmlClientPostedSizesTest extends TestCase
 
     public function testAPageIsReadWithAsManyLinesAsAFormHasFields(): void
     {
+        $fields = array_map(
+            static fn(int $col) => new FormField("f{$col}", new Span(new Position(1, $col), 1)),
+            range(1, InputForm::MAX_FIELDS),
+        );
+        $page = HtmlClients::page(
+            new GatewayResponse(new Vdt(), self::CONTEXT, new FormCommand(new InputForm($fields))),
+        );
+        $lines = array_fill(0, InputForm::MAX_FIELDS, value: 'x');
+
         $request = HtmlClients::client()
-            ->exchange(self::posting(['content' => array_fill(
-                0,
-                InputForm::MAX_FIELDS,
-                value: '',
-            )]), HtmlClients::SERVICE_URL)
+            ->exchange(HttpRequests::posting('Mozilla/5.0', [], ['content' => $lines]
+            + BrowserPages::posted($page, 'ENVOI')), HtmlClients::SERVICE_URL)
             ->request();
 
-        self::assertSame(array_fill(0, InputForm::MAX_FIELDS, value: ''), $request->content);
+        self::assertSame($lines, $request->content);
     }
 
     public function testAPageWithMoreLinesIsRefused(): void
@@ -212,6 +225,18 @@ final class HtmlClientPostedSizesTest extends TestCase
      */
     private static function posting(array $hidden): ServerRequestInterface
     {
-        return HttpRequests::posting('Mozilla/5.0', [], ['key' => 'ENVOI', 'context' => self::CONTEXT] + $hidden);
+        return HttpRequests::posting('Mozilla/5.0', [], ['key' => 'ENVOI', 'context' => self::CONTEXT]
+        + $hidden
+        + HtmlClients::signed());
+    }
+
+    /**
+     * A value signed as the page's (HtmlClients::signer()), of that many bytes once signed
+     */
+    private static function signedOf(int $bytes): string
+    {
+        $signer = HtmlClients::signer();
+
+        return $signer->sign(str_repeat(' ', max(0, $bytes - \strlen($signer->sign('')))));
     }
 }

@@ -9,7 +9,9 @@ use MiniPaviService\Client\Html\HtmlInput;
 use MiniPaviService\Client\Html\HtmlPageState;
 use MiniPaviService\Client\Html\HtmlRenderer;
 use MiniPaviService\Client\Html\PostedValues;
+use MiniPaviService\Core\Context\Signing\UnsignedContext;
 use MiniPaviService\Gateway\Command\InputCommand;
+use MiniPaviService\Http\ContextPageSigner;
 use MiniPaviService\Message\MessagesXmlParser;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\InputField;
@@ -83,9 +85,10 @@ final class HtmlFormTest extends TestCase
                 . $renderer->place(new Position(row: 3, col: 3), length: 4)
                 . '" autocomplete="off">',
             )
-            // Posted back as they are
+            // Posted back: the context as it is, the input signed (by an unsigned context
+            // here: only its prefix)
             . '<input type="hidden" name="context" value="{&quot;route&quot;:&quot;home&quot;}">'
-            . '<input type="hidden" name="input" value="{&quot;fields&quot;:['
+            . '<input type="hidden" name="input" value="page:{&quot;fields&quot;:['
             . '{&quot;row&quot;:2,&quot;col&quot;:3,&quot;length&quot;:4,&quot;text&quot;:&quot;a\&quot;b&quot;,'
             . '&quot;mask&quot;:&quot;&quot;,&quot;spaceChar&quot;:&quot;.&quot;},'
             . '{&quot;row&quot;:3,&quot;col&quot;:3,&quot;length&quot;:4,&quot;text&quot;:&quot;&quot;,'
@@ -157,6 +160,10 @@ final class HtmlFormTest extends TestCase
                 [],
                 [
                     'key' => 'ENVOI',
+                    // An input of two fields of 5 characters
+                    'input' => self::signed(
+                        '{"fields":[{"row":1,"col":1,"length":5},{"row":2,"col":1,"length":5}],"validWith":["ENVOI"]}',
+                    ),
                     'content' => $content,
                 ],
             ));
@@ -167,7 +174,16 @@ final class HtmlFormTest extends TestCase
     public function testAScreenPostedBackThatIsntBase64IsEmpty(): void
     {
         $posted = self::form()
-            ->read(HttpRequests::posting('Mozilla/5.0', [], ['key' => 'ENVOI', 'screen' => 'not base64!']));
+            ->read(HttpRequests::posting(
+                'Mozilla/5.0',
+                [],
+                [
+                    'key' => 'ENVOI',
+                    'screen' => 'not base64!',
+                    'input' => self::signed(''),
+                    'lines' => self::signed('{"lines":[]}'),
+                ],
+            ));
 
         self::assertSame('', $posted?->page->screen->toString());
     }
@@ -192,9 +208,21 @@ final class HtmlFormTest extends TestCase
         self::assertNull(self::form()->read(HttpRequests::posting('Mozilla/5.0', [], $form)));
     }
 
+    /**
+     * A value of the page signed as form() signs it: not signed, with the prefix of a page's
+     */
+    private static function signed(string $value): string
+    {
+        return (new ContextPageSigner(new UnsignedContext()))->sign($value);
+    }
+
     private static function form(): HtmlForm
     {
-        return new HtmlForm(self::renderer(), (new MessagesXmlParser())->defaults());
+        return new HtmlForm(
+            self::renderer(),
+            new ContextPageSigner(new UnsignedContext()),
+            (new MessagesXmlParser())->defaults(),
+        );
     }
 
     private static function renderer(): HtmlRenderer

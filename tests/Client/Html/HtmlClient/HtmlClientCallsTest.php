@@ -59,7 +59,7 @@ final class HtmlClientCallsTest extends TestCase
                 '{"route":"here"}',
                 new ServiceCallCommand(HtmlClients::SERVICE_URL, CallMode::Direct),
             ),
-            ['key' => 'ENVOI', 'content' => ['abc'], 'context' => '{"route":"before"}'],
+            ['key' => 'ENVOI', 'context' => '{"route":"before"}'] + HtmlClients::signed(lines: ['abc']),
             service: $service,
         );
 
@@ -85,7 +85,7 @@ final class HtmlClientCallsTest extends TestCase
                 '',
                 new ServiceCallCommand(HtmlClients::SERVICE_URL, CallMode::Connect),
             ),
-            ['key' => 'ENVOI', 'content' => ['abc'], 'context' => '{"route":"before"}'],
+            ['key' => 'ENVOI', 'context' => '{"route":"before"}'] + HtmlClients::signed(lines: ['abc']),
             service: $service,
         );
 
@@ -110,7 +110,7 @@ final class HtmlClientCallsTest extends TestCase
                 '{"route":"start"}',
                 new ServiceCallCommand(HtmlClients::SERVICE_URL, CallMode::Connect),
             ),
-            ['key' => 'ENVOI', 'content' => ['abc'], 'context' => '{"route":"before"}'],
+            ['key' => 'ENVOI', 'context' => '{"route":"before"}'] + HtmlClients::signed(lines: ['abc']),
             service: $service,
         );
 

@@ -6,6 +6,7 @@ namespace MiniPaviService\Client\Html;
 
 use MiniPaviService\Client\Client;
 use MiniPaviService\Gateway\GatewayRequest;
+use MiniPaviService\Gateway\RefusedRequestException;
 use MiniPaviService\Minitel\ConnectionCode;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -31,9 +32,10 @@ final readonly class HtmlClient implements Client
      * response that had one (HtmlPageState), and the page they were posted from; without a
      * key, a connection
      *
-     * @throws RefusedPageException for a page posted back that HtmlForm doesn't read
-     *                              (HtmlForm::read()): a refused request, logged as a
-     *                              warning (ServiceRunner, Service::refused())
+     * @throws RefusedRequestException for a page posted back that HtmlForm doesn't read
+     *                                 (HtmlForm::read(): e.g. too big, or its input not the
+     *                                 one signed): logged as a warning (ServiceRunner,
+     *                                 Service::refused())
      */
     public function exchange(ServerRequestInterface $request, string $serviceUrl): HtmlExchange
     {

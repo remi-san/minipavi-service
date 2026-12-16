@@ -5,19 +5,23 @@ declare(strict_types=1);
 namespace MiniPaviService\Tests\Http;
 
 use MiniPaviService\Core\Context\Signing\ExpiredContextException;
+use MiniPaviService\Core\Context\Signing\ForgedContextException;
 use MiniPaviService\Core\Context\Signing\HmacContextSigner;
 use MiniPaviService\Core\Context\Signing\SystemClock;
 use MiniPaviService\Gateway\GatewayRequest;
 use MiniPaviService\Http\CombinedLogger;
+use MiniPaviService\Http\ContextPageSigner;
 use MiniPaviService\Http\HandlerWiring;
 use MiniPaviService\Http\KernelBuilder;
 use MiniPaviService\Http\KeyContextSigning;
 use MiniPaviService\Http\NoContextSigning;
 use MiniPaviService\Http\ServiceWiring;
+use MiniPaviService\Http\WebClientWiring;
 use MiniPaviService\Http\WiredService;
 use MiniPaviService\InvalidValueException;
 use MiniPaviService\Minitel\ConnectionCode;
 use MiniPaviService\Tests\Support\Context\FixedClock;
+use MiniPaviService\Tests\Support\Http\BrowserPages;
 use MiniPaviService\Tests\Support\Http\HomeKernels;
 use MiniPaviService\Tests\Support\Http\MemoryLogger;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -30,11 +34,13 @@ use Psr\Log\LogLevel;
  * last one given winning, and building with neither a mistake
  */
 #[CoversClass(CombinedLogger::class)]
+#[CoversClass(ContextPageSigner::class)]
 #[CoversClass(HandlerWiring::class)]
 #[CoversClass(KernelBuilder::class)]
 #[CoversClass(KeyContextSigning::class)]
 #[CoversClass(NoContextSigning::class)]
 #[CoversClass(ServiceWiring::class)]
+#[CoversClass(WebClientWiring::class)]
 #[CoversClass(WiredService::class)]
 final class KernelBuilderContextSigningTest extends TestCase
 {
@@ -198,6 +204,24 @@ final class KernelBuilderContextSigningTest extends TestCase
             HomeKernels::HOME_CONTEXT,
             (new HmacContextSigner(new SystemClock(), 'secret'))->verify(html_entity_decode($context[1] ?? '')),
         );
+    }
+
+    public function testTheWebClientSignsItsPagesWithTheKey(): void
+    {
+        $html = (string) HomeKernels::serve(
+            $this->builder->withContextKey('secret'),
+            query: '',
+            path: 'web',
+        )->getBody();
+
+        // The home page waits for a key: no input, signed
+        $input = BrowserPages::hiddenValues($html)['input'] ?? '';
+        self::assertSame(
+            '',
+            (new ContextPageSigner(new HmacContextSigner(new SystemClock(), 'secret')))->verify($input),
+        );
+        $this->expectException(ForgedContextException::class);
+        (new ContextPageSigner(new HmacContextSigner(new SystemClock(), 'other')))->verify($input);
     }
 
     public function testAnUnsignedContextAfterTheKeyIsNotSigned(): void

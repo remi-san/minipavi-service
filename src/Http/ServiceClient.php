@@ -56,7 +56,8 @@ final readonly class ServiceClient
 
     /**
      * Browsers asking for the HTML view, web next to the service's script (HtmlPath::Page),
-     * through HtmlClient (WebClientWiring), and the font of its pages at its own URL (HtmlFont), named web-font
+     * through HtmlClient, its pages signed with the service's context signer
+     * (WebClientWiring), and the font of its pages at its own URL (HtmlFont), named web-font
      * in the Dispatcher's log
      *
      * @param Messages $messages the service's, for the HTML client's texts

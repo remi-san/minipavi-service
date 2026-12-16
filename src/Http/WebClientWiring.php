@@ -11,7 +11,9 @@ use MiniPaviService\Core\Context\Signing\ContextSigner;
 use MiniPaviService\Message\Messages;
 
 /**
- * The browsers' client (HtmlClient), its pages showing the service's messages
+ * The browsers' client (HtmlClient), its pages showing the service's messages, and signed with
+ * the service's context signer (ContextPageSigner), so that the browser can't change their
+ * input
  *
  * @internal
  */
@@ -26,6 +28,6 @@ final readonly class WebClientWiring implements ClientWiring
 
     public function client(ContextSigner $signer): HtmlClient
     {
-        return new HtmlClient(new HtmlForm(new HtmlRenderer(), $this->messages));
+        return new HtmlClient(new HtmlForm(new HtmlRenderer(), new ContextPageSigner($signer), $this->messages));
     }
 }
