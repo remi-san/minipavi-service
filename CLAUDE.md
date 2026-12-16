@@ -72,8 +72,13 @@ messages between them, and keeps the user informed. It does write the Claude fil
 2. **Questions go to the user.** When the developer reports a question or an ambiguity, ask
    the user (with the developer's options and recommendation), and send the answer back with
    `SendMessage`, to the same developer.
-3. **Review once the PR is pushed.** When the developer reports its PR, start a new reviewer
-   (`subagent_type: "reviewer"`, `isolation: "worktree"`) with the PR and issue numbers. When
+3. **Review once the PR is pushed.** When the developer reports its PR, check the Claude files
+   (`CLAUDE.md`, `.claude/`) against it: when it makes them obsolete (a workflow, versioning or
+   convention they describe), commit their update on the PR's branch yourself, and tell the
+   developer to pull it before its next push. That update is part of the PR, not a follow-up,
+   so it's done before the review, and the reviewer checks it with the rest. Then start a new
+   reviewer (`subagent_type: "reviewer"`, `isolation: "worktree"`) with the PR and issue
+   numbers. When
    the issue changes what a Minitel shows, start a new tester too (`subagent_type: "tester"`,
    `isolation: "worktree"`), with the PR and issue numbers and any case to check. Its report
    goes to the reviewer with the developer's answer, from the next round on.
