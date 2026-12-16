@@ -123,10 +123,10 @@ Versions are released with [release-please](https://github.com/googleapis/releas
 (`.github/workflows/release-please.yml`, configured in `release-please-config.json`). On each
 push to `main`, it keeps a release PR open, titled with the next version, whose body holds that
 version's notes: the Karma commits since the last release, the `BREAKING CHANGE:` footers
-first, then the features, fixes, performance and documentation changes (the other types are
-left out, unless they break something). Notes too long for a PR body (over 65,536 characters)
-go to a `release-notes.md` on a side branch, which the body links to. The PR only changes
-`.release-please-manifest.json`, the last version released.
+first, then the features, fixes and performance changes (the other types, documentation
+included, are left out, unless they break something). Notes too long for a PR body (over
+65,536 characters) go to a `release-notes.md` on a side branch, which the body links to.
+The PR only changes `.release-please-manifest.json`, the last version released.
 release-please reads at most `commit-search-depth` commits back from `main` (2,000 in
 `release-please-config.json`, merge commits included; 500 by default), and leaves the older
 ones out of the notes, with only a warning in the workflow's log: keep it above the number of
