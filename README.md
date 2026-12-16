@@ -15,21 +15,26 @@ most PHP builds have).
 
 ## Installing
 
-From [Packagist](https://packagist.org/packages/remi-san/minipavi-service), at its `main`
-branch (or a release, e.g. `^0.1`):
+From [Packagist](https://packagist.org/packages/remi-san/minipavi-service), at its latest
+release (Composer requires it as `^0.N`, e.g. `^0.2`):
 
-```json
-{
-    "require": { "remi-san/minipavi-service": "dev-main" }
-}
+```sh
+composer require remi-san/minipavi-service
 ```
+
+In 0.x, a new minor version (`0.N`) may bring breaking changes, a patch version only features
+and fixes: `composer update` stays within the minor version required. To move to the next one,
+read its [release notes](https://github.com/remi-san/minipavi-service/releases), which list
+the breaking changes first, then require it (`composer require remi-san/minipavi-service:^0.3`).
 
 To work on the framework and a service together, point the service at a local clone with a
 `path` repository (Composer symlinks it into `vendor/`, so edits to the framework apply without
-reinstalling), and don't commit it:
+reinstalling), requiring the clone's branch (`dev-main`: a release's `^0.N` doesn't match it),
+and don't commit either:
 
 ```json
 {
+    "require": { "remi-san/minipavi-service": "dev-main" },
     "repositories": [{ "type": "path", "url": "../minipavi-service" }]
 }
 ```

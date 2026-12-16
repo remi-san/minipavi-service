@@ -99,7 +99,8 @@ jobs:
   # Whether the change touches code: any file but those listed here (the docs, the Claude
   # files, and what neither Infection nor the tests read: the CLI's entry point, the coverage
   # tools, Mago's stubs and configuration, ComposerRequireChecker's and Dependabot's
-  # configurations). A new file counts as code unless it is listed.
+  # configurations, the release workflow and its configuration). A new file counts as code
+  # unless it is listed.
   # On a pull request, the files it changes; on a push to main, those of the pushed commits
   changes:
     name: Changes
@@ -131,6 +132,9 @@ jobs:
               - '!mago.toml'
               - '!composer-require-checker.json'
               - '!.github/dependabot.yml'
+              - '!.github/workflows/release-please.yml'
+              - '!release-please-config.json'
+              - '!.release-please-manifest.json'
               - '!.gitignore'
 
   # Mutation testing (Infection, infection.json5), on one PHP version, when the change touches

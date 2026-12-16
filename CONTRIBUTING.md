@@ -116,3 +116,29 @@ summary, with its minimum, when the change touches code) on PHP 8.4. It also che
 only suggests PHPUnit, and says so when it is missing). The workflow's actions are pinned to
 a commit, their version in a comment, as a tag can be moved: Dependabot updates them
 (`.github/dependabot.yml`).
+
+## Releases
+
+Versions are released with [release-please](https://github.com/googleapis/release-please)
+(`.github/workflows/release-please.yml`, configured in `release-please-config.json`). On each
+push to `main`, it keeps a release PR open, titled with the next version, whose body holds that
+version's notes: the Karma commits since the last release, the `BREAKING CHANGE:` footers
+first, then the features, fixes and performance changes (the other types, documentation
+included, are left out, unless they break something). Notes too long for a PR body (over
+65,536 characters) go to a `release-notes.md` on a side branch, which the body links to.
+The PR only changes `.release-please-manifest.json`, the last version released.
+release-please reads at most `commit-search-depth` commits back from `main` (2,000 in
+`release-please-config.json`, merge commits included; 500 by default), and leaves the older
+ones out of the notes, with only a warning in the workflow's log: keep it above the number of
+commits since the last release (`git rev-list --count <last tag>..origin/main`).
+
+To release, merge that PR: release-please then tags the version (`vX.Y.Z`) and creates its
+[GitHub release](https://github.com/remi-san/minipavi-service/releases) with those notes, and
+Packagist sees the tag. There is no `CHANGELOG.md`: the notes are the releases'. In 0.x, a
+breaking change bumps the minor version (`0.2.0` to `0.3.0`), a feature or a fix the patch
+(`0.2.0` to `0.2.1`). So the notes are right, each commit says what it is (its Karma type),
+and each breaking change has its `BREAKING CHANGE:` footer.
+
+The workflow runs with the `GITHUB_TOKEN`, so the release PR and the tag start no workflow:
+CI doesn't run on the release PR, which changes no code. It needs "Allow GitHub Actions to
+create and approve pull requests" (the repository's Settings, Actions, General).
