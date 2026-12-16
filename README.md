@@ -36,17 +36,74 @@ reinstalling), and don't commit it:
 
 The skeleton, [remi-san/minipavi-service-skeleton](https://github.com/remi-san/minipavi-service-skeleton), uses it this way.
 
+## Starting a service
+
+The quickest way is to start from the skeleton,
+[remi-san/minipavi-service-skeleton](https://github.com/remi-san/minipavi-service-skeleton): a
+home page, its controller, messages, container and functional test, ready to run on a local
+MiniPavi stack (its README says how).
+
+```sh
+composer create-project remi-san/minipavi-service-skeleton MyService --stability=dev
+```
+
+A screen is a page, described in XML ([Pages](docs/pages.md)):
+
+```xml
+<page type="static">
+  <text row="1" bg="blue" fill="yes"> MON SERVICE</text>
+  <line row="2"/>
+  <text row="20" col="2">Votre choix :</text>
+  <input row="20" col="16" length="2"/>
+  <key row="20" col="34">Envoi</key>
+  <endkey/>
+</page>
+```
+
+and a controller, showing it and handling the keys ([Controllers](docs/controllers.md)):
+
+```php
+/** @extends AbstractController<NoParameters> */
+final class HomeController extends AbstractController
+{
+    public const NAME = 'home';
+
+    public function __construct(private Page $page) {}
+
+    public function parametersType(): ParametersType
+    {
+        return ParametersType::none();
+    }
+
+    // Shows the screen
+    protected function onDisplay(Request $request): Response
+    {
+        return RunCommand::readInput($this->page->display($request->terminal), $this->page->inputCommand());
+    }
+
+    // Handles the key pressed and what was typed
+    protected function onReadInput(Request $request): Response
+    {
+        return RunCommand::readInput(Vdt::line0('Choix inconnu'), $this->page->inputCommand());
+    }
+}
+```
+
+`public/index.php` routes to it, and runs the service ([Writing a service](docs/service.md)).
+
 ## Documentation
 
-For developers writing a service, in [`docs/`](docs/):
+[`docs/`](docs/README.md), for developers writing a service, in reading order:
 
-- [Writing a service](docs/service.md)
-- [Controllers](docs/controllers.md)
-- [Pages](docs/pages.md)
-- [Messages](docs/messages.md)
-- [Videotex content](docs/videotex.md)
-- [Testing a service](docs/testing.md)
+- [Getting started](docs/getting-started.md): the skeleton, the concepts, how a request flows
+- [Writing a service](docs/service.md): `public/index.php`, `KernelBuilder`, the clients, the
+  context and its secret, `Service`
+- [Controllers](docs/controllers.md): requests, responses, states and parameters, pagination
+- [Pages](docs/pages.md): the page XML format, the elements of a service, the XML Schema
+- [Messages](docs/messages.md): the texts shown on screen, and reading files
+- [Videotex content](docs/videotex.md): `Vdt`, moving content on the screen
+- [Testing a service](docs/testing.md): `ServiceTester`
 - [Errors and XML files](docs/errors.md)
-- [Command line](docs/cli.md)
+- [Command line](docs/cli.md): `lint`, `preview`, `vdt-offset`
 
 Working on the framework itself (its layers, checks and tests): [CONTRIBUTING.md](CONTRIBUTING.md).
