@@ -17,7 +17,9 @@ final readonly class Router
 {
     /**
      * @param string $defaultRoute route of new connections, one of routes
-     * @param array<string, Route<State, Parameters>> $routes by name
+     * @param array<array-key, Route<State, Parameters>> $routes by name (a name made of digits,
+     *                                                       such as '1', as an int key, as PHP
+     *                                                       makes it)
      *
      * @throws \LogicException if the default route isn't one of the routes
      */
