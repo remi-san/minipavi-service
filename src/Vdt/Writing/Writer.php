@@ -26,7 +26,8 @@ use MiniPaviService\Vdt\Videotex;
  * the cells before it are in another.
  *
  * It writes for a Minitel in page mode (a tall character on row 1 is written from the last
- * row, from which LF wraps to row 1), as Screen models it, and as a page is drawn (Setup).
+ * row, from which LF wraps to row 1), as a page is drawn (Setup); content written again in
+ * roll mode sets it once the cursor is put back (StillShownWriter).
  *
  * @internal
  */
