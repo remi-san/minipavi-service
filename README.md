@@ -115,5 +115,18 @@ Working on the framework itself (its layers, checks and tests): [CONTRIBUTING.md
 
 ## License
 
-GPL-3.0-or-later: see [LICENSE](LICENSE). The Minitel font in `resources/fonts/` keeps its own
-license, CC0 1.0 Universal ([resources/fonts/LICENSE](resources/fonts/LICENSE)).
+Copyright (C) 2026 Rémi San and contributors
+
+minipavi-service is free software: you can redistribute it and/or modify it under the terms of
+the GNU General Public License as published by the Free Software Foundation, either version 3
+of the License, or (at your option) any later version.
+
+minipavi-service is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
+without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See
+the GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along with minipavi-service
+(GPL-3.0-or-later: see [LICENSE](LICENSE)). If not, see <https://www.gnu.org/licenses/>.
+
+The Minitel font in `resources/fonts/` keeps its own license,
+CC0 1.0 Universal ([resources/fonts/LICENSE](resources/fonts/LICENSE)).
