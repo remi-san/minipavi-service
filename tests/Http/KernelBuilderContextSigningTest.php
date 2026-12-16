@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Tests\Http;
 
+use MiniPaviService\Client\Html\PageSeal;
 use MiniPaviService\Core\Context\Signing\ExpiredContextException;
 use MiniPaviService\Core\Context\Signing\ForgedContextException;
 use MiniPaviService\Core\Context\Signing\HmacContextSigner;
@@ -214,14 +215,18 @@ final class KernelBuilderContextSigningTest extends TestCase
             path: 'web',
         )->getBody();
 
-        // The home page waits for a key: no input, signed
-        $input = BrowserPages::hiddenValues($html)['input'] ?? '';
-        self::assertSame(
-            '',
-            (new ContextPageSigner(new HmacContextSigner(new SystemClock(), 'secret')))->verify($input),
-        );
+        // The home page waits for a key: no input, sealed to its context, signed with the key
+        $hidden = BrowserPages::hiddenValues($html);
+        $input = $hidden['input'] ?? '';
+        $context = $hidden['context'] ?? '';
+        self::assertSame('', (new PageSeal(new ContextPageSigner(
+            new HmacContextSigner(new SystemClock(), 'secret'),
+        )))->open($input, $context));
         $this->expectException(ForgedContextException::class);
-        (new ContextPageSigner(new HmacContextSigner(new SystemClock(), 'other')))->verify($input);
+        (new PageSeal(new ContextPageSigner(new HmacContextSigner(new SystemClock(), 'other'))))->open(
+            $input,
+            $context,
+        );
     }
 
     public function testAnUnsignedContextAfterTheKeyIsNotSigned(): void

@@ -227,16 +227,17 @@ final class HtmlClientPostedSizesTest extends TestCase
     {
         return HttpRequests::posting('Mozilla/5.0', [], ['key' => 'ENVOI', 'context' => self::CONTEXT]
         + $hidden
-        + HtmlClients::signed());
+        + HtmlClients::signed(self::CONTEXT));
     }
 
     /**
-     * A value signed as the page's (HtmlClients::signer()), of that many bytes once signed
+     * A value sealed as the page's (HtmlClients::seal()) to its context, of that many bytes once
+     * sealed
      */
     private static function signedOf(int $bytes): string
     {
-        $signer = HtmlClients::signer();
+        $seal = HtmlClients::seal();
 
-        return $signer->sign(str_repeat(' ', max(0, $bytes - \strlen($signer->sign('')))));
+        return $seal->seal(str_repeat(' ', max(0, $bytes - \strlen($seal->seal('', self::CONTEXT)))), self::CONTEXT);
     }
 }

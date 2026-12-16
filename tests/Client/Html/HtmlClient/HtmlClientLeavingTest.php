@@ -121,7 +121,7 @@ final class HtmlClientLeavingTest extends TestCase
     #[DataProvider('inputsThatCantBeRead')]
     public function testInputPostedBackThatCantBeReadIsNone(string $input): void
     {
-        $form = ['key' => 'ENVOI'] + HtmlClients::signed($input);
+        $form = ['key' => 'ENVOI'] + HtmlClients::signed(input: $input);
 
         $exchange = HtmlClients::client()->exchange(
             HttpRequests::posting('Mozilla/5.0', [], $form),

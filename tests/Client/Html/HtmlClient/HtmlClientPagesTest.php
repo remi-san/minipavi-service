@@ -45,9 +45,10 @@ final class HtmlClientPagesTest extends TestCase
         self::assertSame(['post'], BrowserPages::values($html, query: '//form/@method'));
         self::assertSame(HtmlClients::SERVICE_URL, BrowserPages::title($html));
         self::assertStringContainsString('Bonjour <3', BrowserPages::shownText($html));
-        // The screen written again from what it shows; signed, no input, and no line kept
+        // The screen written again from what it shows; sealed to the context, no input, and no
+        // line kept
         $hidden = BrowserPages::hiddenValues($html);
-        $signer = HtmlClients::signer();
+        $seal = HtmlClients::seal();
         self::assertSame([
             'context' => '{"route":"home"}',
             'input' => '',
@@ -59,8 +60,8 @@ final class HtmlClientPagesTest extends TestCase
             'lines' => '{"lines":[]}',
         ], [
             ...$hidden,
-            'input' => $signer->verify($hidden['input'] ?? ''),
-            'lines' => $signer->verify($hidden['lines'] ?? ''),
+            'input' => $seal->open($hidden['input'] ?? '', '{"route":"home"}'),
+            'lines' => $seal->open($hidden['lines'] ?? '', '{"route":"home"}'),
         ]);
     }
 
@@ -92,7 +93,7 @@ final class HtmlClientPagesTest extends TestCase
     public function testTitleOfThePageIsShownAsItIsGiven(): void
     {
         $messages = (new MessagesXmlParser())->defaults();
-        $form = new HtmlForm(new HtmlRenderer(), HtmlClients::signer(), $messages);
+        $form = new HtmlForm(new HtmlRenderer(), HtmlClients::seal(), $messages);
 
         $html = $form->render(new HtmlPageState(), serviceUrl: 'http://example.org/<a & "b">/index.php');
 

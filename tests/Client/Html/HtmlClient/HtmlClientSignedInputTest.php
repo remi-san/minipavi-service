@@ -77,14 +77,14 @@ final class HtmlClientSignedInputTest extends TestCase
         self::requestOf($posted);
     }
 
-    public function testAnInputSignedForAnotherPageIsRead(): void
+    public function testAnInputSignedForAPageOfAnotherContextIsRefused(): void
     {
-        // Signed by the service: the browser can post back an input of another of its pages,
-        // as it can post back another of its contexts, within their lifetime
+        // The context picks the route, so the controller reading the input: another page's
+        // input would give it a key and lines it never asked for
         $other = HtmlClients::page(
             new GatewayResponse(
                 new Vdt(),
-                '{}',
+                '{"route":"other"}',
                 new InputCommand(new InputField(new Span(new Position(5, 1), 2), validWith: [FunctionKey::Guide])),
             ),
         );
@@ -92,9 +92,37 @@ final class HtmlClientSignedInputTest extends TestCase
             ['input' => BrowserPages::hiddenValues($other)['input'] ?? '']
             + BrowserPages::posted(self::pageWithAFieldOf5(), 'GUIDE');
 
-        $request = self::requestOf(['content' => ['abcdef']] + $posted);
+        $this->expectException(RefusedRequestException::class);
+        $this->expectExceptionMessage('Posted a value of the page signed for another context');
 
-        self::assertSame([FunctionKey::Guide, ['ab']], [$request->key, $request->content]);
+        self::requestOf(['content' => ['abcdef']] + $posted);
+    }
+
+    public function testTheInputAndLinesOfAPageWithoutInputOfAnotherContextAreRefused(): void
+    {
+        // No input: any key would be read
+        $other = BrowserPages::hiddenValues(HtmlClients::page(new GatewayResponse(new Vdt(), '{"route":"other"}')));
+        $posted =
+            [
+                'input' => $other['input'] ?? '',
+                'lines' => $other['lines'] ?? '',
+            ] + BrowserPages::posted(self::pageWithAFieldOf5(), 'SOMMAIRE');
+
+        $this->expectException(RefusedRequestException::class);
+        $this->expectExceptionMessage('Posted a value of the page signed for another context');
+
+        self::requestOf($posted);
+    }
+
+    public function testLinesKeptOfAPageOfAnotherContextAreRefused(): void
+    {
+        $waiting = HtmlClients::page(new GatewayResponse(new Vdt(), '{}'), ['content' => ['abc']]
+        + BrowserPages::posted(self::pageWithAFieldOf5(), 'ENVOI'));
+        $other = BrowserPages::hiddenValues(HtmlClients::page(new GatewayResponse(new Vdt(), '{"route":"other"}')));
+
+        $this->expectException(RefusedRequestException::class);
+
+        self::requestOf(['lines' => $other['lines'] ?? ''] + BrowserPages::posted($waiting, 'SUITE'));
     }
 
     public function testLinesKeptChangedAreRefused(): void

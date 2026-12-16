@@ -8,6 +8,7 @@ use MiniPaviService\Client\Html\HtmlForm;
 use MiniPaviService\Client\Html\HtmlInput;
 use MiniPaviService\Client\Html\HtmlPageState;
 use MiniPaviService\Client\Html\HtmlRenderer;
+use MiniPaviService\Client\Html\PageSeal;
 use MiniPaviService\Client\Html\PostedValues;
 use MiniPaviService\Core\Context\Signing\UnsignedContext;
 use MiniPaviService\Gateway\Command\InputCommand;
@@ -85,10 +86,12 @@ final class HtmlFormTest extends TestCase
                 . $renderer->place(new Position(row: 3, col: 3), length: 4)
                 . '" autocomplete="off">',
             )
-            // Posted back: the context as it is, the input signed (by an unsigned context
-            // here: only its prefix)
+            // Posted back: the context as it is, the input sealed to it (signed by an unsigned
+            // context here: only its prefix, then the hash of the context)
             . '<input type="hidden" name="context" value="{&quot;route&quot;:&quot;home&quot;}">'
-            . '<input type="hidden" name="input" value="page:{&quot;fields&quot;:['
+            . '<input type="hidden" name="input" value="page:'
+            . hash('sha256', data: '{"route":"home"}')
+            . '.{&quot;fields&quot;:['
             . '{&quot;row&quot;:2,&quot;col&quot;:3,&quot;length&quot;:4,&quot;text&quot;:&quot;a\&quot;b&quot;,'
             . '&quot;mask&quot;:&quot;&quot;,&quot;spaceChar&quot;:&quot;.&quot;},'
             . '{&quot;row&quot;:3,&quot;col&quot;:3,&quot;length&quot;:4,&quot;text&quot;:&quot;&quot;,'
@@ -209,20 +212,22 @@ final class HtmlFormTest extends TestCase
     }
 
     /**
-     * A value of the page signed as form() signs it: not signed, with the prefix of a page's
+     * A value of a page without context sealed as form() seals it: not signed, with the prefix
+     * of a page's and the hash of the context
      */
     private static function signed(string $value): string
     {
-        return (new ContextPageSigner(new UnsignedContext()))->sign($value);
+        return self::seal()->seal($value, context: '');
+    }
+
+    private static function seal(): PageSeal
+    {
+        return new PageSeal(new ContextPageSigner(new UnsignedContext()));
     }
 
     private static function form(): HtmlForm
     {
-        return new HtmlForm(
-            self::renderer(),
-            new ContextPageSigner(new UnsignedContext()),
-            (new MessagesXmlParser())->defaults(),
-        );
+        return new HtmlForm(self::renderer(), self::seal(), (new MessagesXmlParser())->defaults());
     }
 
     private static function renderer(): HtmlRenderer

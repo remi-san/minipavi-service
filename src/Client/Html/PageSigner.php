@@ -9,8 +9,9 @@ use MiniPaviService\Gateway\RefusedRequestException;
 /**
  * Signs what HtmlForm's page posts back that the browser mustn't change (its input, the lines
  * kept without one), and checks it when it is posted back: the browser may post anything, and
- * the lines a controller gets are held to that input (HtmlInput::typed()). Http\ContextPageSigner
- * signs it with the service's context signer.
+ * the lines a controller gets are held to that input (HtmlInput::typed()). PageSeal signs it
+ * with it for the page's context; Http\ContextPageSigner signs it with the service's context
+ * signer.
  */
 interface PageSigner
 {
