@@ -25,12 +25,20 @@ use MiniPaviService\Vdt\Videotex;
  * once, after row 0, the status line, which it doesn't clear, and the last character drawn,
  * which a REP after the FF draws again, drawn where the FF clears it.
  *
- * Its size is bounded by the screen, not by what the content draws, but for one case: the
+ * In roll mode, the characters drawn move with their rows as the screen scrolls (ShownCells):
+ * each is written where it shows at the point the content is written from, and the content
+ * after it, as it is, scrolls them as it did. Scrolling is set once the cursor is put back.
+ *
+ * Its size is bounded by the screen, not by what the content draws, but for two cases: the
  * cursor can only be put back by drawing when its zone is masked or underlined
  * (CursorSnapshot::isRestorable()), so the content after the last point where it isn't is kept
  * as it is, written after the cursor put back as it was at that point. That lasts until the
- * next positioning, which a page makes at each key. A sequence the end of the content cuts is
- * kept so too, for what is drawn after it to complete it.
+ * next positioning, which a page makes at each key. And what was drawn can't be written as
+ * the screen shows it while it shows a character a scroll split, or once a scroll took the
+ * last character drawn off the screen (ShownCells::isWritable()): the content is kept as it
+ * is from before, until the character is drawn over or scrolled off, or a character is
+ * drawn. A sequence the end of the content cuts is kept so too, for what is drawn after it to
+ * complete it.
  *
  * The other bytes sent as they are (PRO sequences but scrolling, whole screen or row
  * attributes, redefined characters...) are left out: it draws the same screen as the content in
@@ -141,19 +149,20 @@ final class StillShownWriter implements CursorListener
     }
 
     /**
-     * Not followed yet: what scrolled is written again where it was drawn
+     * The characters shown move with their rows (ShownCells::scroll())
      */
     public function scrolled(int $rows): void
     {
-        // See above
+        $this->cells->scroll($rows);
     }
 
     /**
-     * Keeps the point as the last one where the cursor is restorable, if it is
+     * Keeps the point as the last one where the cursor is restorable, if it is, and what was
+     * drawn writable (ShownCells::isWritable())
      */
     public function cursorAt(int $length, CursorSnapshot $cursor): void
     {
-        if (!$cursor->isRestorable()) {
+        if (!$cursor->isRestorable() || !$this->cells->isWritable()) {
             return;
         }
         $this->restorable = new RestorablePoint($length, $cursor, $this->cells->soFar(), $this->modes);

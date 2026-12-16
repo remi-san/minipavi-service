@@ -26,6 +26,7 @@ use MiniPaviService\Vdt\Playing\Token\Home;
 use MiniPaviService\Vdt\Playing\Token\Position;
 use MiniPaviService\Vdt\Playing\Token\Raw;
 use MiniPaviService\Vdt\Playing\Token\Repeat;
+use MiniPaviService\Vdt\Playing\Token\ScrollSetting;
 use MiniPaviService\Vdt\Screen\Attribute\AttributeReader;
 use MiniPaviService\Vdt\Screen\Attribute\BackgroundColor;
 use MiniPaviService\Vdt\Screen\Attribute\Blinking;
@@ -45,8 +46,10 @@ use MiniPaviService\Vdt\Screen\G0Characters;
 use MiniPaviService\Vdt\Screen\G2Characters;
 use MiniPaviService\Vdt\Screen\PageMode;
 use MiniPaviService\Vdt\Screen\Part;
+use MiniPaviService\Vdt\Screen\RollMode;
 use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Screen\ScreenCells;
+use MiniPaviService\Vdt\Screen\ScrolledRows;
 use MiniPaviService\Vdt\Screen\Zone;
 use MiniPaviService\Vdt\Screen\ZoneAttributes;
 use MiniPaviService\Vdt\Screen\Zones;
@@ -101,6 +104,10 @@ use Random\Randomizer;
 #[CoversClass(Position::class)]
 #[CoversClass(Raw::class)]
 #[CoversClass(Repeat::class)]
+#[CoversClass(ScrollSetting::class)]
+#[CoversClass(PageMode::class)]
+#[CoversClass(RollMode::class)]
+#[CoversClass(ScrolledRows::class)]
 #[CoversClass(AttributeReader::class)]
 #[CoversClass(BackgroundColor::class)]
 #[CoversClass(Blinking::class)]
@@ -114,7 +121,6 @@ use Random\Randomizer;
 #[CoversClass(CharacterAttributes::class)]
 #[CoversClass(Cell::class)]
 #[CoversClass(Cursor::class)]
-#[CoversClass(PageMode::class)]
 #[CoversClass(CursorState::class)]
 #[CoversClass(G0Characters::class)]
 #[CoversClass(G2Characters::class)]
@@ -224,6 +230,38 @@ final class CompactorTest extends TestCase
         yield 'rows cleared (CAN) in a zone' => [new Vdt("\x1F\x45\x46\x1BS \x18\x0A\x1BN\x18")];
         yield 'a page drawn with backgrounds, in mosaic' => [VdtFixtures::content('background')];
         yield 'a page of each feature' => [VdtFixtures::content('features')];
+        // Roll mode: what was drawn moves with the rows it is on
+        yield 'rows scrolled up' => [new Vdt(
+            Scroll::On->sequence() . "\x1F\x40\x41S\x1F\x41\x41A\x1F\x58\x41Z\x0D\x0Ax",
+        )];
+        yield 'rows scrolled down' => [new Vdt(Scroll::On->sequence() . "\x1F\x41\x41A\x1F\x58\x41Z\x1F\x41\x41\x0Bx")];
+        yield 'a zone scrolled up' => [new Vdt(Scroll::On->sequence() . "\x1F\x58\x41\x1BQ\x1BZ red\x0D\x0Ax")];
+        yield 'scrolled, then drawn over' => [new Vdt(Scroll::On->sequence() . "\x1F\x58\x41AB\x0AC\x1F\x57\x42x")];
+        // Its top half scrolled off row 1, which can't be written: kept as drawn
+        yield 'a tall character split by scrolling' => [
+            new Vdt("\x1F\x42\x41\x1BMA" . Scroll::On->sequence() . "\x1F\x58\x41\x0A"),
+        ];
+        // Its top half on row 0 stays, its bottom half scrolled off
+        yield 'a tall character on row 1, split by scrolling' => [
+            new Vdt("\x1F\x58\x41\x1BM\x0AA" . Scroll::On->sequence() . "\x1F\x41\x41\x0B"),
+        ];
+        yield 'a tall character on row 1, split by scrolling, then a clear screen' => [
+            new Vdt("\x1F\x58\x41\x1BM\x0AA" . Scroll::On->sequence() . "\x1F\x41\x41\x0B\x0C\x1F\x43\x41B"),
+        ];
+        yield 'a tall character split by scrolling, scrolled again' => [
+            new Vdt("\x1F\x58\x41\x1BMA" . Scroll::On->sequence() . "\x1F\x41\x41\x0B\x0B"),
+        ];
+        yield 'a tall character on row 1, split by scrolling, cleared, then scrolled again' => [
+            new Vdt("\x1F\x58\x41\x1BM\x0AA" . Scroll::On->sequence() . "\x1F\x41\x41\x0B\x0C\x1F\x41\x41\x0B"),
+        ];
+        // Its top half on row 1, scrolled off, after a character on its row
+        yield 'a tall character split by scrolling, after another one' => [
+            new Vdt("\x1F\x42\x41x\x1BMA" . Scroll::On->sequence() . "\x1F\x58\x41\x0A"),
+        ];
+        // The last character, which a REP draws again, scrolled off; Y stays
+        yield 'the last character scrolled off' => [
+            new Vdt(Scroll::On->sequence() . "\x1F\x58\x41Y\x1F\x41\x41X\x1F\x58\x41\x0A\x12\x42"),
+        ];
     }
 
     #[DataProvider('screens')]
@@ -274,6 +312,21 @@ final class CompactorTest extends TestCase
         ];
         yield 'tall on row 1' => [new Vdt("\x1F\x58\x41\x1BM\x0A"), new Vdt('X')];
         yield 'a sequence the content cuts' => [new Vdt("\x1F\x43\x41AB\x19"), new Vdt("\x42e")];
+        // Case 18c of the emulator (PR #344): the cursor stays tall on the last row as it scrolls
+        yield 'tall on the last row, scrolled' => [
+            new Vdt("\x0C" . Scroll::On->sequence() . "\x1F\x58\x41Z\x1BM\x0A"),
+            new Vdt('XY'),
+        ];
+        // Case 19 of the emulator (PR #344): scrolled, then page mode, which wraps
+        yield 'scrolled, then in page mode' => [
+            new Vdt(Scroll::On->sequence() . "\x1F\x58\x41L1\x0D\x0AL2" . Scroll::Off->sequence()),
+            new Vdt("\x0D\x0AL3"),
+        ];
+        yield 'in roll mode' => [new Vdt(Scroll::On->sequence() . "\x1F\x58\x41L1"), new Vdt("\x0D\x0AL2")];
+        yield 'the last character scrolled off, repeated' => [
+            new Vdt(Scroll::On->sequence() . "\x1F\x41\x41X\x1F\x58\x41\x0A"),
+            new Vdt("\x12\x42"),
+        ];
         yield 'a page drawn without clearing over several keys' => [
             VdtFixtures::content('features')->append(new Vdt("\x1F\x45\x41\x1BB1\x1F\x46\x41\x1BC2")),
             new Vdt("\x1F\x47\x41\x1BD3"),
@@ -331,6 +384,63 @@ final class CompactorTest extends TestCase
      * modes they set are kept, for what a Minitel draws after it: the last cursor visibility
      * (CON or COF) and the last scrolling, after the cursor put back (whose LF would scroll)
      */
+    /**
+     * In roll mode, what scrolled is written where it shows, compactly; only a scroll that
+     * splits a tall character, or takes the last character drawn off the screen, keeps the
+     * content after it as it is (StillShownWriter)
+     *
+     * @return iterable<string, array{string, string}> the content, and what it is written as
+     */
+    public static function scrolledContents(): iterable
+    {
+        $roll = Scroll::On->sequence();
+        yield 'scrolled up, the last character still shown' => [
+            "{$roll}\x1F\x58\x41AB\x0D\x0A",
+            "\x1F\x57\x41AB\x1F\x58\x41{$roll}",
+        ];
+        yield 'row 0 staying' => [
+            "\x1F\x40\x41S{$roll}\x1F\x58\x41\x0A",
+            "\x1F\x40\x41S\x1F\x58\x41{$roll}",
+        ];
+        yield 'a tall character scrolled up, whole' => [
+            "\x1F\x43\x41\x1BMA{$roll}\x1F\x58\x41\x0A",
+            "\x1F\x42\x41\x1BMA\x1F\x58\x41{$roll}",
+        ];
+        yield 'row 1 scrolled down' => [
+            "\x1F\x41\x41A{$roll}\x1F\x41\x41\x0B",
+            "\x1F\x42\x41A\x1F\x41\x41{$roll}",
+        ];
+        yield 'row 2 scrolled up to row 1' => [
+            "\x1F\x42\x41A{$roll}\x1F\x58\x41\x0A",
+            "\x1F\x41\x41A\x1F\x58\x41{$roll}",
+        ];
+        yield 'moved up within the screen' => [
+            "{$roll}\x1F\x45\x41A\x0BB",
+            "\x1F\x45\x41A\x1F\x44\x42B\x1F\x44\x43{$roll}",
+        ];
+        // Its top half on row 0 is written before the clear screen, as drawn
+        yield 'a tall character on row 1 split, cleared, then scrolled' => [
+            "\x1F\x58\x41\x1BM\x0AA{$roll}\x1F\x41\x41\x0B\x0C\x1F\x43\x41B\x1F\x58\x41\x0A",
+            "\x1F\x58\x41\x1BM\x0AA\x1E\x41\x0C\x1F\x42\x41B\x1F\x58\x41{$roll}",
+        ];
+        // Kept as it is from the positioning before the scroll
+        yield 'a tall character on row 1 split' => [
+            "\x1F\x58\x41\x1BM\x0AA{$roll}\x1F\x58\x41\x0A",
+            "\x1F\x58\x41\x1BM\x0AA\x1F\x58\x41{$roll}\x0A",
+        ];
+    }
+
+    #[DataProvider('scrolledContents')]
+    public function testWritesWhatScrolledWhereItShows(string $vdt, string $written): void
+    {
+        self::assertSame(
+            $written,
+            (new Compactor())
+                ->compact(new Vdt($vdt))
+                ->toString(),
+        );
+    }
+
     public function testKeepsTheModesTheBytesSentAsTheyAreSet(): void
     {
         self::assertSame(
@@ -462,6 +572,9 @@ final class CompactorTest extends TestCase
             "\x1B\\",
             "\x11",
             "\x14",
+            Scroll::On->sequence(),
+            Scroll::On->sequence(),
+            Scroll::Off->sequence(),
         ];
         $cuts = ['', '', '', "\x19", "\x1B", "\x1F\x43", "\x12", "\x1B\x3A"];
         $content = static fn(int $length) => implode('', array_map(

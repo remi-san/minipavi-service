@@ -11,7 +11,7 @@ use MiniPaviService\Vdt\Videotex;
  * The modes of the Minitel that bytes sent as they are set, which content written again keeps
  * (StillShownWriter): the cursor's visibility (CON or COF) and scrolling (Minitel\Scroll),
  * each as the last sequence setting it, so that what is drawn after it on a Minitel goes on in
- * them. Neither changes what the screen model (Screen) draws. Immutable.
+ * them. Immutable.
  *
  * @internal
  */

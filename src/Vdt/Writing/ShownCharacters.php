@@ -53,6 +53,17 @@ final readonly class ShownCharacters
     }
 
     /**
+     * These, where they show once the screen has scrolled up by scrolled rows from the start
+     * of the content (DrawnCharacter::shownAfter())
+     */
+    public function shownAfter(int $scrolled): self
+    {
+        return new self(array_map(static fn(DrawnCharacter $character) => $character->shownAfter(
+            $scrolled,
+        ), $this->characters));
+    }
+
+    /**
      * These, and character, drawn as the number-th, whether shown or not
      */
     public function with(int $number, DrawnCharacter $character): self
