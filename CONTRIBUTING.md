@@ -1,7 +1,7 @@
 # Contributing
 
 For working on the framework itself: its layers, its checks, its tests and its CI. To write a
-service with it, read [the documentation](docs/). How issues, branches, commits and
+service with it, read [the documentation](docs/README.md). How issues, branches, commits and
 pull requests are handled is in [`CLAUDE.md`](CLAUDE.md) ("Workflow for fixing an issue",
 "Commit messages", "Checking a change").
 
