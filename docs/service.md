@@ -187,7 +187,10 @@ HTTP response; `respond()` is given the service too (a `Gateway\Responder`, whic
 is), for a client calling it again where it does what the gateway would (`HtmlClient`, a call
 to the service at once). What the client needs to respond, besides what the service gets (the service's
 URL, the page `HtmlClient`'s browser showed), stays in the exchange. A request that can't be
-read gets an error as its response (see `Service`), through the client's `unreadable()` exchange;
+read gets an error as its response (see `Service`), through the client's `unreadable()` exchange
+(logged as a warning, `Request refused`, when the client refuses it as one anyone can send: a
+body posted as the gateway's that isn't JSON, `UnreadableGatewayRequestException`, or a page the
+web client refuses, below);
 nothing to respond to (a disconnection, a background call of the
 gateway) is a `204`, and a
 response the client can't give (or an `unreadable()` exchange it can't give) a `500` (logged
@@ -209,7 +212,8 @@ responded to as one that can't be read (`UnreadableContextException`: not a JSON
 with the error response of `Service` (below), `FrameworkMessage::Error` on line 0, but
 logged as a warning (`Request refused`), not as an error: anyone can send one, so it isn't
 an error of the service (the three are `Core\Context\RefusedContextException`s, each a
-`Gateway\RefusedRequestException`, as is a page the web client refuses, below). Each
+`Gateway\RefusedRequestException`, as are a gateway's request that isn't JSON and a page the
+web client refuses, below). Each
 response signs its context again, expiring its lifetime later
 (`HmacContextSigner::LIFETIME`, 4 hours, or `KernelBuilder::withContextLifetime()`): the
 lifetime bounds the time between two keys of a session, not its length. The gateway
@@ -452,9 +456,10 @@ service can be tested, or run elsewhere than PHP's web server, without `MiniPavi
 `Service`, `ServiceRunner`, `Dispatcher` and `EmulatorRedirect` take an optional PSR-3 logger (`KernelBuilder::withLogger()` gives it to all of them, each logger given; e.g.
 Monolog, with its `ErrorLogHandler` for PHP's error log, as [the skeleton](https://github.com/remi-san/minipavi-service-skeleton) does) and log
 connections, disconnections and browsers sent to the emulator at info level, the handler
-of each request at debug level, a refused context (forged, expired or unreadable, which
-anyone can send) and a context at a route the service doesn't have at warning level, and
-errors at error level, a request that can't be read included. Each message is always the
+of each request at debug level, a refused request (a context forged, expired or unreadable, a
+gateway's request that isn't JSON or a page the web client refuses, which anyone can send) and
+a context at a route the service doesn't have at warning level, and errors at error level, a
+request that can't be read otherwise included. Each message is always the
 same, what varies being in its context (the exception, the function key, the route...), so that
 a log analyzer can group them:
 `new Service($sessions, $messages, $logger)`, `new ServiceRunner($service, $client, $logger)`,

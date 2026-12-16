@@ -27,10 +27,16 @@ final readonly class MiniPaviCliGateway implements MiniPaviGateway
      * MiniPaviCli reads it from PHP's globals, not from a request it could be given: the body
      * from php://input, and the User-Agent from $_SERVER (it sends any other than MiniPAVI's
      * to its emulator and exits, which the Dispatcher's FromMiniPaviGateway prevents)
+     *
+     * @throws UnreadableGatewayRequestException for a body MiniPaviCli can't decode
      */
     public function read(): GatewayRequest
     {
-        MiniPaviCli::start(ignoreWMState: false);
+        try {
+            MiniPaviCli::start(ignoreWMState: false);
+        } catch (\JsonException $e) {
+            throw new UnreadableGatewayRequestException('Cannot read the request: ' . $e->getMessage(), previous: $e);
+        }
 
         // As (array) would: no content is an empty list, a single value a list of one. It is
         // decoded as objects: an array is always a list
