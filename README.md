@@ -26,7 +26,7 @@ interfaces → `Html\` and `MiniPavi\`, which don't use each other).
 | Namespace | Holds |
 |---|---|
 | `MiniPaviService` | the `Controller` and `Page` interfaces, the `MiniPaviServiceException` every error of the framework implements (see [Errors](#errors)), and the `InvalidValueException` of a value the framework can't take (e.g. a `Position` off the screen) |
-| `Core\` | the runtime: `Service` and its `Sessions`, `RequestFlow`, `RequestServer`; in `Routing\`, the `Router` (built by `RouterBuilder`), its `Route`s and the `RouteContext` each keeps, `UnknownRouteException`; in `Context\`, the user's `Context`, its `KeptRoute`s and its `ContextSerializer`, which signs it with a `Signing\ContextSigner` (`HmacContextSigner`, `UnsignedContext`), and the `UnreadableContextException`, `Signing\ForgedContextException` and `Signing\ExpiredContextException` of a context it can't restore, each a `RefusedContextException`; `Signing\SystemClock`, the PSR-20 clock `HmacContextSigner` reads the time from |
+| `Core\` | the runtime: `Service` and its `Sessions`, `RequestFlow`, `RequestServer`; in `Routing\`, the `Router` (built by `RouterBuilder`), its `Route`s and the `RouteContext` each keeps, `UnknownRouteException`; in `Context\`, the user's `Context`, its `KeptRoute`s and its `ContextSerializer`, which signs it with a `Signing\ContextSigner` (`HmacContextSigner`, `UnsignedContext`), and the `UnreadableContextException`, `Signing\ForgedContextException` and `Signing\ExpiredContextException` of a context it can't restore, each a `RefusedContextException` (a `Gateway\RefusedRequestException`); `Signing\SystemClock`, the PSR-20 clock `HmacContextSigner` reads the time from |
 | `Controller\` | `AbstractController`, `Request`, `Response` and the response types, `Flow`, the states (`State`, `ControllerState`) |
 | `Controller\Parameters\` | what a controller keeps: `Parameters`, `NoParameters`, their `ParametersType` (what `Controller::parametersType()` returns), and the raw `Values` they are read from |
 | `Controller\Pagination\` | `PaginatedController`, the `PaginatedList` it shows, the `OtherKeys` handling the keys it doesn't (`StayOnPage`), and its `ShownPage`, `Paginator`, `PageParameters`, `OpeningPage` |
@@ -36,8 +36,8 @@ interfaces → `Html\` and `MiniPavi\`, which don't use each other).
 | `Minitel\` | the user's terminal: `Terminal`, the `Key` a request comes with (its `FunctionKey`s, or a `ConnectionCode`) and the `KeyHandler` it tells what happened, its settings (`Keyboard`, `LocalEcho`, `Scroll`), its `ScreenSize` and `Color`s, the `InputField` and the `InputForm` (of `FormField`s) where the user types, each a `PageInput` checking its prefill (a field masked by a `Mask`; the cursor and the character of the empty cells, an `InputDisplay`: a dot by default, a space for blank cells; the gateway writes it and a mask as they are, so `RawCharacter` checks each is one character from space to ~), and the `InputValues` typed or prefilled |
 | `Vdt\` | Videotex: the content and its codes (`Vdt`, `Videotex`, `G2`), its clear screens (`ClearScreens`), moving it (`Offset`), and writing it again compactly (`Compactor`); in `Playing\`, playing it on a simulated screen (`Parser` and its `Token`s in `Playing\Token\`, `Player`, `Pen`, `ScreenListener`); in `Writing\`, writing it again (`Writer`, `OffsetWriter`); in `Screen\`, the Minitel screen it draws (`Screen`, `Cell`) |
 | `Gateway\` | the requests and responses the service handles (`GatewayRequest`, `GatewayResponse`), what responds to them (`Responder`, which `Core\Service` is), and, in `Command\`, the commands a response sends (`Command`: the `WaitForKeyCommand` waiting for a key, the `ReadingCommand`s reading what the user types, `InputCommand` for a field and `FormCommand` for a form, both `PrefilledCommand`s, the `ServiceCallCommand` calling a service, with its `CallMode`) and the `CommandSender` a client sends them with |
-| `Client\` | the clients, translating between HTTP and the service's values (`Client`, `ClientExchange`): in `MiniPavi\`, `MiniPaviClient` for the MiniPavi gateway (through `MiniPaviCliGateway`); in `Html\`, `HtmlClient` for a browser (`/web`, with its page, `HtmlForm`, and the screen drawn in HTML, `HtmlRenderer`) |
-| `Http\` | the entry point for the web server, on PSR-7 / PSR-15: `Kernel` (running the request of the globals, or handling one it is given; built by `KernelBuilder`, which also builds the `WiredService` it runs, to run it without HTTP, as `ServiceTester` does; its loggers combined by `CombinedLogger`), `ResponseEmitter` (with its `HeaderSender`), `ServiceRunner` (and `ServiceClient`, a client with the requests it is for, giving the `Dispatcher` the case running a `ServiceRunner` through it); in `Dispatch\`, who handles the request (`Dispatcher`, `ConditionalRequestHandler`, `RequestMatcher`s); in `Url\`, the request's URLs (`RequestUrl`, their scheme and host from an `Origin`: `ServiceUrl` or `RequestOrigin`; `UrlAttribute`, `WithUrls`); in `Emulator\`, the emulator browsers are sent to (`EmulatorConfig`, `EmulatorRedirect`) |
+| `Client\` | the clients, translating between HTTP and the service's values (`Client`, `ClientExchange`): in `MiniPavi\`, `MiniPaviClient` for the MiniPavi gateway (through `MiniPaviCliGateway`); in `Html\`, `HtmlClient` for a browser (`/web`, with its page, `HtmlForm`, signing what it posts back with a `PageSigner`, the `RefusedPageException` of a page it refuses, and the screen drawn in HTML, `HtmlRenderer`) |
+| `Http\` | the entry point for the web server, on PSR-7 / PSR-15: `Kernel` (running the request of the globals, or handling one it is given; built by `KernelBuilder`, which also builds the `WiredService` it runs, to run it without HTTP, as `ServiceTester` does; its loggers combined by `CombinedLogger`), `ResponseEmitter` (with its `HeaderSender`), `ServiceRunner` (and `ServiceClient`, a client with the requests it is for, wired once the context's signer is chosen by a `ClientWiring`: `GivenClient`, or `WebClientWiring`, the browsers', signing its pages with a `ContextPageSigner`, giving the `Dispatcher` the case running a `ServiceRunner` through it); in `Dispatch\`, who handles the request (`Dispatcher`, `ConditionalRequestHandler`, `RequestMatcher`s); in `Url\`, the request's URLs (`RequestUrl`, their scheme and host from an `Origin`: `ServiceUrl` or `RequestOrigin`; `UrlAttribute`, `WithUrls`); in `Emulator\`, the emulator browsers are sent to (`EmulatorConfig`, `EmulatorRedirect`) |
 | `Testing\` | `ServiceTester`, functional tests of a service, for tests only (needs PHPUnit, in the service's `require-dev`), and the `ErrorRecorder` it records the service's errors with |
 
 ## Installing
@@ -130,7 +130,10 @@ KernelBuilder::for($router, $messages)
     named `gateway` and `web`), tried after them in the order they are added; one named like
     a client already given replaces it, in its place (e.g. another gateway client), with the
     resources its pages load (`ServiceClient`'s last argument, `ConditionalRequestHandler`s
-    tried before it: `web`'s font);
+    tried before it: `web`'s font). Its client is wired once the signer of the context is
+    chosen (`ClientWiring`), so that it can sign what it hands the user with it, as
+    `ServiceClient::web()` does: a client that doesn't is given as it is, in a `GivenClient`
+    (`new ServiceClient('api', $matcher, new GivenClient($client))`);
   - `withContextLifetime()`: the seconds a signed context is valid for (default: 4 hours,
     `HmacContextSigner::LIFETIME`, see below); under a second or over a year
     (`HmacContextSigner::MAX_LIFETIME`, 366 days), with a key, makes `build()` throw an
@@ -237,8 +240,9 @@ KernelBuilder::for($router, $messages)
   (`ForgedContextException`), or one past its expiry (`ExpiredContextException`), is
   responded to as one that can't be read (`UnreadableContextException`: not a JSON object),
   with the error response of `Service` (below), `FrameworkMessage::Error` on line 0, but
-  logged as a warning (`Context refused`), not as an error: anyone can send one, so it isn't
-  an error of the service (the three are `Core\Context\RefusedContextException`s). Each
+  logged as a warning (`Request refused`), not as an error: anyone can send one, so it isn't
+  an error of the service (the three are `Core\Context\RefusedContextException`s, each a
+  `Gateway\RefusedRequestException`, as is a page the web client refuses, below). Each
   response signs its context again, expiring its lifetime later
   (`HmacContextSigner::LIFETIME`, 4 hours, or `KernelBuilder::withContextLifetime()`): the
   lifetime bounds the time between two keys of a session, not its length. The gateway
@@ -299,7 +303,7 @@ KernelBuilder::for($router, $messages)
       presses Envoi;
     - hidden, the context of the response (or, for a response without one, the context
       before it, which the gateway keeps then: `HtmlPageState::after()`), its input (as
-      JSON, `HtmlInputJson`), and the
+      JSON, `HtmlInputJson`, signed: see below), and the
       **screen so far**: a response drawing part of the
       screen (e.g. "Dernière page" on line 0) is drawn over it, as on a Minitel. It is written
       again from what it shows (`Compactor`): each character still shown once, then the
@@ -316,17 +320,39 @@ KernelBuilder::for($router, $messages)
       by what it draws too, as it is played again to draw the next page: no more than 32,768
       cells (`HtmlForm::MAX_POSTED_CELLS`, `DrawingLimit`), each character, repetition of a
       REP and space of a CAN counted, as a REP draws up to 63 characters and a CAN up to 40
-      spaces in 2 bytes; text of 32 KB is read. A page posting back a value over these bounds
-      is refused as a request that can't be read: logged as an
-      error, it gets a blank page with `FrameworkMessage::Error` on line 0, and its next key
-      starts again at the default route. A real page posts far less: about a screen's worth,
-      as it is written again.
+      spaces in 2 bytes; text of 32 KB is read. A real page posts far less: about a
+      screen's worth, as it is written again.
+
+    **What the browser posts is held to the input the service asked for**, as the gateway
+    holds what a Minitel sends (MiniPavi 1.6.1, `MiniPavi::receiveFromUser()`): a controller
+    gets through the web client what it could get through the gateway, whatever the browser
+    posts (the page's `maxlength` and disabled keys are only the browser's). The key must be
+    one the input is validated with (its `validwith`, and Sommaire for a form); the lines are
+    one per field of the input (an empty one for a field without), those past the last field
+    left out, each UTF-8 (anything else replaced), without control characters, and cut to
+    its field's length in characters (`HtmlInput::typed()`). So that the browser can't change
+    that input, the page posts it back **signed** with the service's context signer
+    (`PageSigner`, `ContextPageSigner`: with its key and lifetime,
+    `<signature>.<expiry>.page:<input>`, the prefix keeping a value of the page from being
+    taken as a context, and a context from being taken as one), and the lines kept without an
+    input (below) too. With
+    `withUnsignedContext()`, they aren't signed, and the browser can change them, as it can
+    change the context. As a context, a signed input can be posted back within its lifetime
+    from another page of the service: the lines are then held to that input, one the service
+    asked for.
+
+    A page posting back a value over these bounds, a key its input isn't validated with, or
+    an input or lines kept that the service didn't sign (or past their lifetime) is refused
+    (`RefusedPageException`, or a `RefusedContextException` for a signature): anyone can post
+    one, so it is logged as a warning (`Request refused`), not as an error, and gets a blank
+    page with `FrameworkMessage::Error` on line 0; its next key starts again at the default
+    route.
 
     **What was typed** stays, as the gateway keeps it: it empties the lines typed in an input
     only for a new input command, and sends them again with each key until then. So a page
     without input (after a response waiting for a key, or a call past the limit) posts back,
-    hidden, the lines typed in the last input, which go with its keys and its calls at once
-    (`HtmlPageState::$lines`): those of a masked field too, in clear in the page, as the
+    hidden and signed, the lines typed in the last input, as they were held to it, which go
+    with its keys and its calls at once (`HtmlPageState::$lines`): those of a masked field too, in clear in the page, as the
     gateway sends them with each key. And it still shows that input as the Minitel does, as it was
     typed in (each field's empty cells' character; then its text, or its mask), under what the
     responses drew since (`HtmlInput::drawn()`).
@@ -795,7 +821,7 @@ parent.
 
 | Exception | Is a | For |
 |---|---|---|
-| `InvalidValueException` | `\InvalidArgumentException` | a value the framework can't take: a `Position` off the screen, a `Paginator` with a negative item count or no item per page, an empty `HmacContextSigner` key or a context lifetime under a second or over a year (`HmacContextSigner::MAX_LIFETIME`), a `SERVICE_URL` that `ServiceUrl` can't read or `TRUSTED_PROXIES` that `RequestOrigin` can't read, a font file that `KernelBuilder::withFont()` or `HtmlFont` can't read, a page the browser posts back with a hidden value over 32 KB (`HtmlForm::MAX_POSTED_BYTES`) or a screen drawing more than 32,768 cells (`HtmlForm::MAX_POSTED_CELLS`), Videotex drawing more cells than a `DrawingLimit` allows, parameters the context can't write (text that isn't UTF-8), a context longer than the 64,000 characters the gateway gives back (`GatewayResponse`)... |
+| `InvalidValueException` | `\InvalidArgumentException` | a value the framework can't take: a `Position` off the screen, a `Paginator` with a negative item count or no item per page, an empty `HmacContextSigner` key or a context lifetime under a second or over a year (`HmacContextSigner::MAX_LIFETIME`), a `SERVICE_URL` that `ServiceUrl` can't read or `TRUSTED_PROXIES` that `RequestOrigin` can't read, a font file that `KernelBuilder::withFont()` or `HtmlFont` can't read, Videotex drawing more cells than a `DrawingLimit` allows, parameters the context can't write (text that isn't UTF-8), a context longer than the 64,000 characters the gateway gives back (`GatewayResponse`)... |
 | `Page\Building\PageXmlException` | `\RuntimeException` | a page file missing, or invalid, with its file and line (see [Page XML format](#page-xml-format)) |
 | `Page\Template\TemplateException` | `\RuntimeException` | a template that can't be displayed with its data, with its file and line |
 | `Xml\XmlException` | `\RuntimeException` | an XML file read with `XmlDocument` that isn't well-formed, or whose root is another element, with its file and line (see [XML files of a service](#xml-files-of-a-service)); the framework's parsers throw theirs instead |
@@ -804,7 +830,9 @@ parent.
 | `Core\Context\UnreadableContextException` | `\RuntimeException` | a context that isn't a JSON object |
 | `Core\Context\Signing\ForgedContextException` | `\RuntimeException` | a context the signer didn't sign |
 | `Core\Context\Signing\ExpiredContextException` | `\RuntimeException` | a context the signer signed, past its lifetime |
-| `Core\Context\RefusedContextException` | an interface | the three of a context that isn't restored: `UnreadableContextException`, `ForgedContextException`, `ExpiredContextException` (logged as a warning) |
+| `Core\Context\RefusedContextException` | an interface | the three of a context that isn't restored: `UnreadableContextException`, `ForgedContextException`, `ExpiredContextException` (the last two also for an input, or lines kept, that the web client's page posts back unsigned or expired: `ContextPageSigner`) |
+| `Client\Html\RefusedPageException` | `\RuntimeException` | a page the browser posts back that the web client refuses: a hidden value over 32 KB (`HtmlForm::MAX_POSTED_BYTES`), a screen drawing more than 32,768 cells (`HtmlForm::MAX_POSTED_CELLS`), more lines than an input has, or a key its input isn't validated with |
+| `Gateway\RefusedRequestException` | an interface | a request refused, as anyone can send one: a `RefusedContextException` or a `RefusedPageException` (logged as a warning, `Request refused`, and responded to with the error response) |
 
 A mistake in the service's code that the framework finds is a `\LogicException`, not one of
 these: it is fixed in the code, not caught. It is found at boot for two display elements of
@@ -866,9 +894,9 @@ $tester->connect()->assertRoute('home')->assertScreenContains('BIENVENUE')
   screen, the exception lost. The tester records what the service logs at `error` and above
   (`Testing\ErrorRecorder`), besides the builder's loggers, which keep receiving everything,
   and the action during which the service fails (`connect()`, `press()` or `disconnect()`)
-  rethrows the exception, with its message and trace. A refused context (forged, expired or
-  unreadable: `RefusedContextException`) isn't rethrown, as it is logged as a warning, not an
-  error: the test sees the error response, `FrameworkMessage::Error` on line 0. A test of an
+  rethrows the exception, with its message and trace. A refused request (e.g. a context
+  forged, expired or unreadable: `RefusedRequestException`) isn't rethrown, as it is logged
+  as a warning, not an error: the test sees the error response, `FrameworkMessage::Error` on line 0. A test of an
   error says so before the action, with `expectError()` (any exception) or
   `expectError(SomeException::class)`: the action then fails if the service doesn't fail, or fails with another exception, and the test
   goes on with the screen the user sees (a failed disconnection gets the error response
