@@ -43,18 +43,8 @@ use MiniPaviService\Vdt\Videotex;
  */
 final class StillShownWriter implements CursorListener
 {
-    // How many characters were drawn: the next one's number, in the order drawn
-    private int $drawn = 0;
-
-    /**
-     * @var array<int, array<int, array{int, DrawnCharacter}>> by row, then column, the
-     *      character the cell shows and its number: no more than the screen's cells, whatever
-     *      the content draws
-     */
-    private array $shown = [];
-
-    // The last character drawn since the last clear screen; null before one is
-    private ?DrawnCharacter $last = null;
+    // What the screen shows of what was drawn
+    private readonly ShownCells $cells;
 
     // What the last clear screen leaves of row 0, written once the content is played, so that
     // an FF costs no writing; null before one
@@ -63,10 +53,6 @@ final class StillShownWriter implements CursorListener
     // The last character drawn at the last clear screen, which a REP after it draws again; null
     // before one, or if none was
     private ?string $lastCleared = null;
-
-    // How many characters were drawn before the last clear screen: those row 0 shows then are
-    // written before it
-    private int $drawnBeforeClear = 0;
 
     // The modes bytes sent as they are set so far
     private KeptModes $modes;
@@ -77,6 +63,7 @@ final class StillShownWriter implements CursorListener
 
     private function __construct()
     {
+        $this->cells = new ShownCells();
         $this->modes = new KeptModes();
     }
 
@@ -98,13 +85,7 @@ final class StillShownWriter implements CursorListener
             $output->clear();
             $zones->clear();
         }
-        // Drawn since the last clear screen, before that point; the last one too, which a REP
-        // after it draws again, even if the content after that point then draws over it
-        $characters = ShownCharacters::of($writer->shown)->drawnBetween($writer->drawnBeforeClear, $point->drawn);
-        if ($point->last !== null) {
-            $characters = $characters->with($point->drawn - 1, $point->last);
-        }
-        $characters->writeWith($output, $zones);
+        $writer->cells->charactersAt($point->drawn)->writeWith($output, $zones);
         // After the cursor, as setting scrolling first would make its LF scroll
         $output->restoreCursor($point->cursor);
         $output->raw($point->modes->toString());
@@ -114,12 +95,12 @@ final class StillShownWriter implements CursorListener
 
     public function glyph(Position $position, string $bytes, Attributes $attributes): void
     {
-        $this->draw(new DrawnCharacter($position, $bytes, $attributes, delimiter: null));
+        $this->cells->draw($position, $bytes, $attributes, delimiter: null);
     }
 
     public function delimiter(Position $position, Attributes $attributes, Zone $zone): void
     {
-        $this->draw(new DrawnCharacter($position, ' ', $attributes, $zone));
+        $this->cells->draw($position, ' ', $attributes, $zone);
     }
 
     /**
@@ -146,12 +127,8 @@ final class StillShownWriter implements CursorListener
      */
     public function clear(?string $last): void
     {
-        $statusRow = $this->shown[0] ?? [];
-        $this->statusRowCleared = ShownCharacters::of([$statusRow]);
+        $this->statusRowCleared = $this->cells->clear();
         $this->lastCleared = $last;
-        $this->drawnBeforeClear = $this->drawn;
-        $this->shown = [0 => $statusRow];
-        $this->last = null;
     }
 
     /**
@@ -171,19 +148,6 @@ final class StillShownWriter implements CursorListener
         if (!$cursor->isRestorable()) {
             return;
         }
-        $this->restorable = new RestorablePoint($length, $cursor, $this->drawn, $this->last, $this->modes);
-    }
-
-    /**
-     * Keeps a character drawn as the one the cells it covers show, in place of the one they
-     * showed
-     */
-    private function draw(DrawnCharacter $character): void
-    {
-        $number = $this->drawn++;
-        foreach ($character->cells() as [$row, $col]) {
-            $this->shown[$row][$col] = [$number, $character];
-        }
-        $this->last = $character;
+        $this->restorable = new RestorablePoint($length, $cursor, $this->cells->soFar(), $this->modes);
     }
 }

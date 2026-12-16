@@ -53,8 +53,10 @@ use MiniPaviService\Vdt\Vdt;
 use MiniPaviService\Vdt\Videotex;
 use MiniPaviService\Vdt\Writing\AttributeChanges;
 use MiniPaviService\Vdt\Writing\DrawnCharacter;
+use MiniPaviService\Vdt\Writing\DrawnSoFar;
 use MiniPaviService\Vdt\Writing\KeptModes;
 use MiniPaviService\Vdt\Writing\RestorablePoint;
+use MiniPaviService\Vdt\Writing\ShownCells;
 use MiniPaviService\Vdt\Writing\ShownCharacters;
 use MiniPaviService\Vdt\Writing\StillShownWriter;
 use MiniPaviService\Vdt\Writing\Writer;
@@ -71,6 +73,8 @@ use Random\Randomizer;
 #[CoversClass(Compactor::class)]
 #[CoversClass(StillShownWriter::class)]
 #[CoversClass(DrawnCharacter::class)]
+#[CoversClass(DrawnSoFar::class)]
+#[CoversClass(ShownCells::class)]
 #[CoversClass(ShownCharacters::class)]
 #[CoversClass(RestorablePoint::class)]
 #[CoversClass(KeptModes::class)]

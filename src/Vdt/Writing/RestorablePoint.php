@@ -16,15 +16,13 @@ use MiniPaviService\Vdt\Screen\CursorSnapshot;
 final readonly class RestorablePoint
 {
     /**
-     * @param int             $length how many bytes of the content come before it
-     * @param int             $drawn  how many characters were drawn before it
-     * @param ?DrawnCharacter $last   the last of them since the last clear screen; null if none
+     * @param int        $length how many bytes of the content come before it
+     * @param DrawnSoFar $drawn  what was drawn before it
      */
     public function __construct(
         public int $length,
         public CursorSnapshot $cursor,
-        public int $drawn,
-        public ?DrawnCharacter $last,
+        public DrawnSoFar $drawn,
         public KeptModes $modes,
     ) {}
 }
