@@ -34,6 +34,7 @@ use MiniPaviService\Vdt\Screen\Cursor;
 use MiniPaviService\Vdt\Screen\CursorState;
 use MiniPaviService\Vdt\Screen\G0Characters;
 use MiniPaviService\Vdt\Screen\G2Characters;
+use MiniPaviService\Vdt\Screen\PageMode;
 use MiniPaviService\Vdt\Screen\Part;
 use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Screen\ScreenCells;
@@ -68,6 +69,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(CharacterAttributes::class)]
 #[CoversClass(Cell::class)]
 #[CoversClass(Cursor::class)]
+#[CoversClass(PageMode::class)]
 #[CoversClass(CursorState::class)]
 #[CoversClass(G0Characters::class)]
 #[CoversClass(G2Characters::class)]

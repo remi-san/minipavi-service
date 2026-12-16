@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Vdt\Playing;
 
+use MiniPaviService\Minitel\Scroll;
 use MiniPaviService\Vdt\Screen\Cursor;
+use MiniPaviService\Vdt\Screen\PageMode;
+use MiniPaviService\Vdt\Screen\RollMode;
 use MiniPaviService\Vdt\Screen\Zone;
 
 /**
  * Draws at the cursor what the tokens of Videotex content draw, and tells it to a
- * ScreenListener. It remembers the last character drawn, which REP repeats, a CAN's spaces
+ * ScreenListener, the screen scrolling in roll mode too (setScroll()). It remembers the last character drawn, which REP repeats, a CAN's spaces
  * too (MiniPavi's emulator, decoder.js, print()). It draws one content only: Player::play()
  * builds it.
  *
@@ -106,6 +109,20 @@ final class Pen
     public function clearScreen(): void
     {
         $this->listener->clear($this->last);
+    }
+
+    /**
+     * Sets scrolling: the cursor then moves in roll mode, telling the listener the screen
+     * scrolling (Screen\RollMode), or in page mode (Screen\PageMode). Its sequence is told
+     * as bytes sent as they are (raw()), as it draws nothing
+     */
+    public function setScroll(Cursor $cursor, Scroll $scroll): void
+    {
+        $cursor->setMode(match ($scroll) {
+            Scroll::On => new RollMode($this->listener),
+            Scroll::Off => new PageMode(),
+        });
+        $this->listener->raw($scroll->sequence());
     }
 
     /**

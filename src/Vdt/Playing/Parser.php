@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Vdt\Playing;
 
+use MiniPaviService\Minitel\Scroll;
 use MiniPaviService\Vdt\Playing\Token\Attribute;
 use MiniPaviService\Vdt\Playing\Token\CarriageReturn;
 use MiniPaviService\Vdt\Playing\Token\Charset;
@@ -18,6 +19,7 @@ use MiniPaviService\Vdt\Playing\Token\Home;
 use MiniPaviService\Vdt\Playing\Token\Position;
 use MiniPaviService\Vdt\Playing\Token\Raw;
 use MiniPaviService\Vdt\Playing\Token\Repeat;
+use MiniPaviService\Vdt\Playing\Token\ScrollSetting;
 use MiniPaviService\Vdt\Playing\Token\Token;
 use MiniPaviService\Vdt\Screen\Attribute\AttributeReader;
 use MiniPaviService\Vdt\Screen\Attribute\Charset as ScreenCharset;
@@ -126,11 +128,16 @@ final readonly class Parser
     }
 
     /**
-     * Escape sequence (EscapeSequence): an attribute (ESC and its byte), or other bytes sent
-     * as they are
+     * Escape sequence (EscapeSequence): an attribute (ESC and its byte), scrolling set
+     * (Minitel\Scroll), or other bytes sent as they are
      */
     private static function escape(string $sequence): Token
     {
+        foreach (Scroll::cases() as $scroll) {
+            if ($sequence === $scroll->sequence()) {
+                return new ScrollSetting($scroll);
+            }
+        }
         $attribute = strlen($sequence) === 2 ? AttributeReader::read($sequence[1]) : null;
 
         return $attribute === null ? new Raw($sequence) : new Attribute($attribute);

@@ -141,6 +141,14 @@ final class StillShownWriter implements CursorListener
     }
 
     /**
+     * Not followed yet: what scrolled is written again where it was drawn
+     */
+    public function scrolled(int $rows): void
+    {
+        // See above
+    }
+
+    /**
      * Keeps the point as the last one where the cursor is restorable, if it is
      */
     public function cursorAt(int $length, CursorSnapshot $cursor): void

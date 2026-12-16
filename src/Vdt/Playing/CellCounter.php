@@ -76,6 +76,11 @@ final class CellCounter implements ScreenListener
         // Draws no cell
     }
 
+    public function scrolled(int $rows): void
+    {
+        // Draws no cell: moves those drawn
+    }
+
     /**
      * @throws InvalidValueException past maxCells, which stops the content played
      */

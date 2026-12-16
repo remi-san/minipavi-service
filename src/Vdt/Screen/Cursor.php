@@ -10,11 +10,12 @@ use MiniPaviService\Vdt\Screen\Attribute\Attribute;
 use MiniPaviService\Vdt\Screen\Attribute\Charset;
 
 /**
- * Cursor and attributes of a Minitel screen in page mode, as Videotex content moves them: the
- * attributes of the characters, and the zone attributes (Zone). As the Minitel does
- * (MiniPavi's emulator, decoder.js, locate() and moveCursor()), a positioning onto the status
- * row (row 0) keeps where the cursor was, with its attributes, for leaving the row (LF, or HT
- * from its last column)
+ * Cursor and attributes of a Minitel screen, as Videotex content moves them: the attributes
+ * of the characters, and the zone attributes (Zone). It moves past the last row, or before row
+ * 1, as its mode makes it (ScreenMode): page mode, as a Minitel starts, until set otherwise.
+ * As the Minitel does (MiniPavi's emulator, decoder.js, locate() and moveCursor()), a
+ * positioning onto the status row (row 0) keeps where the cursor was, with its attributes, for
+ * leaving the row (LF, or HT from its last column)
  */
 final class Cursor
 {
@@ -24,12 +25,15 @@ final class Cursor
     private Zone $zone;
     // The cursor when a positioning brought it onto row 0; before one did, a new cursor's
     private CursorState $beforeStatusRow;
+    private ScreenMode $mode;
 
     /**
-     * A cursor at row 1, column 1, as a positioning there leaves it (CursorState::positioned())
+     * A cursor at row 1, column 1, as a positioning there leaves it (CursorState::positioned()),
+     * in page mode
      */
     public function __construct()
     {
+        $this->mode = new PageMode();
         $this->beforeStatusRow = CursorState::positioned(1, col: 1);
         $this->restore($this->beforeStatusRow);
     }
@@ -80,6 +84,14 @@ final class Cursor
     public function zone(): Zone
     {
         return $this->zone;
+    }
+
+    /**
+     * Sets the mode it moves in past the last row and before row 1: page mode or roll mode
+     */
+    public function setMode(ScreenMode $mode): void
+    {
+        $this->mode = $mode;
     }
 
     /**
@@ -156,8 +168,8 @@ final class Cursor
 
     /**
      * Moves right after a character: wraps to the next row of text, as many rows down as the
-     * character is tall (Attributes::height()), as the Minitel does; row 0 stays on its last
-     * column
+     * character is tall (Attributes::height()), one at a time (ScreenMode::down()), as the
+     * Minitel does; row 0 stays on its last column
      *
      * @param int $columns the width of the character
      */
@@ -172,7 +184,7 @@ final class Cursor
             return;
         }
         $this->col = 1;
-        $this->row = self::wrapped($this->row + $this->attributes->height());
+        $this->row = $this->mode->down($this->row, $this->attributes->height());
     }
 
     /**
@@ -202,8 +214,9 @@ final class Cursor
     }
 
     /**
-     * Moves 1 row down (LF), to row 1 from the last row; from row 0, back to where the cursor
-     * was, with its attributes, when a positioning brought it there (moveTo())
+     * Moves 1 row down (LF), past the last row as the mode makes it (ScreenMode::down()); from
+     * row 0, back to where the cursor was, with its attributes, when a positioning brought it
+     * there (moveTo())
      */
     public function down(): void
     {
@@ -211,18 +224,19 @@ final class Cursor
             $this->restore($this->beforeStatusRow);
             return;
         }
-        $this->row = self::wrapped($this->row + 1);
+        $this->row = $this->mode->down($this->row, 1);
     }
 
     /**
-     * Moves 1 row up (VT), to the last row from row 1; ignored on row 0
+     * Moves 1 row up (VT), before row 1 as the mode makes it (ScreenMode::up()); ignored on
+     * row 0
      */
     public function up(): void
     {
         if ($this->row === 0) {
             return;
         }
-        $this->row = self::wrapped($this->row - 1);
+        $this->row = $this->mode->up($this->row);
     }
 
     /**
@@ -251,14 +265,5 @@ final class Cursor
     private function discards(Attribute $attribute): bool
     {
         return !$attribute->appliesOn($this->row) || $this->attributes->isMosaic() && !$attribute->appliesInMosaic();
-    }
-
-    /**
-     * The row of rows 1 to ROWS a row counted past them wraps to, as the Minitel's do: row 1
-     * after the last row, the last row before row 1
-     */
-    private static function wrapped(int $row): int
-    {
-        return (((($row - 1) % ScreenSize::ROWS) + ScreenSize::ROWS) % ScreenSize::ROWS) + 1;
     }
 }

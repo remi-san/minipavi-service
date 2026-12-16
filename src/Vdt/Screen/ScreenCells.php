@@ -27,7 +27,7 @@ final class ScreenCells implements ScreenListener
 
     private function __construct()
     {
-        $this->cells = array_fill(0, ScreenSize::ROWS + 1, self::emptyRow());
+        $this->cells = self::emptyRows();
         $this->zones = new Zones();
     }
 
@@ -88,15 +88,22 @@ final class ScreenCells implements ScreenListener
     public function clear(?string $last): void
     {
         // The status line stays
-        for ($row = 1; $row <= ScreenSize::ROWS; $row++) {
-            $this->cells[$row] = self::emptyRow();
-        }
+        $this->cells = [0 => $this->cells[0]] + self::emptyRows();
         $this->zones->clear();
     }
 
     public function raw(string $bytes): void
     {
         // Changes nothing the screen shows
+    }
+
+    /**
+     * The rows move, with their zones (ScrolledRows), those coming in empty
+     */
+    public function scrolled(int $rows): void
+    {
+        $this->cells = array_replace(self::emptyRows(), ScrolledRows::of($this->cells, $rows));
+        $this->zones->scrolled($rows);
     }
 
     /**
@@ -120,10 +127,10 @@ final class ScreenCells implements ScreenListener
     }
 
     /**
-     * @return array<int, null>
+     * @return array<int, array<int, null>> rows 0 to ROWS, empty
      */
-    private static function emptyRow(): array
+    private static function emptyRows(): array
     {
-        return array_fill(1, ScreenSize::COLS, value: null);
+        return array_fill(0, ScreenSize::ROWS + 1, array_fill(1, ScreenSize::COLS, value: null));
     }
 }

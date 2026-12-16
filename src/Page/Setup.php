@@ -11,14 +11,14 @@ use MiniPaviService\Vdt\Vdt;
 
 /**
  * How a page sets up the Minitel around its drawing (attributes keyboard, echo and scroll of
- * <page>): keyboard and echo are left as they are when null. The page is drawn in page mode,
- * as the screen is modelled: in roll mode, writing the last cell of the last row would scroll
- * the screen up (MiniPavi's emulator, decoder.js, moveCursor()). Then the Minitel is left in
+ * <page>): keyboard and echo are left as they are when null. The page is drawn in page mode:
+ * in roll mode, writing the last cell of the last row would scroll the screen up (MiniPavi's
+ * emulator, decoder.js, moveCursor()). Then the Minitel is left in
  * the scroll's mode: roll mode is switched on once the page is drawn
  */
 final readonly class Setup
 {
-    // The mode a page is drawn in, as the screen is modelled: page mode
+    // The mode a page is drawn in: page mode
     private const DRAWN_IN = Scroll::Off;
 
     /**

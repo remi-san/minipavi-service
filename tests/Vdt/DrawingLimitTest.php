@@ -62,4 +62,13 @@ final class DrawingLimitTest extends TestCase
 
         self::assertSame($vdt, (new DrawingLimit(maxCells: 3))->check($vdt));
     }
+
+    public function testScrollingIsNotCounted(): void
+    {
+        // Roll mode, ABC on row 24, then LF and VT from row 1: the screen scrolls, moving the
+        // cells drawn, drawing none
+        $vdt = new Vdt("\x1B\x3A\x69\x43\x1F\x58\x41ABC\x0A\x0A\x1F\x41\x41\x0B");
+
+        self::assertSame($vdt, (new DrawingLimit(maxCells: 3))->check($vdt));
+    }
 }

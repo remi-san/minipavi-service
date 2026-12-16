@@ -8,9 +8,9 @@ use MiniPaviService\Vdt\Screen\Cursor;
 use MiniPaviService\Vdt\Vdt;
 
 /**
- * Plays Videotex content on a simulated Minitel screen in page mode: follows the cursor
- * (Screen\Cursor) and the attributes as the content moves and sets them, and tells a
- * ScreenListener what it draws. What Screen and Offset are built on.
+ * Plays Videotex content on a simulated Minitel screen, from page mode, as a Minitel starts:
+ * follows the cursor (Screen\Cursor) and the attributes as the content moves and sets them,
+ * scrolling included, and tells a ScreenListener what it draws. What Screen and Offset are built on.
  *
  * @internal
  */
