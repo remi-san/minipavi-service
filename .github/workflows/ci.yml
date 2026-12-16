@@ -43,6 +43,11 @@ jobs:
       - name: Install
         run: composer install --no-interaction --no-progress
 
+      # The security advisories of the versions installed for this PHP (and abandoned
+      # packages)
+      - name: Audit
+        run: composer audit
+
       # Mago (mago.toml): its formatter, then its linter and analyzer
       - name: Formatting
         run: composer cs
@@ -83,9 +88,9 @@ jobs:
       - name: Tests
         run: composer test
 
-  # Whether composer.json declares what the code uses (ComposerRequireChecker,
-  # composer-require-checker.json): a PHP extension or a library missing from require fails.
-  # On one PHP version
+  # Whether composer.json is valid (composer validate, strict: its warnings fail too), and
+  # declares what the code uses (ComposerRequireChecker, composer-require-checker.json): a
+  # PHP extension or a library missing from require fails. On one PHP version
   dependencies:
     name: Declared dependencies
     runs-on: ubuntu-latest
@@ -98,6 +103,9 @@ jobs:
           coverage: none
           # A release's phar, at a fixed version: updated by hand (Dependabot doesn't see it)
           tools: composer-require-checker:4.25.0
+
+      - name: Validate composer.json
+        run: composer validate --strict
 
       - name: Resolve for this PHP
         run: composer config --unset platform.php
