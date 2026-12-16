@@ -124,8 +124,13 @@ Versions are released with [release-please](https://github.com/googleapis/releas
 push to `main`, it keeps a release PR open, titled with the next version, whose body holds that
 version's notes: the Karma commits since the last release, the `BREAKING CHANGE:` footers
 first, then the features, fixes, performance and documentation changes (the other types are
-left out, unless they break something). It only changes `.release-please-manifest.json`, the
-last version released.
+left out, unless they break something). Notes too long for a PR body (over 65,536 characters)
+go to a `release-notes.md` on a side branch, which the body links to. The PR only changes
+`.release-please-manifest.json`, the last version released.
+release-please reads at most `commit-search-depth` commits back from `main` (2,000 in
+`release-please-config.json`, merge commits included; 500 by default), and leaves the older
+ones out of the notes, with only a warning in the workflow's log: keep it above the number of
+commits since the last release (`git rev-list --count <last tag>..origin/main`).
 
 To release, merge that PR: release-please then tags the version (`vX.Y.Z`) and creates its
 [GitHub release](https://github.com/remi-san/minipavi-service/releases) with those notes, and
