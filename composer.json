@@ -25,7 +25,7 @@
     "require-dev": {
         "carthage-software/mago": "1.62.0",
         "infection/infection": "^0.32.6",
-        "phpunit/phpunit": "^11.5"
+        "phpunit/phpunit": "^11.5.51"
     },
     "conflict": {
         "psr/http-factory": "<1.1"
