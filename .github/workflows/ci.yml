@@ -59,8 +59,8 @@ jobs:
         run: composer test
 
   # The lowest versions composer.json allows, on the framework's minimum PHP and the latest:
-  # the tests fail on a deprecation (phpunit.xml), so a floor raising deprecations on a newer
-  # PHP fails here (e.g. nyholm/psr7 before 1.8.2 on PHP 8.4)
+  # the tests fail on a deprecation (phpunit.xml.dist), so a floor raising deprecations on a
+  # newer PHP fails here (e.g. nyholm/psr7 before 1.8.2 on PHP 8.4)
   lowest:
     name: Lowest dependencies, PHP ${{ matrix.php }}
     runs-on: ubuntu-latest
