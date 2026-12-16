@@ -24,6 +24,7 @@ use MiniPaviService\Tests\Support\Service\QueryParameters;
 use MiniPaviService\Tests\Support\Service\Routers;
 use MiniPaviService\Tests\Support\Service\SearchState;
 use MiniPaviService\Tests\Support\Service\StepState;
+use MiniPaviService\Tests\Support\Service\YearParameters;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -68,6 +69,30 @@ final class ContextSerializerTest extends TestCase
         );
     }
 
+    public function testTheStateOfARouteNamedByANumberSurvivesSerialization(): void
+    {
+        // JSON gives the name back as a number: the route is still found
+        $context = new Context($this->router, '1');
+        $context->keep(StepState::Second, new NoParameters());
+
+        self::assertSame(
+            StepState::Second,
+            $this->serializer()->unserialize($this->serializer()->serialize($context))->state(),
+        );
+    }
+
+    public function testParametersNamedByNumbersSurviveSerialization(): void
+    {
+        // JSON gives the name back as a number: the parameter is still found
+        $context = new Context($this->router, 'years');
+        $context->keep(null, new YearParameters(2024, 'x'));
+
+        self::assertEquals(
+            new YearParameters(2024, 'x'),
+            $this->serializer()->unserialize($this->serializer()->serialize($context))->parameters(),
+        );
+    }
+
     public function testParametersSurviveSerializationAsTheyAre(): void
     {
         $context = new Context($this->router, 'origin');
@@ -109,16 +134,6 @@ final class ContextSerializerTest extends TestCase
             new QueryParameters('minitel', 3),
             $this->serializer()->unserialize($this->serializer()->serialize($context))->parameters(),
         );
-    }
-
-    public function testParametersWithoutANameDontHideTheOthers(): void
-    {
-        $context = $this->serializer()->unserialize((string) json_encode([
-            'route' => 'results',
-            'parameters' => ['results' => [0 => 'no name', 'query' => 'minitel', 'page' => 3]],
-        ]));
-
-        self::assertEquals(new QueryParameters('minitel', 3), $context->parameters());
     }
 
     public function testParametersThatAreNotJsonCannotBeSerialized(): void

@@ -44,7 +44,8 @@ final class Routers
      * The routes of the context tests, new connections starting at home. home: built-in
      * states, a page, its page showing what it was asked; search: states of its own, a page;
      * menu: nothing; origin: the route it was opened from; results: what was searched, and a
-     * page; steps: states backed by numbers
+     * page; steps: states backed by numbers; 1, a route named by a number (a menu choice):
+     * states backed by numbers; years: a parameter named by a number
      */
     public static function forContexts(): Router
     {
@@ -92,6 +93,14 @@ final class Routers
             ),
         );
         $routes->addRoute('steps', new StepController());
+        $routes->addRoute('1', new StepController());
+        $routes->addRoute(
+            'years',
+            new CallbackController(
+                YearParameters::class,
+                static fn(Request $request) => new DisplayPage(new Vdt('years')),
+            ),
+        );
 
         return $routes->build();
     }

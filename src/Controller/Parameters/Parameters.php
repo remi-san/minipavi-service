@@ -20,9 +20,11 @@ interface Parameters
     public static function fromValues(Values $values): static;
 
     /**
-     * The values the context keeps: name => JSON value (text, number, bool, null or array)
+     * The values the context keeps: name => JSON value (text, number, bool, null or array).
+     * A name made of digits ('2024', from a year or an identifier) is an int key, as PHP
+     * makes it: Values reads it by its name all the same.
      *
-     * @return array<string, mixed>
+     * @return array<array-key, mixed>
      */
     public function toArray(): array;
 }
