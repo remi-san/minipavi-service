@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
 Messages the framework shows on the Minitel (MiniPaviService\Message\FrameworkMessage). A
-service redefines them in its own messages file, and a page with <message> (see the README).
+service redefines them in its own messages file, and a page with <message> (see docs/messages.md).
 -->
 <messages xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
 	xsi:noNamespaceSchemaLocation="../schema/messages.xsd">

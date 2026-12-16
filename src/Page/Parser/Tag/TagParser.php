@@ -7,7 +7,7 @@ namespace MiniPaviService\Page\Parser\Tag;
 use MiniPaviService\Page\Building\PageXmlException;
 
 /**
- * Reads an element of a page XML file (format documented in the framework's README.md) where
+ * Reads an element of a page XML file (format documented in the framework's docs/pages.md) where
  * it is: what NodesParser has for each tag (<input>, <foreach>, <if>, <message>), and for the
  * display elements (ElementTagParser)
  */

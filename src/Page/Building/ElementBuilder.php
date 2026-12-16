@@ -9,7 +9,7 @@ use MiniPaviService\Page\Display\Element;
 
 /**
  * Builds the display element of a tag of the page XML format (documented in the framework's
- * README.md, and in schema/page.xsd), from its attributes and text, placed where it is
+ * docs/pages.md, and in schema/page.xsd), from its attributes and text, placed where it is
  * (Placement): what ElementFactory has for each tag. A new element is a builder, given by a
  * PageElements, with the PlacementRule of where it may be, if any.
  */

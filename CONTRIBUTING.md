@@ -1,0 +1,118 @@
+# Contributing
+
+For working on the framework itself: its layers, its checks, its tests and its CI. To write a
+service with it, read [the documentation](docs/README.md). How issues, branches, commits and
+pull requests are handled is in [`CLAUDE.md`](CLAUDE.md) ("Workflow for fixing an issue",
+"Commit messages", "Checking a change").
+
+## Layers and namespaces
+
+The code (namespace `MiniPaviService`, in `src/`) is organized by layer, each using only those
+below it (`mago guard` checks it, with the rules in `mago.toml`). At the bottom, the helpers
+(`Text\`, `Io\`, `Xml\`, `InvalidValueException`), then `Minitel\` (the terminal),
+then `Vdt\` (Videotex), then `Gateway\` (the requests, responses and commands); `Message\`
+beside them. Above them, `Page\` → `Controller\` → `Core\` (the runtime) → `Http\` (the
+entry point), which also uses `Client\` (the clients, on `Gateway\`). `Cli\` (on `Page\`)
+and `Testing\` (on `Http\`) sit on top. Some layers are layered inside too: `Page\`, `Core\`
+(`Routing\` → `Context\` → the rest), `Gateway\` (`Command\` → the rest) and `Client\` (the
+interfaces → `Html\` and `MiniPavi\`, which don't use each other).
+
+| Namespace | Holds |
+|---|---|
+| `MiniPaviService` | the `Controller` and `Page` interfaces, the `MiniPaviServiceException` every error of the framework implements (see [Errors](docs/errors.md#errors)), and the `InvalidValueException` of a value the framework can't take (e.g. a `Position` off the screen) |
+| `Core\` | the runtime: `Service` and its `Sessions`, `RequestFlow`, `RequestServer`; in `Routing\`, the `Router` (built by `RouterBuilder`), its `Route`s and the `RouteContext` each keeps, `UnknownRouteException`; in `Context\`, the user's `Context`, its `KeptRoute`s and its `ContextSerializer`, which signs it with a `Signing\ContextSigner` (`HmacContextSigner`, `UnsignedContext`), and the `UnreadableContextException`, `Signing\ForgedContextException` and `Signing\ExpiredContextException` of a context it can't restore, each a `RefusedContextException` (a `Gateway\RefusedRequestException`); `Signing\SystemClock`, the PSR-20 clock `HmacContextSigner` reads the time from |
+| `Controller\` | `AbstractController`, `Request`, `Response` and the response types, `Flow`, the states (`State`, `ControllerState`) |
+| `Controller\Parameters\` | what a controller keeps: `Parameters`, `NoParameters`, their `ParametersType` (what `Controller::parametersType()` returns), and the raw `Values` they are read from |
+| `Controller\Pagination\` | `PaginatedController`, the `PaginatedList` it shows, the `OtherKeys` handling the keys it doesn't (`StayOnPage`), and its `ShownPage`, `Paginator`, `PageParameters`, `OpeningPage` |
+| `Page\` | static and template pages, their display elements, and the page XML parser; inside it, layered too: `Display\` (what is drawn) → `Building\` (what building one needs: the `ElementBuilder` of a display element, the `AttributeValues` it reads, the `Placement` it is told, the `PlacementRule` of where it may be, the `PageXmlException` it throws) → `Template\` (a template's nodes) → `Parser\` (reading the XML files into them) |
+| `Message\` | the messages shown on screen: `Message`, `FrameworkMessage`, `Messages` and their XML parser |
+| `Xml\` | reading an XML file, its errors with their file and line: `XmlDocument` and its `XmlException` (see [XML files of a service](docs/errors.md#xml-files-of-a-service)) |
+| `Minitel\` | the user's terminal: `Terminal`, the `Key` a request comes with (its `FunctionKey`s, or a `ConnectionCode`) and the `KeyHandler` it tells what happened, its settings (`Keyboard`, `LocalEcho`, `Scroll`), its `ScreenSize` and `Color`s, the `InputField` and the `InputForm` (of `FormField`s) where the user types, each a `PageInput` checking its prefill (a field masked by a `Mask`; the cursor and the character of the empty cells, an `InputDisplay`: a dot by default, a space for blank cells; the gateway writes it and a mask as they are, so `RawCharacter` checks each is one character from space to ~), and the `InputValues` typed or prefilled |
+| `Vdt\` | Videotex: the content and its codes (`Vdt`, `Videotex`, `G2`), its clear screens (`ClearScreens`), moving it (`Offset`), and writing it again compactly (`Compactor`); in `Playing\`, playing it on a simulated screen (`Parser` and its `Token`s in `Playing\Token\`, `Player`, `Pen`, `ScreenListener`); in `Writing\`, writing it again (`Writer`, `OffsetWriter`); in `Screen\`, the Minitel screen it draws (`Screen`, `Cell`) |
+| `Gateway\` | the requests and responses the service handles (`GatewayRequest`, `GatewayResponse`), what responds to them (`Responder`, which `Core\Service` is), and, in `Command\`, the commands a response sends (`Command`: the `WaitForKeyCommand` waiting for a key, the `ReadingCommand`s reading what the user types, `InputCommand` for a field and `FormCommand` for a form, both `PrefilledCommand`s, the `ServiceCallCommand` calling a service, with its `CallMode`) and the `CommandSender` a client sends them with |
+| `Client\` | the clients, translating between HTTP and the service's values (`Client`, `ClientExchange`): in `MiniPavi\`, `MiniPaviClient` for the MiniPavi gateway (through `MiniPaviCliGateway`); in `Html\`, `HtmlClient` for a browser (`/web`, with its page, `HtmlForm`, sealing what it posts back to its context with a `PageSeal`, signed by a `PageSigner`, the `RefusedPageException` of a page it refuses, and the screen drawn in HTML, `HtmlRenderer`) |
+| `Http\` | the entry point for the web server, on PSR-7 / PSR-15: `Kernel` (running the request of the globals, or handling one it is given; built by `KernelBuilder`, which also builds the `WiredService` it runs, to run it without HTTP, as `ServiceTester` does; its loggers combined by `CombinedLogger`), `ResponseEmitter` (with its `HeaderSender`), `ServiceRunner` (and `ServiceClient`, a client with the requests it is for, wired once the context's signer is chosen by a `ClientWiring`: `GivenClient`, or `WebClientWiring`, the browsers', signing its pages with a `ContextPageSigner`, giving the `Dispatcher` the case running a `ServiceRunner` through it); in `Dispatch\`, who handles the request (`Dispatcher`, `ConditionalRequestHandler`, `RequestMatcher`s); in `Url\`, the request's URLs (`RequestUrl`, their scheme and host from an `Origin`: `ServiceUrl` or `RequestOrigin`; `UrlAttribute`, `WithUrls`); in `Emulator\`, the emulator browsers are sent to (`EmulatorConfig`, `EmulatorRedirect`) |
+| `Testing\` | `ServiceTester`, functional tests of a service, for tests only (needs PHPUnit, in the service's `require-dev`), and the `ErrorRecorder` it records the service's errors with |
+
+## Checks
+
+The code is checked with [Mago](https://mago.carthage.software) (`mago.toml`): its formatter
+(PER Coding Style, 120 columns, one import per `use`), its linter and static analyzer,
+which fail on any issue, notes included, and its guard, which checks the layers'
+dependencies: a namespace uses only the layers and libraries its rule permits. `mago.toml`
+says why each rule turned off or ignored is, the ignored ones only in the files where they
+occur. There is no baseline of known issues: a rule is turned on with its issues fixed. (A
+baseline brought back would need `--fail-on-out-of-sync-baseline` in `composer analyse` again,
+so that its stale entries fail.)
+Mago is pinned to an exact version in `composer.json` (`require-dev`), so that every install,
+local or in CI, checks the code the same way: a new release can change the formatting or
+report new issues. It is upgraded in its own change, with what the new version reports fixed.
+`composer.lock` isn't committed, and `composer install` keeps the version a local lock has:
+after the pinned version changes, run `composer update carthage-software/mago` to get it.
+`stubs/MiniPaviCli.php` gives the types `MiniPaviCli` doesn't declare (a patch of the library's
+class). Every file has `declare(strict_types=1)`.
+
+```sh
+composer install    # once, in this folder: development tools in vendor/
+composer update carthage-software/mago  # after the pinned Mago version changes
+composer cs         # checks the formatting
+composer cs-fix     # formats the code
+composer analyse    # linter, static analysis and layers (mago lint, mago analyze, mago guard)
+composer test       # tests (PHPUnit, tests/)
+composer coverage   # tests with coverage, as text and in coverage.xml (needs pcov or Xdebug)
+composer mutation   # mutation testing (Infection, needs pcov or Xdebug), logs in build/infection/
+```
+
+## Coverage and mutation testing
+
+`composer coverage` fails when the tests cover less than 99% of the lines of `src/`
+(`tools/coverage-minimum.php` reads it from `coverage.xml`). The minimum is fixed: neither
+raised as tests are added nor lowered to let a change through. A line counts as covered only
+when the tests of its class run it: each test class names, with `#[CoversClass]`, the class
+it tests and those it tests through it (the parts of the Videotex engine for the screen
+tests, those of the page parser for its tests), and PHPUnit fails a test class that names
+none (`requireCoverageMetadata` in `phpunit.xml.dist`).
+
+Coverage says which code the tests run, not whether they would notice it being wrong:
+`composer mutation` ([Infection](https://infection.github.io), `infection.json5`) changes
+the code of `src/` in small ways (mutants), and runs the tests that cover each one. A mutant
+the tests don't notice (escaped, listed in `build/infection/infection.log`) is a test missing,
+or code nothing needs. It gives the Mutation Score Indicator (MSI, the share of mutants
+noticed) and the covered MSI (among the mutants of covered code), and fails when either is
+below its minimum in `infection.json5`, fixed at 95%. CI runs it on the pull requests and
+the pushes to `main` that change code: any file but the docs (`README.md`, `docs/`,
+`CONTRIBUTING.md`), the Claude files (`CLAUDE.md`, `.claude/`), and those neither Infection
+nor the tests read (`bin/`, `tools/`, `stubs/`, `mago.toml`, `composer-require-checker.json`,
+`.github/dependabot.yml`, `.gitignore`). It runs the tests without `UPDATE_GOLDEN`, so it never writes the golden files.
+
+## Tests
+
+Tests are in `tests/`, with their files in `tests/fixtures/`. Pages are checked through the
+screen they draw (`Screen::preview()`). `Offset` is checked in two ways: against the
+property that the moved screen is the original one moved, and byte for byte against golden
+files (`tests/fixtures/vdt/*.offset_*.vdt`). Run `UPDATE_GOLDEN=1 composer test` to rewrite
+the golden files after an intended change.
+
+## Adding a display element or a tag
+
+A new display element of the framework is a `Page\Building\ElementBuilder` (see
+[Elements of a service](docs/pages.md#elements-of-a-service)): a case of the `StandardElement` enum, whose
+value is its tag, and its builder in `StandardElement::builder()` (whose `tag()` returns that
+value), with its rules, if any, in `StandardElement::placementRules()`; then the XML Schema
+(`schema/page.xsd`) and the [Page XML format](docs/pages.md#page-xml-format).
+The other tags (`<input>`, `<form>`, `<foreach>`, `<if>`, `<message>`) each have their
+`Page\Parser\Tag\TagParser`, by tag in `NodesParser::standard()`, which reads the children
+of an element with them, and gives the nodes and the command reading the page's `<input>`
+or `<form>` (`ParsedNodes`).
+
+## Continuous integration
+
+GitHub Actions runs the three checks on PHP 8.2, 8.3, 8.4 and 8.5 for every change to the
+framework, and the coverage (with its minimum) and the mutation testing (its MSI in the job's
+summary, with its minimum, when the change touches code) on PHP 8.4. It also checks, on PHP
+8.4, that `composer.json` declares every PHP extension and library the code uses
+([ComposerRequireChecker](https://github.com/maglnet/ComposerRequireChecker), configured in
+`composer-require-checker.json`, which allows PHPUnit's `Assert`: `Testing\ServiceTester`
+only suggests PHPUnit, and says so when it is missing). The workflow's actions are pinned to
+a commit, their version in a comment, as a tag can be moved: Dependabot updates them
+(`.github/dependabot.yml`).

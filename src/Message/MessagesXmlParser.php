@@ -13,7 +13,7 @@ use MiniPaviService\Xml\XmlLocation;
 
 /**
  * Reads a messages file (root element <messages>, a <message name="...">text</message> per
- * message, format documented in the framework's README.md) over base messages, e.g. a
+ * message, format documented in the framework's docs/messages.md) over base messages, e.g. a
  * service's file over the framework's defaults. Errors give the file and line.
  */
 final readonly class MessagesXmlParser
