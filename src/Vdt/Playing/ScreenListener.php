@@ -6,16 +6,18 @@ namespace MiniPaviService\Vdt\Playing;
 
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Vdt\Screen\Attributes;
+use MiniPaviService\Vdt\Screen\ScrollListener;
 use MiniPaviService\Vdt\Screen\Zone;
 
 /**
  * Told by Player what Videotex content does on the screen, as it plays it. A character is
  * drawn at a position, the cursor's, with attributes, which give how many columns it takes
- * (Attributes::width()) and how many rows (Attributes::height())
+ * (Attributes::width()) and how many rows (Attributes::height()). In roll mode, it is told
+ * the screen scrolling too (ScrollListener), which moves what was drawn
  *
  * @internal
  */
-interface ScreenListener
+interface ScreenListener extends ScrollListener
 {
     /**
      * A character drawn at position (each repetition of REP too)
@@ -53,8 +55,8 @@ interface ScreenListener
     public function clear(?string $last): void;
 
     /**
-     * Bytes sent as they are, which don't change what the screen shows (protocol, cursor on
-     * or off, bell...)
+     * Bytes sent as they are, which don't change what the screen shows (protocol, scrolling
+     * set, cursor on or off, bell...)
      */
     public function raw(string $bytes): void;
 }

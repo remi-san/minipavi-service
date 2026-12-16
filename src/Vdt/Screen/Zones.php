@@ -76,6 +76,16 @@ final class Zones
     }
 
     /**
+     * Scrolls the screen up by rows, down if negative (ScrollListener::scrolled()): the zones
+     * move with their rows (ScrolledRows)
+     */
+    public function scrolled(int $rows): void
+    {
+        $this->text = ScrolledRows::of($this->text, $rows);
+        $this->mosaic = ScrolledRows::of($this->mosaic, $rows);
+    }
+
+    /**
      * The zone a text cell at row, col is in, if it isn't a delimiter: what the cells before it
      * on its row leave, from column 1 (drawRow())
      */

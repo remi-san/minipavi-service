@@ -103,6 +103,16 @@ final readonly class OffsetWriter implements ScreenListener
     }
 
     /**
+     * Ignored: content is moved as drawn in page mode, each character written where it is
+     * drawn. A Minitel scrolls the whole screen, not the part content is moved to, so a scroll
+     * can't be moved with it
+     */
+    public function scrolled(int $rows): void
+    {
+        // See above
+    }
+
+    /**
      * Writes a CAN, moved. On a row moved left, its spaces are written one by one
      * (ClearedSpaces), as a CAN would clear the columns coming from beyond the screen
      */

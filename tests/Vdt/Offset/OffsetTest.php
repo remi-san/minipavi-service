@@ -45,6 +45,7 @@ use MiniPaviService\Vdt\Screen\Cursor;
 use MiniPaviService\Vdt\Screen\CursorState;
 use MiniPaviService\Vdt\Screen\G0Characters;
 use MiniPaviService\Vdt\Screen\G2Characters;
+use MiniPaviService\Vdt\Screen\PageMode;
 use MiniPaviService\Vdt\Screen\Part;
 use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Screen\ScreenCells;
@@ -108,6 +109,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(CharacterAttributes::class)]
 #[CoversClass(Cell::class)]
 #[CoversClass(Cursor::class)]
+#[CoversClass(PageMode::class)]
 #[CoversClass(CursorState::class)]
 #[CoversClass(G0Characters::class)]
 #[CoversClass(G2Characters::class)]
@@ -213,6 +215,18 @@ final class OffsetTest extends TestCase
             "\x1F\x46\x43\x1B\x41ABC",
             (new Offset(x: 2, y: 1))
                 ->apply(new Vdt("\x1F\x45\x41\x1B\x41AB{$position}C"))
+                ->toString(),
+        );
+    }
+
+    public function testOffsetMovesContentScrollingAsDrawn(): void
+    {
+        // Roll mode, L1 on row 24, then CR LF and L2: L2 is drawn on row 24 once the screen
+        // scrolled, which moving can't do to part of it, so it is written there, over L1
+        self::assertSame(
+            "\x1B\x3A\x69\x43\x1F\x57\x43L1\x1F\x57\x43L2",
+            (new Offset(x: 2, y: -1))
+                ->apply(new Vdt("\x1B\x3A\x69\x43\x1F\x58\x41L1\x0D\x0AL2"))
                 ->toString(),
         );
     }

@@ -308,10 +308,14 @@ KernelBuilder::for($router, $messages)
       screen (e.g. "Dernière page" on line 0) is drawn over it, as on a Minitel. It is written
       again from what it shows (`Compactor`): each character still shown once, then the
       cursor as the Minitel is left (its position, its attributes, its character set, the
-      zone attributes waiting; its visibility and scrolling too, which the view doesn't
-      show), and the last character drawn, which a REP repeats; so a service updating a
+      zone attributes waiting; its visibility, which the view doesn't show, and its
+      scrolling, which it does: a page with `scroll="on"` scrolls in the view as on a
+      Minitel), and the last character drawn, which a REP repeats; so a service updating a
       field at each key without clearing the screen posts back a screen of the same size at
-      each key. The page's screen, input
+      each key. In roll mode, a screen showing half a tall character a scroll split, or whose
+      last character drawn scrolled off it, keeps what is drawn since as it is (see
+      `Compactor` below), so it grows at each key until the half is drawn over or scrolled
+      off, or a character is drawn. The page's screen, input
       and context come back with the key as the client's state (`HtmlPageState`). A browser
       can post anything there, so each is read up to 32 KB (`HtmlForm::MAX_POSTED_BYTES`,
       `PostedBound`): the screen's Videotex (its base64 isn't decoded beyond that of 32 KB),
@@ -1316,7 +1320,9 @@ echo Screen::of($moved)->preview();              // the screen, as text
   column 40 moved left, is written one column wide, still with REP, as a space written there
   would be what REP repeats next. The cursor is positioned
   again where needed, with the current attributes (character set, colors, size...), which a
-  positioning resets. Row 0, the status line, is not moved. A double-height or double-size
+  positioning resets. Row 0, the status line, is not moved. Content scrolling in roll mode is
+  moved as drawn, each character written where it is drawn: a Minitel scrolls the whole
+  screen, not the part the content is moved to, so a scroll isn't moved with it. A double-height or double-size
   character moved onto row 1, where the Minitel discards `ESC M` and `ESC O`, is written
   without them: at normal size, or double width for double size, in the columns it had. One
   moved down so that its bottom row goes off the screen, leaving its top half alone on row 24,
@@ -1363,7 +1369,8 @@ echo Screen::of($moved)->preview();              // the screen, as text
   attributes waiting for a delimiter; the last character drawn is drawn last, for a REP after
   it. It draws the same screen as the content in the screen model (`Screen::of()`, what the
   web view shows), as does any content appended to it, and its size is bounded by the
-  screen, not by what drew it. It is not for content sent to a Minitel: of the bytes sent as
+  screen, not by what drew it. In roll mode, what scrolled is written where the screen
+  shows it, and the scrolling mode set once the cursor is put back. It is not for content sent to a Minitel: of the bytes sent as
   they are, which the screen model doesn't draw, it keeps only the last cursor visibility
   (CON or COF) and scrolling (`Minitel\Scroll`), so that the modes a response after it is
   drawn in on a Minitel stay the same; the other PRO sequences, the whole screen and row
@@ -1371,7 +1378,11 @@ echo Screen::of($moved)->preview();              // the screen, as text
   cursor can only be put back by drawing when it is in a masked or underlined zone (the next
   delimiter keeps them), or on row 0 coming from one: the content after the last point where
   it isn't is kept as it is, which lasts until the next positioning, as does a sequence the
-  content's end cuts (the Minitel completes it with what it is sent next).
+  content's end cuts (the Minitel completes it with what it is sent next). So is the content
+  after a scroll that splits a tall character (its top half scrolled off row 1, its bottom
+  half off row 24, or a character on row 1 whose top half is on row 0), whose half left can't
+  be written on its own, while the screen shows it, or that takes off the screen the last
+  character drawn, which a REP after it would draw again, until a character is drawn.
 - **`Screen::of($vdt)`**: the `Screen` drawn by the content: a `Cell` (character,
   attributes, and the `Part` of the character the cell shows) or `null` per row and column.
   `line($row)` and `text()` give the text of a row and of the screen, G2 characters decoded
@@ -1396,7 +1407,16 @@ echo Screen::of($moved)->preview();              // the screen, as text
   is kept, the character drawn over row 0. A tall text character (double height or double
   size) wrapping at the end of a row goes 2 rows down, cycling through rows 1 to 24 (24 to
   2, 23 to 1), and the text carries on along that row; a move right (HT) from column 40 goes
-  1 row down, as BS, LF and VT move 1 row. On the status row (row 0), as on a Minitel
+  1 row down, as BS, LF and VT move 1 row. That is page mode, in which content starts, as a
+  Minitel does. In roll mode (`ESC : i C`, `Minitel\Scroll::On`, until `ESC : j C`), a
+  move down past row 24 (LF, HT from column 40, text wrapping, 2 rows for a tall
+  character) scrolls the screen up instead, a row for each row it moves past it, the cursor
+  staying on row 24, and a move up before row 1 (VT, BS from column 1) scrolls it down, the
+  cursor staying on row 1, as MiniPavi's emulator does (`decoder.js`, `moveCursor()`;
+  `vram.js`, `scroll()`): rows 1 to 24 move with what they show, their zones too, the row
+  scrolled off is lost, the one coming in is empty, and row 0 stays. A tall character
+  crossing the row lost loses that half (its top half when row 1 scrolls off). A CAN
+  doesn't scroll, as in page mode, and a clear screen keeps the mode. On the status row (row 0), as on a Minitel
   (checked in MiniPavi's emulator), `VT` is ignored and `BS` stays on it (from column 1
   to column 40), while `LF`, and `HT` from column 40, go back to where the cursor was, with
   its attributes, when a positioning (`US`) brought it onto row 0; a positioning made on row

@@ -24,6 +24,7 @@ use MiniPaviService\Vdt\Playing\Token\Home;
 use MiniPaviService\Vdt\Playing\Token\Position;
 use MiniPaviService\Vdt\Playing\Token\Raw;
 use MiniPaviService\Vdt\Playing\Token\Repeat;
+use MiniPaviService\Vdt\Playing\Token\ScrollSetting;
 use MiniPaviService\Vdt\Screen\Attribute\AttributeReader;
 use MiniPaviService\Vdt\Screen\Attribute\BackgroundColor;
 use MiniPaviService\Vdt\Screen\Attribute\Blinking;
@@ -40,7 +41,9 @@ use MiniPaviService\Vdt\Screen\Cursor;
 use MiniPaviService\Vdt\Screen\CursorState;
 use MiniPaviService\Vdt\Screen\G0Characters;
 use MiniPaviService\Vdt\Screen\G2Characters;
+use MiniPaviService\Vdt\Screen\PageMode;
 use MiniPaviService\Vdt\Screen\Part;
+use MiniPaviService\Vdt\Screen\RollMode;
 use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Screen\ScreenCells;
 use MiniPaviService\Vdt\Screen\Zone;
@@ -71,6 +74,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(Position::class)]
 #[CoversClass(Raw::class)]
 #[CoversClass(Repeat::class)]
+#[CoversClass(ScrollSetting::class)]
 #[CoversClass(AttributeReader::class)]
 #[CoversClass(BackgroundColor::class)]
 #[CoversClass(Blinking::class)]
@@ -84,6 +88,8 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(CharacterAttributes::class)]
 #[CoversClass(Cell::class)]
 #[CoversClass(Cursor::class)]
+#[CoversClass(PageMode::class)]
+#[CoversClass(RollMode::class)]
 #[CoversClass(CursorState::class)]
 #[CoversClass(G0Characters::class)]
 #[CoversClass(G2Characters::class)]
@@ -125,7 +131,9 @@ final class ClearScreensTest extends TestCase
         yield 'mosaic (SO)' => ["\x0E"];
         yield 'text (SI)' => ["\x0F"];
         yield 'an attribute' => ["\x1BA"];
-        yield 'another escape sequence' => ["\x1B\x3A\x69\x43"];
+        yield 'another escape sequence' => ["\x1B\x3A\x69\x44"];
+        yield 'roll mode' => ["\x1B\x3A\x69\x43"];
+        yield 'page mode' => ["\x1B\x3A\x6A\x43"];
         yield 'a G2 character' => ["\x19\x42e"];
         // SYN starts a G2 character too: its code, here FF, is not a clear screen
         yield 'a G2 character after SYN' => ["\x16\x0C"];

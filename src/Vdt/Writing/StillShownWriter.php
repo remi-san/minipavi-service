@@ -25,12 +25,20 @@ use MiniPaviService\Vdt\Videotex;
  * once, after row 0, the status line, which it doesn't clear, and the last character drawn,
  * which a REP after the FF draws again, drawn where the FF clears it.
  *
- * Its size is bounded by the screen, not by what the content draws, but for one case: the
+ * In roll mode, the characters drawn move with their rows as the screen scrolls (ShownCells):
+ * each is written where it shows at the point the content is written from, and the content
+ * after it, as it is, scrolls them as it did. Scrolling is set once the cursor is put back.
+ *
+ * Its size is bounded by the screen, not by what the content draws, but for two cases: the
  * cursor can only be put back by drawing when its zone is masked or underlined
  * (CursorSnapshot::isRestorable()), so the content after the last point where it isn't is kept
  * as it is, written after the cursor put back as it was at that point. That lasts until the
- * next positioning, which a page makes at each key. A sequence the end of the content cuts is
- * kept so too, for what is drawn after it to complete it.
+ * next positioning, which a page makes at each key. And what was drawn can't be written as
+ * the screen shows it while it shows a character a scroll split, or once a scroll took the
+ * last character drawn off the screen (ShownCells::isWritable()): the content is kept as it
+ * is from before, until the character is drawn over or scrolled off, or a character is
+ * drawn. A sequence the end of the content cuts is kept so too, for what is drawn after it to
+ * complete it.
  *
  * The other bytes sent as they are (PRO sequences but scrolling, whole screen or row
  * attributes, redefined characters...) are left out: it draws the same screen as the content in
@@ -43,18 +51,8 @@ use MiniPaviService\Vdt\Videotex;
  */
 final class StillShownWriter implements CursorListener
 {
-    // How many characters were drawn: the next one's number, in the order drawn
-    private int $drawn = 0;
-
-    /**
-     * @var array<int, array<int, array{int, DrawnCharacter}>> by row, then column, the
-     *      character the cell shows and its number: no more than the screen's cells, whatever
-     *      the content draws
-     */
-    private array $shown = [];
-
-    // The last character drawn since the last clear screen; null before one is
-    private ?DrawnCharacter $last = null;
+    // What the screen shows of what was drawn
+    private readonly ShownCells $cells;
 
     // What the last clear screen leaves of row 0, written once the content is played, so that
     // an FF costs no writing; null before one
@@ -63,10 +61,6 @@ final class StillShownWriter implements CursorListener
     // The last character drawn at the last clear screen, which a REP after it draws again; null
     // before one, or if none was
     private ?string $lastCleared = null;
-
-    // How many characters were drawn before the last clear screen: those row 0 shows then are
-    // written before it
-    private int $drawnBeforeClear = 0;
 
     // The modes bytes sent as they are set so far
     private KeptModes $modes;
@@ -77,6 +71,7 @@ final class StillShownWriter implements CursorListener
 
     private function __construct()
     {
+        $this->cells = new ShownCells();
         $this->modes = new KeptModes();
     }
 
@@ -98,13 +93,7 @@ final class StillShownWriter implements CursorListener
             $output->clear();
             $zones->clear();
         }
-        // Drawn since the last clear screen, before that point; the last one too, which a REP
-        // after it draws again, even if the content after that point then draws over it
-        $characters = ShownCharacters::of($writer->shown)->drawnBetween($writer->drawnBeforeClear, $point->drawn);
-        if ($point->last !== null) {
-            $characters = $characters->with($point->drawn - 1, $point->last);
-        }
-        $characters->writeWith($output, $zones);
+        $writer->cells->charactersAt($point->drawn)->writeWith($output, $zones);
         // After the cursor, as setting scrolling first would make its LF scroll
         $output->restoreCursor($point->cursor);
         $output->raw($point->modes->toString());
@@ -114,12 +103,12 @@ final class StillShownWriter implements CursorListener
 
     public function glyph(Position $position, string $bytes, Attributes $attributes): void
     {
-        $this->draw(new DrawnCharacter($position, $bytes, $attributes, delimiter: null));
+        $this->cells->draw($position, $bytes, $attributes, delimiter: null);
     }
 
     public function delimiter(Position $position, Attributes $attributes, Zone $zone): void
     {
-        $this->draw(new DrawnCharacter($position, ' ', $attributes, $zone));
+        $this->cells->draw($position, ' ', $attributes, $zone);
     }
 
     /**
@@ -146,12 +135,8 @@ final class StillShownWriter implements CursorListener
      */
     public function clear(?string $last): void
     {
-        $statusRow = $this->shown[0] ?? [];
-        $this->statusRowCleared = ShownCharacters::of([$statusRow]);
+        $this->statusRowCleared = $this->cells->clear();
         $this->lastCleared = $last;
-        $this->drawnBeforeClear = $this->drawn;
-        $this->shown = [0 => $statusRow];
-        $this->last = null;
     }
 
     /**
@@ -164,26 +149,22 @@ final class StillShownWriter implements CursorListener
     }
 
     /**
-     * Keeps the point as the last one where the cursor is restorable, if it is
+     * The characters shown move with their rows (ShownCells::scroll())
      */
-    public function cursorAt(int $length, CursorSnapshot $cursor): void
+    public function scrolled(int $rows): void
     {
-        if (!$cursor->isRestorable()) {
-            return;
-        }
-        $this->restorable = new RestorablePoint($length, $cursor, $this->drawn, $this->last, $this->modes);
+        $this->cells->scroll($rows);
     }
 
     /**
-     * Keeps a character drawn as the one the cells it covers show, in place of the one they
-     * showed
+     * Keeps the point as the last one where the cursor is restorable, if it is, and what was
+     * drawn writable (ShownCells::isWritable())
      */
-    private function draw(DrawnCharacter $character): void
+    public function cursorAt(int $length, CursorSnapshot $cursor): void
     {
-        $number = $this->drawn++;
-        foreach ($character->cells() as [$row, $col]) {
-            $this->shown[$row][$col] = [$number, $character];
+        if (!$cursor->isRestorable() || !$this->cells->isWritable()) {
+            return;
         }
-        $this->last = $character;
+        $this->restorable = new RestorablePoint($length, $cursor, $this->cells->soFar(), $this->modes);
     }
 }
