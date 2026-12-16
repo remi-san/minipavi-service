@@ -20,7 +20,7 @@ use MiniPaviService\Xml\XmlDocument;
 use MiniPaviService\Xml\XmlException;
 
 /**
- * Reads a page XML file (format in the README) into a MinitelPage, static or a template as
+ * Reads a page XML file (format in docs/pages.md) into a MinitelPage, static or a template as
  * its type says (PageType). Anything unknown or invalid throws a PageXmlException giving the
  * file and line.
  */

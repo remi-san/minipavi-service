@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
 XML Schema of the page XML format, read by MiniPaviService\Page\Parser\PageXmlParser and
-documented in the framework's README.md ("Page XML format").
+documented in the framework's docs/pages.md ("Page XML format").
 
 A page can point to it, for editors to complete and check it:
 
