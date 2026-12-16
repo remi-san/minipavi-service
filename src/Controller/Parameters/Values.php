@@ -13,7 +13,8 @@ namespace MiniPaviService\Controller\Parameters;
 final readonly class Values
 {
     /**
-     * @param array<string, mixed> $values name => JSON value
+     * @param array<array-key, mixed> $values name => JSON value (a name made of digits as an
+     *                                        int key, as PHP makes it)
      */
     public function __construct(
         private array $values = [],

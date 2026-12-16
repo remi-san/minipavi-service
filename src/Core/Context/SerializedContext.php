@@ -48,13 +48,14 @@ final readonly class SerializedContext
     }
 
     /**
-     * The routes it keeps a state or parameters of, by name
+     * The routes it keeps a state or parameters of, by name. JSON gives a name made of digits
+     * ('1', a menu choice) back as an int key: it is a name all the same.
      *
-     * @return array<int, string>
+     * @return list<string>
      */
     public function routes(): array
     {
-        return array_filter(array_keys($this->states() + $this->parameters()), \is_string(...));
+        return array_map(strval(...), array_keys($this->states() + $this->parameters()));
     }
 
     /**
@@ -69,23 +70,16 @@ final readonly class SerializedContext
     }
 
     /**
-     * The values of the parameters kept for route: those with a name
+     * The values of the parameters kept for route, by name (a name made of digits, such as
+     * '2024', as an int key, as Parameters::toArray() gave it)
      *
-     * @return array<string, mixed>
+     * @return array<array-key, mixed>
      */
     public function values(string $route): array
     {
         $parameters = $this->parameters()[$route] ?? null;
-        $values = [];
-        foreach (\is_array($parameters) ? $parameters : [] as $name => $value) {
-            if (!\is_string($name)) {
-                continue;
-            }
 
-            $values[$name] = $value;
-        }
-
-        return $values;
+        return \is_array($parameters) ? $parameters : [];
     }
 
     /**

@@ -22,7 +22,10 @@ use MiniPaviService\Minitel\Terminal;
 final class Context
 {
     /**
-     * @param array<string, RouteContext<State, Parameters>> $routes what each route keeps
+     * @param array<array-key, RouteContext<State, Parameters>> $routes what each route keeps, by
+     *                                                              route (a name made of digits,
+     *                                                              such as '1', as an int key, as
+     *                                                              PHP makes it)
      */
     public function __construct(
         private Router $router,
@@ -41,9 +44,9 @@ final class Context
     /**
      * What each route keeps (the current one once used, and those restored), by route: its
      * state and parameters, typed by its controller, as snapshots the caller can't change the
-     * context with
+     * context with. A route named by digits ('1') is an int key, as PHP makes it.
      *
-     * @return array<string, KeptRoute<State, Parameters>>
+     * @return array<array-key, KeptRoute<State, Parameters>>
      */
     public function kept(): array
     {

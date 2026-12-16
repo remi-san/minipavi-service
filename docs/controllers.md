@@ -313,7 +313,9 @@ final class SearchController implements Controller
 `Values` reads what the context kept (JSON, from a previous request, possibly of another
 version of the service, or forged): `int($name, $default)`, `string()`, `bool()` and
 `array()` coerce what is safe (`'12'` or `12.0` to `12`, `'+007'` to `7`, a number to text, `1`/`0` and
-`'true'`/`'false'` to a bool), and give the default for anything else.
+`'true'`/`'false'` to a bool), and give the default for anything else. A name made of digits
+(`'2024'`, from a year or an identifier) is read like any other; in `toArray()`, PHP makes it
+an int key.
 
 Behind it, `RouterBuilder::addRoute()` binds each controller with its types (`Route`), in
 the immutable `Router` it builds, and the `Context` keeps a `RouteContext` per route.

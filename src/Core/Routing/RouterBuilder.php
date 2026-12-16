@@ -17,7 +17,7 @@ use MiniPaviService\Controller\State;
  */
 final class RouterBuilder
 {
-    /** @var array<string, Route<State, Parameters>> */
+    /** @var array<array-key, Route<State, Parameters>> by name (a name of digits as an int key, as PHP makes it) */
     private array $routes = [];
 
     /**

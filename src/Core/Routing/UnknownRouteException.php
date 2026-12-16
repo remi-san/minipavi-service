@@ -15,7 +15,8 @@ use MiniPaviService\MiniPaviServiceException;
 final class UnknownRouteException extends \Exception implements MiniPaviServiceException
 {
     /**
-     * @param list<string> $routes the routes the router has
+     * @param list<array-key> $routes the names of the routes the router has (one made of digits
+     *                              as an int, as PHP makes an array key of it)
      */
     public function __construct(
         public readonly string $route,
