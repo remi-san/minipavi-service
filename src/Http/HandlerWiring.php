@@ -13,6 +13,7 @@ use MiniPaviService\Http\Emulator\EmulatorRedirect;
 use MiniPaviService\Http\Url\Origin;
 use MiniPaviService\Http\Url\RequestUrl;
 use MiniPaviService\Http\Url\WithUrls;
+use MiniPaviService\InvalidValueException;
 use Psr\Http\Server\RequestHandlerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -82,6 +83,27 @@ final readonly class HandlerWiring
         // Assigned, not spread: a spread renumbers the names PHP takes as integers ('1')
         $clients = $this->clients;
         $clients[$client->name()] = $client;
+
+        return new self($this->urlSource, $this->emulator, $this->handlers, $clients);
+    }
+
+    /**
+     * This wiring, without the client of this name, nor its resources
+     *
+     * @throws InvalidValueException if no client has this name
+     */
+    public function withoutClient(string $name): self
+    {
+        if (!array_key_exists($name, $this->clients)) {
+            $clients = $this->clients === []
+                ? 'there are no clients'
+                : 'the clients are ' . implode(', ', array_keys($this->clients));
+
+            throw new InvalidValueException("No client named {$name} to take out; {$clients}");
+        }
+
+        $clients = $this->clients;
+        unset($clients[$name]);
 
         return new self($this->urlSource, $this->emulator, $this->handlers, $clients);
     }

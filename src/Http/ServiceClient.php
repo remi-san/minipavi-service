@@ -21,7 +21,8 @@ use Psr\Log\LoggerInterface;
  * A client the service is run through (ServiceRunner), for the requests its matcher matches,
  * with what its pages load (e.g. the browsers' font): what KernelBuilder builds the
  * Dispatcher's cases of the service from, once the service is built. The framework's are
- * gateway() and web(); a service may give others (KernelBuilder::withClient()).
+ * gateway() and web(); a service may give others (KernelBuilder::withClient()), or take one
+ * out (KernelBuilder::withoutClient()).
  */
 final readonly class ServiceClient
 {
