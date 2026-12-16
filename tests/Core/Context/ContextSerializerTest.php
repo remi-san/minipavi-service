@@ -136,6 +136,16 @@ final class ContextSerializerTest extends TestCase
         );
     }
 
+    public function testAParameterTheControllerDoesntReadDoesntHideTheOthers(): void
+    {
+        $context = $this->serializer()->unserialize((string) json_encode([
+            'route' => 'results',
+            'parameters' => ['results' => [0 => 'not read', 'query' => 'minitel', 'page' => 3]],
+        ]));
+
+        self::assertEquals(new QueryParameters('minitel', 3), $context->parameters());
+    }
+
     public function testParametersThatAreNotJsonCannotBeSerialized(): void
     {
         $context = new Context($this->router, 'origin');
