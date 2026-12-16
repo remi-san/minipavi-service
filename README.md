@@ -107,3 +107,8 @@ final class HomeController extends AbstractController
 - [Command line](docs/cli.md): `lint`, `preview`, `vdt-offset`
 
 Working on the framework itself (its layers, checks and tests): [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+GPL-3.0-or-later: see [LICENSE](LICENSE). The Minitel font in `resources/fonts/` keeps its own
+license, CC0 1.0 Universal ([resources/fonts/LICENSE](resources/fonts/LICENSE)).
