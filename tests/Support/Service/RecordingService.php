@@ -215,15 +215,15 @@ final class RecordingService
     }
 
     /**
-     * Context refused, logged as a warning, the only thing logged: always with the same
-     * message, the refusal in its context
+     * Context refused, logged as a warning as any refused request, the only thing logged:
+     * always with the same message, the refusal in its context
      */
     public function refusedContext(): \Throwable
     {
         Assert::assertCount(1, $this->logger->records);
         [[$level, $message, $context]] = $this->logger->records;
         Assert::assertSame(LogLevel::WARNING, $level);
-        Assert::assertSame('Context refused', $message);
+        Assert::assertSame('Request refused', $message);
         $exception = $context['exception'] ?? null;
         Assert::assertInstanceOf(\Throwable::class, $exception);
 

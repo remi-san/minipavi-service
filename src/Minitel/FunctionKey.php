@@ -68,6 +68,32 @@ enum FunctionKey: string implements Key
     }
 
     /**
+     * Whether it edits what is typed in an input (Correction, Annulation): the gateway never
+     * sends it while one is read, whatever validates it (MiniPavi 1.6.1,
+     * MiniPavi::receiveFromUser())
+     */
+    public function editsInput(): bool
+    {
+        return match ($this) {
+            self::Correction, self::Cancel => true,
+            default => false,
+        };
+    }
+
+    /**
+     * Whether it moves between the lines of a message or the fields of a form (Suite,
+     * Retour): the gateway never sends it while one is read, whatever validates it (MiniPavi
+     * 1.6.1, MiniPavi::receiveFromUser()), but sends it for a text field validated with it
+     */
+    public function movesInInput(): bool
+    {
+        return match ($this) {
+            self::Next, self::Previous => true,
+            default => false,
+        };
+    }
+
+    /**
      * Name in the page XML format: envoi, suite...
      */
     public function xmlName(): string

@@ -45,19 +45,24 @@ final class HtmlClientPagesTest extends TestCase
         self::assertSame(['post'], BrowserPages::values($html, query: '//form/@method'));
         self::assertSame(HtmlClients::SERVICE_URL, BrowserPages::title($html));
         self::assertStringContainsString('Bonjour <3', BrowserPages::shownText($html));
-        // The screen written again from what it shows
-        self::assertSame(
-            [
-                'context' => '{"route":"home"}',
-                'input' => '',
-                'screen' => base64_encode(
-                    (new Compactor())
-                        ->compact($vdt)
-                        ->toString(),
-                ),
-            ],
-            BrowserPages::hiddenValues($html),
-        );
+        // The screen written again from what it shows; sealed to the context, no input, and no
+        // line kept
+        $hidden = BrowserPages::hiddenValues($html);
+        $seal = HtmlClients::seal();
+        self::assertSame([
+            'context' => '{"route":"home"}',
+            'input' => '',
+            'screen' => base64_encode(
+                (new Compactor())
+                    ->compact($vdt)
+                    ->toString(),
+            ),
+            'lines' => '{"lines":[]}',
+        ], [
+            ...$hidden,
+            'input' => $seal->open($hidden['input'] ?? '', '{"route":"home"}'),
+            'lines' => $seal->open($hidden['lines'] ?? '', '{"route":"home"}'),
+        ]);
     }
 
     public function testPageIsAnHtmlResponse(): void
@@ -88,7 +93,7 @@ final class HtmlClientPagesTest extends TestCase
     public function testTitleOfThePageIsShownAsItIsGiven(): void
     {
         $messages = (new MessagesXmlParser())->defaults();
-        $form = new HtmlForm(new HtmlRenderer(), $messages);
+        $form = new HtmlForm(new HtmlRenderer(), HtmlClients::seal(), $messages);
 
         $html = $form->render(new HtmlPageState(), serviceUrl: 'http://example.org/<a & "b">/index.php');
 

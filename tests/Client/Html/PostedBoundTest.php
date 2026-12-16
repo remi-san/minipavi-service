@@ -6,7 +6,7 @@ namespace MiniPaviService\Tests\Client\Html;
 
 use MiniPaviService\Client\Html\PostedBound;
 use MiniPaviService\Client\Html\PostedValues;
-use MiniPaviService\InvalidValueException;
+use MiniPaviService\Gateway\RefusedRequestException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -46,7 +46,7 @@ final class PostedBoundTest extends TestCase
     {
         $longer = $encoded . 'AAAA';
 
-        $this->expectException(InvalidValueException::class);
+        $this->expectException(RefusedRequestException::class);
         $this->expectExceptionMessage('Posted screen over ' . \strlen($encoded) . ' bytes: ' . \strlen($longer));
 
         (new PostedBound($maxBytes))->base64(PostedValues::of(['screen' => $longer]), 'screen');

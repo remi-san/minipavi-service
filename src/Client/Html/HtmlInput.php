@@ -77,6 +77,44 @@ final readonly class HtmlInput
     }
 
     /**
+     * Checks the key posted validates the input, as only such a key reaches the service
+     * through the gateway, which ignores the others (MiniPavi 1.6.1,
+     * MiniPavi::receiveFromUser()). The page disables the others: only a page posted by hand
+     * has one
+     *
+     * @throws RefusedPageException for a key that doesn't validate it
+     */
+    public function checkValidatedWith(FunctionKey $key): void
+    {
+        if (!$this->isValidatedWith($key)) {
+            throw new RefusedPageException(
+                "Posted {$key->value}, which doesn't validate the input ("
+                . implode(', ', array_column($this->validWith, 'value'))
+                . ')',
+            );
+        }
+    }
+
+    /**
+     * The lines typed in the input, of those the browser posted (which may be anything), as
+     * the gateway sends them: one per field, in their order, each as HtmlField::typed() (none
+     * posted: empty); a line past the last field is left out
+     *
+     * @param list<string> $posted
+     *
+     * @return list<string>
+     */
+    public function typed(array $posted): array
+    {
+        $typed = [];
+        foreach ($this->fields as $index => $field) {
+            $typed[] = $field->typed($posted[$index] ?? '');
+        }
+
+        return $typed;
+    }
+
+    /**
      * The input as the Minitel shows it once the lines are typed in (one per field, in their
      * order: what the page posts), each field as HtmlField::drawn() (none typed: empty)
      *

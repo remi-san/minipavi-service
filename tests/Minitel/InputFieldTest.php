@@ -64,6 +64,61 @@ final class InputFieldTest extends TestCase
         self::assertTrue((new InputField(new Span(new Position(5, 1), 40), lines: 2))->isMessage());
     }
 
+    /**
+     * The keys the gateway sends for a text field (MiniPavi 1.6.1, InputTxt in
+     * MiniPavi::receiveFromUser()), and for a message (InputMsg)
+     *
+     * @return iterable<string, array{int, FunctionKey}>
+     */
+    public static function validatingKeys(): iterable
+    {
+        foreach ([FunctionKey::Send, FunctionKey::Refresh, FunctionKey::Guide, FunctionKey::Summary] as $key) {
+            yield "{$key->value}, a text field" => [1, $key];
+            yield "{$key->value}, a message" => [2, $key];
+        }
+        yield 'SUITE, a text field' => [1, FunctionKey::Next];
+        yield 'RETOUR, a text field' => [1, FunctionKey::Previous];
+    }
+
+    #[DataProvider('validatingKeys')]
+    public function testIsValidatedWithAKeyTheGatewaySendsForIt(int $lines, FunctionKey $key): void
+    {
+        self::assertSame(
+            [$key],
+            (new InputField(new Span(new Position(5, 1), 10), $lines, validWith: [$key]))->validWith,
+        );
+    }
+
+    /**
+     * The keys the gateway never sends while a field is read, as they edit it (Correction,
+     * Annulation), or move between the lines of a message (Suite, Retour)
+     *
+     * @return iterable<string, array{int, FunctionKey, string}>
+     */
+    public static function editingKeys(): iterable
+    {
+        $textField = "can't validate a text field: Correction and Annulation edit it";
+        $message = "can't validate a message: Suite, Retour, Correction and Annulation move between its lines or edit them";
+        yield 'CORRECTION, a text field' => [1, FunctionKey::Correction, "CORRECTION {$textField}"];
+        yield 'ANNULATION, a text field' => [1, FunctionKey::Cancel, "ANNULATION {$textField}"];
+        yield 'CORRECTION, a message' => [2, FunctionKey::Correction, "CORRECTION {$message}"];
+        yield 'ANNULATION, a message' => [2, FunctionKey::Cancel, "ANNULATION {$message}"];
+        yield 'SUITE, a message' => [2, FunctionKey::Next, "SUITE {$message}"];
+        yield 'RETOUR, a message' => [2, FunctionKey::Previous, "RETOUR {$message}"];
+    }
+
+    #[DataProvider('editingKeys')]
+    public function testCantBeValidatedWithAKeyTheGatewayNeverSendsForIt(
+        int $lines,
+        FunctionKey $key,
+        string $error,
+    ): void {
+        $this->expectException(InvalidValueException::class);
+        $this->expectExceptionMessage($error);
+
+        new InputField(new Span(new Position(5, 1), 10), $lines, validWith: [FunctionKey::Send, $key]);
+    }
+
     public function testIsNotMaskedByDefault(): void
     {
         self::assertNull((new InputField(new Span(new Position(5, 1), 10)))->mask);

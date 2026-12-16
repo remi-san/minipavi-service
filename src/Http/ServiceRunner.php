@@ -8,6 +8,7 @@ use MiniPaviService\Client\Client;
 use MiniPaviService\Client\ClientExchange;
 use MiniPaviService\Core\Service;
 use MiniPaviService\Gateway\GatewayResponse;
+use MiniPaviService\Gateway\RefusedRequestException;
 use MiniPaviService\Http\Url\UrlAttribute;
 use Nyholm\Psr7\Response;
 use Psr\Http\Message\ResponseInterface;
@@ -38,8 +39,11 @@ final readonly class ServiceRunner implements RequestHandlerInterface
         $serviceUrl = UrlAttribute::Service->of($request);
         try {
             $exchange = $this->client->exchange($request, $serviceUrl);
+        } catch (RefusedRequestException $e) {
+            // Anyone can send one: not an error of the service (Service::refused())
+            return $this->respondToUnreadable($serviceUrl, $this->service->refused($e));
         } catch (\Throwable $e) {
-            return $this->respondToUnreadable($serviceUrl, $e);
+            return $this->respondToUnreadable($serviceUrl, $this->service->unreadable($e));
         }
         try {
             $gatewayRequest = $exchange->request();
@@ -53,13 +57,13 @@ final readonly class ServiceRunner implements RequestHandlerInterface
     }
 
     /**
-     * The HTTP response for a request the client couldn't read: the service logs the error and
-     * responds to it, through the exchange the client gives for where the request was sent (all
-     * that is known of it); 500 if the client can't give it
+     * The HTTP response for a request the client couldn't read, or refused: the service's
+     * response to it (Service::unreadable(), Service::refused()), through the exchange the
+     * client gives for where the request was sent (all that is known of it); 500 if the client
+     * can't give it
      */
-    private function respondToUnreadable(string $serviceUrl, \Throwable $error): ResponseInterface
+    private function respondToUnreadable(string $serviceUrl, ?GatewayResponse $response): ResponseInterface
     {
-        $response = $this->service->unreadable($error);
         try {
             $exchange = $this->client->unreadable($serviceUrl);
         } catch (\Throwable $e) {

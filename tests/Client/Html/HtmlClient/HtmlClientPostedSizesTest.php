@@ -10,12 +10,17 @@ use MiniPaviService\Client\Html\PostedBound;
 use MiniPaviService\Core\Context\ContextSerializer;
 use MiniPaviService\Core\Service;
 use MiniPaviService\Core\Sessions;
+use MiniPaviService\Gateway\Command\FormCommand;
+use MiniPaviService\Gateway\GatewayResponse;
+use MiniPaviService\Gateway\RefusedRequestException;
 use MiniPaviService\Http\ServiceRunner;
-use MiniPaviService\InvalidValueException;
 use MiniPaviService\Message\FrameworkMessage;
 use MiniPaviService\Message\MessagesXmlParser;
+use MiniPaviService\Minitel\FormField;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\InputForm;
+use MiniPaviService\Minitel\Position;
+use MiniPaviService\Minitel\Span;
 use MiniPaviService\Tests\Support\Http\BrowserPages;
 use MiniPaviService\Tests\Support\Http\HtmlClients;
 use MiniPaviService\Tests\Support\Http\HttpRequests;
@@ -50,7 +55,9 @@ final class HtmlClientPostedSizesTest extends TestCase
     {
         // As Videotex: its size is that of the Videotex, not of its base64
         yield 'the screen' => [static fn(string $bytes) => ['screen' => base64_encode($bytes)], 'screen'];
-        yield 'the input' => [static fn(string $bytes) => ['input' => $bytes], 'input'];
+        // Signed: the size of what is posted, signature included
+        yield 'the input' => [static fn(string $bytes) => ['input' => self::signedOf(\strlen($bytes))], 'input'];
+        yield 'the lines kept' => [static fn(string $bytes) => ['lines' => self::signedOf(\strlen($bytes))], 'lines'];
         // The lines all together, not each one
         yield 'the lines' => [
             static fn(string $bytes) => ['content' => [
@@ -93,7 +100,7 @@ final class HtmlClientPostedSizesTest extends TestCase
     #[DataProvider('namedHiddenValues')]
     public function testAHiddenValueOverTheBoundIsRefused(\Closure $hidden, string $name): void
     {
-        $this->expectException(InvalidValueException::class);
+        $this->expectException(RefusedRequestException::class);
         $this->expectExceptionMessage("Posted {$name} over 32768 bytes: 32769");
 
         HtmlClients::client()->exchange(
@@ -102,7 +109,7 @@ final class HtmlClientPostedSizesTest extends TestCase
         );
     }
 
-    public function testAPagePostedOverTheBoundGetsTheErrorOnABlankPage(): void
+    public function testAPagePostedOverTheBoundGetsTheErrorOnABlankPageLoggedAsAWarning(): void
     {
         $router = Routers::showing(new Vdt('home'));
         $logger = new MemoryLogger();
@@ -123,11 +130,12 @@ final class HtmlClientPostedSizesTest extends TestCase
         );
         // Not drawn over the screen posted: a blank page
         self::assertStringNotContainsString('AAAA', BrowserPages::shownText($html));
-        self::assertSame([LogLevel::ERROR, 'Error serving the request'], [
+        // Anyone can post one: not an error of the service
+        self::assertSame([LogLevel::WARNING, 'Request refused'], [
             $logger->records[0][0] ?? null,
             $logger->records[0][1] ?? null,
         ]);
-        self::assertInstanceOf(InvalidValueException::class, $logger->records[0][2]['exception'] ?? null);
+        self::assertInstanceOf(RefusedRequestException::class, $logger->records[0][2]['exception'] ?? null);
     }
 
     public function testAScreenIsRefusedBeforeItIsDecodedWhenItsBase64IsTooLong(): void
@@ -136,7 +144,7 @@ final class HtmlClientPostedSizesTest extends TestCase
         // base64, which would be read as an empty screen)
         $encoded = str_repeat('A', \strlen(base64_encode(str_repeat(' ', HtmlForm::MAX_POSTED_BYTES))) + 1);
 
-        $this->expectException(InvalidValueException::class);
+        $this->expectException(RefusedRequestException::class);
         $this->expectExceptionMessage('Posted screen over 43692 bytes: 43693');
 
         HtmlClients::client()->exchange(self::posting(['screen' => $encoded]), HtmlClients::SERVICE_URL);
@@ -174,7 +182,7 @@ final class HtmlClientPostedSizesTest extends TestCase
     #[DataProvider('screensDrawingMore')]
     public function testAScreenDrawingMoreCellsThanTheBoundIsRefused(string $screen): void
     {
-        $this->expectException(InvalidValueException::class);
+        $this->expectException(RefusedRequestException::class);
         $this->expectExceptionMessage('Videotex drawing over 32768 cells');
 
         HtmlClients::client()->exchange(self::posting(['screen' => base64_encode($screen)]), HtmlClients::SERVICE_URL);
@@ -182,15 +190,21 @@ final class HtmlClientPostedSizesTest extends TestCase
 
     public function testAPageIsReadWithAsManyLinesAsAFormHasFields(): void
     {
+        $fields = array_map(
+            static fn(int $col) => new FormField("f{$col}", new Span(new Position(1, $col), 1)),
+            range(1, InputForm::MAX_FIELDS),
+        );
+        $page = HtmlClients::page(
+            new GatewayResponse(new Vdt(), self::CONTEXT, new FormCommand(new InputForm($fields))),
+        );
+        $lines = array_fill(0, InputForm::MAX_FIELDS, value: 'x');
+
         $request = HtmlClients::client()
-            ->exchange(self::posting(['content' => array_fill(
-                0,
-                InputForm::MAX_FIELDS,
-                value: '',
-            )]), HtmlClients::SERVICE_URL)
+            ->exchange(HttpRequests::posting('Mozilla/5.0', [], ['content' => $lines]
+            + BrowserPages::posted($page, 'ENVOI')), HtmlClients::SERVICE_URL)
             ->request();
 
-        self::assertSame(array_fill(0, InputForm::MAX_FIELDS, value: ''), $request->content);
+        self::assertSame($lines, $request->content);
     }
 
     public function testAPageWithMoreLinesIsRefused(): void
@@ -198,7 +212,7 @@ final class HtmlClientPostedSizesTest extends TestCase
         // Empty: the lines are bounded by their number too, not only by their bytes
         $lines = array_fill(0, InputForm::MAX_FIELDS + 1, value: '');
 
-        $this->expectException(InvalidValueException::class);
+        $this->expectException(RefusedRequestException::class);
         $this->expectExceptionMessage('Posted 31 values of content, over 30');
 
         HtmlClients::client()->exchange(self::posting(['content' => $lines]), HtmlClients::SERVICE_URL);
@@ -211,6 +225,19 @@ final class HtmlClientPostedSizesTest extends TestCase
      */
     private static function posting(array $hidden): ServerRequestInterface
     {
-        return HttpRequests::posting('Mozilla/5.0', [], ['key' => 'ENVOI', 'context' => self::CONTEXT] + $hidden);
+        return HttpRequests::posting('Mozilla/5.0', [], ['key' => 'ENVOI', 'context' => self::CONTEXT]
+        + $hidden
+        + HtmlClients::signed(self::CONTEXT));
+    }
+
+    /**
+     * A value sealed as the page's (HtmlClients::seal()) to its context, of that many bytes once
+     * sealed
+     */
+    private static function signedOf(int $bytes): string
+    {
+        $seal = HtmlClients::seal();
+
+        return $seal->seal(str_repeat(' ', max(0, $bytes - \strlen($seal->seal('', self::CONTEXT)))), self::CONTEXT);
     }
 }

@@ -12,8 +12,9 @@ use MiniPaviService\Minitel\Position;
 use MiniPaviService\Minitel\Span;
 
 /**
- * The input of HtmlClient's page as JSON, both ways: how HtmlForm posts it back with the page,
- * to show it again when leaving the service is blocked
+ * The input of HtmlClient's page as JSON, both ways: how HtmlForm posts it back with the page
+ * (signed: PageSigner), to hold what is typed to it and to show it again when leaving the
+ * service is blocked; and, without an input, the lines the gateway keeps
  */
 final readonly class HtmlInputJson
 {
@@ -80,6 +81,30 @@ final readonly class HtmlInputJson
             ],
             JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE,
         );
+    }
+
+    /**
+     * The lines kept without an input (HtmlPageState::$lines) from their JSON (encodeLines()),
+     * none if they can't be read
+     *
+     * @return list<string>
+     */
+    public function decodeLines(string $json): array
+    {
+        return PostedValues::of(json_decode($json, associative: true))->texts('lines');
+    }
+
+    /**
+     * The lines kept without an input as JSON, read back by decodeLines()
+     *
+     * @param list<string> $lines
+     *
+     * @throws \JsonException if they can't be written
+     */
+    public function encodeLines(array $lines): string
+    {
+        // As the input's text (encode())
+        return json_encode(['lines' => $lines], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
     }
 
     /**

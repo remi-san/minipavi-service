@@ -99,17 +99,14 @@ final class HtmlClientRequestsTest extends TestCase
                 ),
             ),
         );
-        $form = ['key' => 'ENVOI', 'content' => ['36', '15']] + BrowserPages::hiddenValues($page);
+        $form = ['key' => 'ENVOI', 'content' => ['36']] + BrowserPages::hiddenValues($page);
 
         $exchange = HtmlClients::client()->exchange(
             HttpRequests::posting('Mozilla/5.0', ['route' => 'games'], $form),
             HtmlClients::SERVICE_URL,
         );
 
-        self::assertEquals(
-            new GatewayRequest(FunctionKey::Send, ['36', '15'], '{"route":"menu"}'),
-            $exchange->request(),
-        );
+        self::assertEquals(new GatewayRequest(FunctionKey::Send, ['36'], '{"route":"menu"}'), $exchange->request());
         // With the page posted back: a response leaving the service shows it again, its screen
         // and its input field
         $html = (string) $exchange

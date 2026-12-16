@@ -18,6 +18,7 @@ use MiniPaviService\Core\Sessions;
 use MiniPaviService\Gateway\Command\WaitForKeyCommand;
 use MiniPaviService\Gateway\GatewayRequest;
 use MiniPaviService\Gateway\GatewayResponse;
+use MiniPaviService\Gateway\RefusedRequestException;
 use MiniPaviService\Message\Messages;
 use MiniPaviService\Message\MessagesException;
 use MiniPaviService\Message\MessagesXmlParser;
@@ -72,6 +73,22 @@ final class ServiceErrorsTest extends TestCase
 
         self::assertStringContainsString(RecordingService::errorMessage(), RecordingService::line0($response));
         self::assertSame($failure, $this->service->error());
+        self::assertSame([], $this->service->requests());
+    }
+
+    public function testARequestRefusedIsRespondedToAsAnErrorLoggedAsAWarning(): void
+    {
+        // As ServiceRunner calls it, when its client refuses the request (e.g. a page posted
+        // back by hand)
+        $refusal = new class('Forged page') extends \RuntimeException implements RefusedRequestException {};
+
+        $response = $this->service->service()->refused($refusal);
+
+        self::assertStringContainsString(RecordingService::errorMessage(), RecordingService::line0($response));
+        self::assertSame(
+            [[LogLevel::WARNING, 'Request refused', ['exception' => $refusal]]],
+            $this->service->logger->records,
+        );
         self::assertSame([], $this->service->requests());
     }
 

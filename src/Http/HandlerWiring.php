@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Http;
 
+use MiniPaviService\Core\Context\Signing\ContextSigner;
 use MiniPaviService\Core\Service;
 use MiniPaviService\Http\Dispatch\ConditionalRequestHandler;
 use MiniPaviService\Http\Dispatch\Dispatcher;
@@ -89,13 +90,18 @@ final readonly class HandlerWiring
      * What the Kernel has handle the request: WithUrls, computing the service's URLs with the
      * scheme and host from origin, then the Dispatcher, trying the service's handlers, then
      * its clients (each with its resources), each running this service, and sending the other
-     * requests to the emulator; each logging to logger
+     * requests to the emulator; each logging to logger. The clients are given signer, the
+     * service's, which signs its context (ServiceClient::handlersFor())
      */
-    public function handler(Service $service, Origin $origin, LoggerInterface $logger): RequestHandlerInterface
-    {
+    public function handler(
+        Service $service,
+        ContextSigner $signer,
+        Origin $origin,
+        LoggerInterface $logger,
+    ): RequestHandlerInterface {
         $handlers = $this->handlers;
         foreach ($this->clients as $client) {
-            $handlers = [...$handlers, ...$client->handlersFor($service, $logger)];
+            $handlers = [...$handlers, ...$client->handlersFor($service, $signer, $logger)];
         }
 
         return new WithUrls(

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Client\Html;
 
+use MiniPaviService\Gateway\RefusedRequestException;
 use MiniPaviService\InvalidValueException;
 use MiniPaviService\Message\FrameworkMessage;
 use MiniPaviService\Message\Messages;
@@ -47,6 +48,7 @@ final readonly class HtmlForm
     private const CONTENT = 'content';
     private const CONTEXT = 'context';
     private const INPUT = 'input';
+    private const LINES = 'lines';
     private const SCREEN = 'screen';
 
     // The page around the screen. A field is underlined with its background, as a border
@@ -65,12 +67,16 @@ final readonly class HtmlForm
         CSS;
 
     /**
+     * @param PageSeal $seal signs the page's input, and the lines kept without one, for its
+     *                       context, so that the browser can't change them, nor post them with
+     *                       another context
      * @param Messages $messages the service's: the labels of the keys, and the error leaving it
      * @param HtmlInputJson $inputs how the input is posted back with the page
      * @param Compactor $compactor writes the screen again from what it shows, to post it back
      */
     public function __construct(
         private HtmlRenderer $renderer,
+        private PageSeal $seal,
         private Messages $messages,
         private HtmlInputJson $inputs = new HtmlInputJson(),
         private Compactor $compactor = new Compactor(),
@@ -78,8 +84,9 @@ final readonly class HtmlForm
 
     /**
      * The page showing its screen, with the fields of its input, the keys, and, hidden, its
-     * context, its input and its screen (written again from what it shows) to post back. Without
-     * an input, it posts back its lines as they are, those the gateway still has
+     * context, its input (sealed to the context) and its screen (written again from what it
+     * shows) to post back. Without an input, it posts back its lines, those the gateway still
+     * has, sealed to the context too
      *
      * @param string $serviceUrl URL of the service's script: the page's title, in the browser,
      *                           and where its font is (HtmlPath::Font)
@@ -88,11 +95,19 @@ final readonly class HtmlForm
     {
         $screen = $this->compactor->compact($page->screen);
         $input = $page->input;
+        $context = $page->context;
         $hidden =
-            self::hidden(self::CONTEXT, $page->context)
-            . self::hidden(self::INPUT, $input === null ? '' : $this->inputs->encode($input))
+            self::hidden(self::CONTEXT, $context)
+            . self::hidden(self::INPUT, $this->seal->seal(
+                $input === null ? '' : $this->inputs->encode($input),
+                $context,
+            ))
             . self::hidden(self::SCREEN, base64_encode($screen->toString()))
-            . ($input === null ? self::hiddenLines($page->lines) : '');
+            . (
+                $input === null
+                    ? self::hidden(self::LINES, $this->seal->seal($this->inputs->encodeLines($page->lines), $context))
+                    : ''
+            );
 
         return (
             '<!doctype html><html><head><meta charset="utf-8">'
@@ -126,13 +141,19 @@ final readonly class HtmlForm
     }
 
     /**
-     * What the page posted back with a key; null without a key (e.g. the first request)
+     * What the page posted back with a key; null without a key (e.g. the first request). Its
+     * input is the one sealed to its context, the lines typed held to it, as the gateway holds
+     * them (HtmlInput::typed()); without an input, its lines are the ones sealed to its context
      *
-     * @throws InvalidValueException for a page posted back with a hidden value over
-     *                               MAX_POSTED_BYTES (its screen, before it is decoded too;
-     *                               its input; its lines), with a screen drawing more than
-     *                               MAX_POSTED_CELLS cells, or with more lines than an input
-     *                               has
+     * @throws RefusedPageException for a page posted back with a hidden value over
+     *                              MAX_POSTED_BYTES (its screen, before it is decoded too;
+     *                              its input; its lines), with a screen drawing more than
+     *                              MAX_POSTED_CELLS cells, with more lines than an input
+     *                              has, with a key its input isn't validated with, or with
+     *                              an input, or lines kept, sealed to another context
+     *                              (PageSeal::open())
+     * @throws RefusedRequestException for an input, or lines kept, that the signer didn't
+     *                                 sign, or past their lifetime (PageSigner::verify())
      */
     public function read(ServerRequestInterface $request): ?PostedForm
     {
@@ -142,15 +163,50 @@ final readonly class HtmlForm
             return null;
         }
         $bound = new PostedBound(self::MAX_POSTED_BYTES);
-        $screen = (new DrawingLimit(self::MAX_POSTED_CELLS))->check(new Vdt($bound->base64($form, self::SCREEN)));
-        $input = $bound->text($form, self::INPUT);
+        $screen = self::screen($bound->base64($form, self::SCREEN));
+        $context = $form->text(self::CONTEXT);
+        $input = $this->inputs->decode($this->seal->open($bound->text($form, self::INPUT), $context));
+        $input?->checkValidatedWith($key);
         // No more lines than an input has: a form's fields, or a message's, one per row
-        $lines = $bound->texts($form, self::CONTENT, max(InputForm::MAX_FIELDS, ScreenSize::ROWS));
+        $typed = $bound->texts($form, self::CONTENT, max(InputForm::MAX_FIELDS, ScreenSize::ROWS));
 
         return new PostedForm(
             $key,
-            new HtmlPageState($screen, $this->inputs->decode($input), $form->text(self::CONTEXT), $lines),
+            new HtmlPageState(
+                $screen,
+                $input,
+                $context,
+                $input?->typed($typed) ?? $this->keptLines($bound->text($form, self::LINES), $context),
+            ),
         );
+    }
+
+    /**
+     * The lines kept without an input, as the page posted them back, sealed to its context
+     *
+     * @return list<string>
+     *
+     * @throws RefusedRequestException if the signer didn't sign them, or they are past their
+     *                                 lifetime
+     * @throws RefusedPageException if they were sealed to another context
+     */
+    private function keptLines(string $sealed, string $context): array
+    {
+        return $this->inputs->decodeLines($this->seal->open($sealed, $context));
+    }
+
+    /**
+     * The screen posted back, if it draws no more than MAX_POSTED_CELLS cells (DrawingLimit)
+     *
+     * @throws RefusedPageException if it draws more
+     */
+    private static function screen(string $posted): Vdt
+    {
+        try {
+            return (new DrawingLimit(self::MAX_POSTED_CELLS))->check(new Vdt($posted));
+        } catch (InvalidValueException $e) {
+            throw new RefusedPageException($e->getMessage(), previous: $e);
+        }
     }
 
     /**
@@ -159,16 +215,6 @@ final readonly class HtmlForm
     private static function screenUnder(?HtmlInput $input, Screen $screen): Screen
     {
         return $input?->over($screen) ?? $screen;
-    }
-
-    /**
-     * Lines posted back as they are, as the content, hidden
-     *
-     * @param list<string> $lines
-     */
-    private static function hiddenLines(array $lines): string
-    {
-        return implode('', array_map(static fn(string $line) => self::hidden(self::CONTENT . '[]', $line), $lines));
     }
 
     /**

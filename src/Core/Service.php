@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Core;
 
-use MiniPaviService\Core\Context\RefusedContextException;
 use MiniPaviService\Gateway\GatewayRequest;
 use MiniPaviService\Gateway\GatewayResponse;
+use MiniPaviService\Gateway\RefusedRequestException;
 use MiniPaviService\Gateway\Responder;
 use MiniPaviService\Message\FrameworkMessage;
 use MiniPaviService\Message\Messages;
@@ -31,7 +31,7 @@ final readonly class Service implements Responder
      *                           context
      * @param Messages $messages the service's, for the message of a failed request
      *                           (FrameworkMessage::Error), e.g. MessagesXmlParser::defaults()
-     * @param LoggerInterface $logger where connections, disconnections, refused contexts and
+     * @param LoggerInterface $logger where connections, disconnections, refused requests and
      *                                errors are logged; none by default
      *
      * @throws MessagesException if the messages miss some of the framework's
@@ -47,13 +47,13 @@ final readonly class Service implements Responder
     /**
      * Response to a request of the gateway, null for a disconnection or a background call
      * (nothing to respond to). An error (exception or PHP error) is logged and responded to:
-     * see error(); so is a context refused (see refused())
+     * see error(); so is a request refused, e.g. for its context (see refused())
      */
     public function handle(GatewayRequest $request): ?GatewayResponse
     {
         try {
             return $this->respond($request);
-        } catch (RefusedContextException $e) {
+        } catch (RefusedRequestException $e) {
             return $this->refused($e);
         } catch (\Throwable $e) {
             return $this->error($e);
@@ -70,24 +70,25 @@ final readonly class Service implements Responder
     }
 
     /**
+     * Response to a request refused: its context (forged, expired, unreadable), or what a
+     * client refuses to read (e.g. a page the browser posted back, ServiceRunner), as to one
+     * that failed (error()), but logged as a warning: anyone can send one, so it isn't an
+     * error of the service
+     */
+    public function refused(RefusedRequestException $refusal): ?GatewayResponse
+    {
+        $this->logger->warning('Request refused', ['exception' => $refusal]);
+
+        return $this->errorResponse();
+    }
+
+    /**
      * Response to a request that failed: the error logged, and the error response
      * (errorResponse())
      */
     private function error(\Throwable $error): ?GatewayResponse
     {
         $this->logger->error('Error serving the request', ['exception' => $error]);
-
-        return $this->errorResponse();
-    }
-
-    /**
-     * Response to a request whose context is refused (forged, expired, unreadable), as to one
-     * that failed (error()), but logged as a warning: anyone can send one, so it isn't an
-     * error of the service
-     */
-    private function refused(RefusedContextException $refusal): ?GatewayResponse
-    {
-        $this->logger->warning('Context refused', ['exception' => $refusal]);
 
         return $this->errorResponse();
     }

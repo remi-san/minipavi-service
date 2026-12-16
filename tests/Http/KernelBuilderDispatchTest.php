@@ -11,6 +11,7 @@ use MiniPaviService\Http\Dispatch\ConditionalRequestHandler;
 use MiniPaviService\Http\Dispatch\FromMiniPaviGateway;
 use MiniPaviService\Http\Dispatch\QueryParameterEquals;
 use MiniPaviService\Http\Emulator\EmulatorConfig;
+use MiniPaviService\Http\GivenClient;
 use MiniPaviService\Http\HandlerWiring;
 use MiniPaviService\Http\KernelBuilder;
 use MiniPaviService\Http\KeyContextSigning;
@@ -204,7 +205,7 @@ final class KernelBuilderDispatchTest extends TestCase
                     new ServiceClient(
                         'api',
                         new QueryParameterEquals('api', 'true'),
-                        new MemoryClient(new GatewayRequest(ConnectionCode::Connect)),
+                        new GivenClient(new MemoryClient(new GatewayRequest(ConnectionCode::Connect))),
                     ),
                 ),
             query: 'api=true',
@@ -225,8 +226,12 @@ final class KernelBuilderDispatchTest extends TestCase
         HomeKernels::serve(
             $this->builder
                 ->withContextKey('secret')
-                ->withClient(new ServiceClient('other', new QueryParameterEquals('web', 'true'), $other))
-                ->withClient(new ServiceClient('web', new QueryParameterEquals('web', 'true'), $replacing)),
+                ->withClient(
+                    new ServiceClient('other', new QueryParameterEquals('web', 'true'), new GivenClient($other)),
+                )
+                ->withClient(
+                    new ServiceClient('web', new QueryParameterEquals('web', 'true'), new GivenClient($replacing)),
+                ),
             query: 'web=true',
         );
 
@@ -241,7 +246,7 @@ final class KernelBuilderDispatchTest extends TestCase
         HomeKernels::serve(
             $this->builder
                 ->withContextKey('secret')
-                ->withClient(new ServiceClient('gateway', new FromMiniPaviGateway(), $gateway)),
+                ->withClient(new ServiceClient('gateway', new FromMiniPaviGateway(), new GivenClient($gateway))),
             query: '',
             userAgent: 'MiniPAVI',
         );
@@ -260,8 +265,8 @@ final class KernelBuilderDispatchTest extends TestCase
         HomeKernels::serve(
             $this->builder
                 ->withContextKey('secret')
-                ->withClient(new ServiceClient('1', new QueryParameterEquals('api', 'true'), $first))
-                ->withClient(new ServiceClient('1', new QueryParameterEquals('api', 'true'), $second)),
+                ->withClient(new ServiceClient('1', new QueryParameterEquals('api', 'true'), new GivenClient($first)))
+                ->withClient(new ServiceClient('1', new QueryParameterEquals('api', 'true'), new GivenClient($second))),
             query: 'api=true',
         );
 

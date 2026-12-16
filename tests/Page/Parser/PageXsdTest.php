@@ -125,6 +125,7 @@ final class PageXsdTest extends TestCase
         'form: a field past the last column',
         'input past the last row',
         'masked input of several lines',
+        'input: a key moving between the lines of a message',
         'image on line 0',
         'line of a character shown as two',
         'line of a character shown as three',
@@ -179,7 +180,7 @@ final class PageXsdTest extends TestCase
               <line char="→"/>
               <key row="24" col="30" color="white" bg="blue">Envoi</key>
               <endkey row="23" color="red"/>
-              <input row="20" col="5" length="10" lines="1" validwith="envoi suite retour sommaire repetition guide annulation correction"/>
+              <input row="20" col="5" length="10" lines="1" validwith="envoi suite retour sommaire repetition guide"/>
             </page>
             XML];
         yield 'template' => [<<<'XML'
@@ -355,23 +356,23 @@ final class PageXsdTest extends TestCase
 
     public function testFormKeysAreThoseTheParserTakes(): void
     {
-        $pages = new ParsedPages();
-        $taken = [];
-        foreach (FunctionKey::cases() as $key) {
-            try {
-                $pages->parse(
-                    "<page type=\"static\"><form validwith=\"{$key->xmlName()}\"><input name=\"a\"/></form></page>",
-                );
-            } catch (PageXmlException) {
-                continue;
-            }
-            $taken[] = $key->xmlName();
-        }
-        sort($taken);
         $schemaKeys = self::enumeration('formKey');
         sort($schemaKeys);
 
-        self::assertSame($taken, $schemaKeys);
+        self::assertSame(
+            self::keysTaken('<page type="static"><form validwith="%s"><input name="a"/></form></page>'),
+            $schemaKeys,
+        );
+    }
+
+    public function testInputKeysAreThoseTheParserTakesForATextField(): void
+    {
+        $schemaKeys = self::enumeration('inputKey');
+        sort($schemaKeys);
+
+        // A message takes fewer (Suite and Retour move between its lines): the parser only
+        // checks those
+        self::assertSame(self::keysTaken('<page type="static"><input validwith="%s"/></page>'), $schemaKeys);
     }
 
     public function testElementsAreThoseOfTheParser(): void
@@ -446,5 +447,29 @@ final class PageXsdTest extends TestCase
     private static function enumeration(string $type): array
     {
         return self::schemaValues("//xs:simpleType[@name=\"{$type}\"]//xs:enumeration/@value");
+    }
+
+    /**
+     * The keys the parser takes alone in the validwith of a page, sorted
+     *
+     * @param string $page the page, %s standing for its validwith
+     *
+     * @return list<string>
+     */
+    private static function keysTaken(string $page): array
+    {
+        $pages = new ParsedPages();
+        $taken = [];
+        foreach (FunctionKey::cases() as $key) {
+            try {
+                $pages->parse(\sprintf($page, $key->xmlName()));
+            } catch (PageXmlException) {
+                continue;
+            }
+            $taken[] = $key->xmlName();
+        }
+        sort($taken);
+
+        return $taken;
     }
 }
