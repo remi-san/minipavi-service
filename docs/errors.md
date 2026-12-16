@@ -22,7 +22,8 @@ parent.
 | `Core\Context\Signing\ExpiredContextException` | `\RuntimeException` | a context the signer signed, past its lifetime |
 | `Core\Context\RefusedContextException` | an interface | the three of a context that isn't restored: `UnreadableContextException`, `ForgedContextException`, `ExpiredContextException` (the last two also for an input, or lines kept, that the web client's page posts back unsigned or expired: `ContextPageSigner`) |
 | `Client\Html\RefusedPageException` | `\RuntimeException` | a page the browser posts back that the web client refuses: a hidden value over 32 KB (`HtmlForm::MAX_POSTED_BYTES`), a screen drawing more than 32,768 cells (`HtmlForm::MAX_POSTED_CELLS`), more lines than an input has, a key its input isn't validated with, or an input or lines kept sealed to another context (`PageSeal`) |
-| `Gateway\RefusedRequestException` | an interface | a request refused, as anyone can send one: a `RefusedContextException` or a `RefusedPageException` (logged as a warning, `Request refused`, and responded to with the error response) |
+| `Client\MiniPavi\UnreadableGatewayRequestException` | `\RuntimeException` | a request posted as the gateway's (`MiniPaviCliGateway::read()`) whose body `MiniPaviCli` can't decode: not JSON, or nested deeper than 10 levels; its previous exception is the `\JsonException` saying why |
+| `Gateway\RefusedRequestException` | an interface | a request refused, as anyone can send one: a `RefusedContextException`, a `RefusedPageException` or an `UnreadableGatewayRequestException` (logged as a warning, `Request refused`, and responded to with the error response) |
 
 A mistake in the service's code that the framework finds is a `\LogicException`, not one of
 these: it is fixed in the code, not caught. It is found at boot for two display elements of
