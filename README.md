@@ -322,7 +322,10 @@ KernelBuilder::for($router, $messages)
       cells (`HtmlForm::MAX_POSTED_CELLS`, `DrawingLimit`), each character, repetition of a
       REP and space of a CAN counted, as a REP draws up to 63 characters and a CAN up to 40
       spaces in 2 bytes; text of 32 KB is read. A real page posts far less: about a
-      screen's worth, as it is written again.
+      screen's worth, as it is written again. In roll mode, a screen showing half a tall
+      character a scroll split is written with the scrolls between its characters: a few
+      bytes a scrolled row in use, but a screen contrived to scroll before each of its
+      characters can take about 32 KB, and so be refused.
 
     **What the browser posts is held to the input the service asked for**, as the gateway
     holds what a Minitel sends (MiniPavi 1.6.1, `MiniPavi::receiveFromUser()`): a controller
@@ -1374,7 +1377,11 @@ echo Screen::of($moved)->preview();              // the screen, as text
   REP after it would draw again, the characters are written where they were drawn instead,
   then scrolled as they were (LF on row 24, VT on row 1, in roll mode set for these only):
   as far up and down as the screen scrolled after each, which splits or takes off what it
-  did, then to where it is. It is not for content sent to a Minitel: of the bytes sent as
+  did, then to where it is. That is still bounded by the screen, but not by about a
+  screen's worth: each character drawn at another scroll costs the scrolls to it (the roll
+  mode set, a positioning, up to 23 LF or VT, page mode set again), so a full screen drawn
+  a character per scroll can take about 32 KB, where written as it shows it takes about
+  1 KB. It is not for content sent to a Minitel: of the bytes sent as
   they are, which the screen model doesn't draw, it keeps only the last cursor visibility
   (CON or COF) and scrolling (`Minitel\Scroll`), so that the modes a response after it is
   drawn in on a Minitel stay the same; the other PRO sequences, the whole screen and row

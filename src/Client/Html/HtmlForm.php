@@ -31,7 +31,10 @@ final readonly class HtmlForm
      * lines all together, which are also no more than an input has. What the browser posts
      * may be anything, and the screen is parsed again to draw the next page; a real page posts far
      * less (a screen written again from what it shows, about a screen's worth: Compactor; an
-     * input of 30 fields at most)
+     * input of 30 fields at most). In roll mode, a screen showing half a tall character a
+     * scroll split is written with the scrolls between its characters (StillShownWriter):
+     * still bounded by the screen, a few bytes a scrolled row in use, but a screen contrived
+     * to scroll before each of its characters can take about 32 KB, so isn't sure to be read
      */
     public const MAX_POSTED_BYTES = 32 * 1024;
 

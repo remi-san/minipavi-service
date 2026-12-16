@@ -31,7 +31,11 @@ use MiniPaviService\Vdt\Videotex;
  * scroll split, which a Minitel can't draw on its own, or once a scroll took off the screen
  * the last character drawn, which a REP draws again, they are written where they were drawn
  * instead, with the scrolls that moved, split or took them off (ShownCharacters::replayWith(),
- * in roll mode set for these only). Scrolling is set once the cursor is put back.
+ * in roll mode set for these only). Scrolling is set once the cursor is put back. That is
+ * bounded by the screen too, but up to about 32 KB rather than about a screen's worth: each
+ * character drawn at another scroll costs the scrolls to it (roll mode set, a positioning, up
+ * to ROWS - 1 LF or VT, page mode set again), which a screen drawn a character per scroll
+ * pays for each.
  *
  * Its size is bounded by the screen, not by what the content draws, but for one case: the
  * cursor can only be put back by drawing when its zone is masked or underlined
