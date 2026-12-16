@@ -59,7 +59,7 @@ and say so in the PR when you depart from the issue.
 - **Tests check behaviour, not implementation**: what a user, a service or the screen sees,
   through the public API. Never loosen `assertSame` to `assertEquals` to make a test pass.
 - **The MiniPavi emulator is the spec** for what a Minitel shows. When a change depends on
-  it, probe it (see the README and the minipavi-stack checkout next to this repository)
+  it, probe it (see the emulator in `docs/service.md` and the minipavi-stack checkout next to this repository)
   rather than guess, and say what you saw.
 - **Layers.** `mago guard` enforces which namespaces each may use (`mago.toml`). Don't widen
   a rule to make a use pass: fix the design, or report why the rule should change.

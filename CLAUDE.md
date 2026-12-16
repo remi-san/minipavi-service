@@ -4,10 +4,14 @@
 
 **`remi-san/minipavi-service`**: a PHP 8.2 library (namespace `MiniPaviService`) for writing
 Minitel services behind a MiniPavi gateway. It provides XML pages and templates, controllers,
-routing, the user context, and Videotex (`.vdt`) handling. Its README (`README.md`) documents
-the API and the page XML format. Keep the README up to date when behaviour or the XML format
-changes, and the XML Schemas (`schema/page.xsd`, `schema/messages.xsd`) when the XML formats
-change. `bin/minipavi` is its command line (`lint`, `preview`, `vdt-offset`), `vendor/bin/minipavi`
+routing, the user context, and Videotex (`.vdt`) handling. Its docs are for developers
+writing a service: a short `README.md` (what it is, installing, starting a service), and one
+page per topic in `docs/` (`docs/README.md` is the index; the API, the page XML format in
+`docs/pages.md`...). What only matters to people working on the framework (layers and
+namespaces, checks, coverage and mutation testing, golden files, CI) is in `CONTRIBUTING.md`.
+Keep the page of `docs/` on the topic up to date when behaviour or the XML format changes,
+`CONTRIBUTING.md` when the framework's internals or checks change, and the XML Schemas
+(`schema/page.xsd`, `schema/messages.xsd`) when the XML formats change. `bin/minipavi` is its command line (`lint`, `preview`, `vdt-offset`), `vendor/bin/minipavi`
 in a service.
 
 It is on [Packagist](https://packagist.org/packages/remi-san/minipavi-service), and versioned

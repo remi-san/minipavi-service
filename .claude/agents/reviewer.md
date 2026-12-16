@@ -38,7 +38,8 @@ whole diff (`git diff main...`), then the code around it.
    Also SOLID, cohesion, and simpler designs that do the same.
 5. **The checks pass**: `php -l` on the changed files, `composer cs`, `composer analyse`,
    `composer test`, `composer coverage`. Run them yourself; don't trust the PR body.
-6. **Docs and conventions**: README, `schema/*.xsd` and PHPDoc updated where behaviour or the
+6. **Docs and conventions**: the docs (`README.md`, the `docs/` page on the topic,
+   `CONTRIBUTING.md`), `schema/*.xsd` and PHPDoc updated where behaviour or the
    XML format changed; commits follow the Karma convention, each doing one thing; the PR body
    says which checks ran and ends with `Closes #<n>`.
 
