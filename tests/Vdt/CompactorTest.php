@@ -60,6 +60,8 @@ use MiniPaviService\Vdt\Writing\DrawnCharacter;
 use MiniPaviService\Vdt\Writing\DrawnSoFar;
 use MiniPaviService\Vdt\Writing\KeptModes;
 use MiniPaviService\Vdt\Writing\RestorablePoint;
+use MiniPaviService\Vdt\Writing\ScrollRange;
+use MiniPaviService\Vdt\Writing\Scrolls;
 use MiniPaviService\Vdt\Writing\ShownCells;
 use MiniPaviService\Vdt\Writing\ShownCharacters;
 use MiniPaviService\Vdt\Writing\SplitCells;
@@ -79,6 +81,8 @@ use Random\Randomizer;
 #[CoversClass(StillShownWriter::class)]
 #[CoversClass(DrawnCharacter::class)]
 #[CoversClass(DrawnSoFar::class)]
+#[CoversClass(Scrolls::class)]
+#[CoversClass(ScrollRange::class)]
 #[CoversClass(ShownCells::class)]
 #[CoversClass(SplitCells::class)]
 #[CoversClass(ShownCharacters::class)]
@@ -325,6 +329,18 @@ final class CompactorTest extends TestCase
             new Vdt("\x0D\x0AL3"),
         ];
         yield 'in roll mode' => [new Vdt(Scroll::On->sequence() . "\x1F\x58\x41L1"), new Vdt("\x0D\x0AL2")];
+        yield 'the last character scrolled off by a screen, repeated' => [
+            new Vdt(Scroll::On->sequence() . "\x1F\x41\x41X\x1F\x58\x41" . str_repeat("\x0A", times: 40)),
+            new Vdt("\x12\x42"),
+        ];
+        yield 'the last character scrolled off down by a screen, repeated' => [
+            new Vdt(Scroll::On->sequence() . "\x1F\x58\x41X\x1F\x41\x41" . str_repeat("\x0B", times: 40)),
+            new Vdt("\x12\x42"),
+        ];
+        yield 'a tall character split, drawn over' => [
+            new Vdt("\x1F\x42\x41\x1BMAB" . Scroll::On->sequence() . "\x1F\x58\x41\x0A"),
+            new Vdt("\x1F\x41\x42x\x0A\x0A"),
+        ];
         yield 'the last character scrolled off, repeated' => [
             new Vdt(Scroll::On->sequence() . "\x1F\x41\x41X\x1F\x58\x41\x0A"),
             new Vdt("\x12\x42"),
@@ -387,15 +403,17 @@ final class CompactorTest extends TestCase
      * (CON or COF) and the last scrolling, after the cursor put back (whose LF would scroll)
      */
     /**
-     * In roll mode, what scrolled is written where it shows, compactly; only a scroll that
-     * splits a tall character, or takes the last character drawn off the screen, keeps the
-     * content after it as it is (StillShownWriter)
+     * In roll mode, what scrolled is written where it shows, compactly; while the screen shows
+     * a tall character a scroll split, or once a scroll took the last character drawn off the
+     * screen, it is written where it was drawn, then scrolled as it was, in roll mode set for
+     * that only (StillShownWriter)
      *
      * @return iterable<string, array{string, string}> the content, and what it is written as
      */
     public static function scrolledContents(): iterable
     {
         $roll = Scroll::On->sequence();
+        $page = Scroll::Off->sequence();
         yield 'scrolled up, the last character still shown' => [
             "{$roll}\x1F\x58\x41AB\x0D\x0A",
             "\x1F\x57\x41AB\x1F\x58\x41{$roll}",
@@ -426,31 +444,95 @@ final class CompactorTest extends TestCase
             "\x1F\x58\x41\x1BM\x0AA\x1E\x41\x0C\x1F\x42\x41B\x1F\x58\x41{$roll}",
         ];
         // Its bottom half on row 24, its top half on row 23, which moves to row 24; B drawn
-        // after it, still shown
+        // after it, still shown: both written as drawn, then scrolled down (VT on row 1)
         yield 'a tall character scrolled down, split' => [
             "{$roll}\x1F\x58\x41\x1BMA\x1F\x43\x41B\x1F\x41\x41\x0B",
-            "\x1F\x58\x41\x1BMA\x1F\x43\x41B\x1F\x41\x41{$roll}\x0B",
+            "\x1F\x58\x41\x1BMA\x1F\x43\x41B{$roll}\x1F\x41\x41\x0B{$page}\x1F\x41\x41{$roll}",
         ];
         // Its bottom half, split, drawn over: written again as the screen shows it
         yield 'the half of a split tall character drawn over' => [
             "{$roll}\x1F\x43\x41\x1BMA\x1F\x58\x41\x0A\x0A\x1F\x41\x41Z",
             "\x1F\x41\x41Z\x1F\x41\x42{$roll}",
         ];
-        // Drawn after a scroll, moved by another, then split by a third: kept as it is from
-        // the positioning before that one
+        // Drawn after a scroll, moved by another, then split by a third: written as drawn,
+        // then scrolled by both (LF on the last row); not by the one before it was drawn
         yield 'a tall character moved, then split' => [
             "{$roll}\x1F\x58\x41\x0A\x1F\x43\x41\x1BMA\x1F\x58\x41\x0A\x0A",
-            "\x1F\x42\x41\x1BMA\x1F\x58\x41{$roll}\x0A",
+            "\x1F\x43\x41\x1BMA{$roll}\x1F\x58\x41\x0A\x0A{$page}\x1F\x58\x41{$roll}",
         ];
         // On row 2, A's top half, which moves whole to row 1, then B's bottom half, split
         yield 'a tall character split after one that is not' => [
             "{$roll}\x1F\x43\x41\x1BMA\x1F\x42\x43\x1BMB\x1F\x58\x41\x0A",
-            "\x1F\x43\x41\x1BMA\x1F\x42\x43\x1BMB\x1F\x58\x41{$roll}\x0A",
+            "\x1F\x43\x41\x1BMA\x1F\x42\x43\x1BMB{$roll}\x1F\x58\x41\x0A{$page}\x1F\x58\x41{$roll}",
         ];
-        // Kept as it is from the positioning before the scroll
+        // A tall character split, then one drawn: drawn after the scroll that split it
+        yield 'a tall character split, then one drawn' => [
+            "\x1F\x42\x41\x1BMAB{$roll}\x1F\x58\x41\x0A\x1F\x58\x41x",
+            "\x1F\x42\x41\x1BMAB{$roll}\x1F\x58\x41\x0A{$page}x\x1F\x58\x42{$roll}",
+        ];
+        // Split, then moved back down, its bottom half on row 2 under an empty row 1: drawn,
+        // then scrolled up and back down before B, drawn where the screen hadn't scrolled
+        yield 'a tall character split, then scrolled back' => [
+            "{$roll}\x1F\x42\x41\x1BMA\x1F\x58\x41\x0A\x1F\x41\x41\x0B\x1F\x45\x41B",
+            "\x1F\x42\x41\x1BMA{$roll}\x1F\x58\x41\x0A\x1F\x41\x41\x0B{$page}\x1F\x45\x41B\x1F\x45\x42{$roll}",
+        ];
+        // Scrolled up, down 2, then up, before B: as far each way, the farthest down first
+        yield 'a tall character split, then scrolled both ways' => [
+            "{$roll}\x1F\x42\x41\x1BMA\x1F\x58\x41\x0A\x1F\x41\x41\x0B\x0B\x1F\x58\x41\x0A\x1F\x45\x41B",
+            "\x1F\x42\x41\x1BMA{$roll}\x1F\x41\x41\x0B\x1F\x58\x41\x0A\x0A\x1F\x41\x41\x0B{$page}\x1F\x45\x41B\x1F\x45\x42{$roll}",
+        ];
+        // Split, then scrolled down 3 and up 1 before B, drawn lower than A: as far each way,
+        // the farthest up first
+        yield 'a tall character split, then scrolled down further' => [
+            "{$roll}\x1F\x42\x41\x1BMA\x1F\x58\x41\x0A\x1F\x41\x41\x0B\x0B\x0B\x1F\x58\x41\x0A\x1F\x45\x41B",
+            "\x1F\x42\x41\x1BMA{$roll}\x1F\x58\x41\x0A\x1F\x41\x41\x0B\x0B\x0B\x1F\x58\x41\x0A{$page}\x1F\x45\x41B\x1F\x45\x42{$roll}",
+        ];
+        // B drawn once the screen scrolled down, then A split as both scroll up: A written,
+        // scrolled down for B, then both scrolled up
+        yield 'a tall character split after one drawn lower' => [
+            "{$roll}\x1F\x42\x41\x1BMA\x1F\x41\x41\x0B\x1F\x45\x41B\x1F\x58\x41\x0A\x0A",
+            "\x1F\x42\x41\x1BMA{$roll}\x1F\x41\x41\x0B{$page}\x1F\x45\x41B{$roll}\x1F\x58\x41\x0A\x0A{$page}\x1F\x58\x41{$roll}",
+        ];
+        // A zone moved up with its row: the space drawn in it after the scroll isn't its
+        // delimiter
+        yield 'a tall character split, a zone scrolled with it' => [
+            "{$roll}\x1F\x42\x41\x1BMA\x1F\x45\x41\x1BQ x\x1F\x58\x41\x0A\x1F\x44\x43 ",
+            "\x1F\x42\x41\x1BMA\x1F\x45\x41\x1BQ x{$roll}\x1F\x58\x41\x0A{$page}\x1F\x44\x43 \x1F\x44\x44{$roll}",
+        ];
+        // Row 0 doesn't scroll: S drawn between A and B as the screen is, without scrolls
+        yield 'a tall character split, row 0 drawn after it' => [
+            "{$roll}\x1F\x43\x41\x1BMA\x1F\x58\x41\x0A\x1F\x40\x41S\x1F\x43\x45\x1BMB\x1F\x58\x41\x0A",
+            "\x1F\x43\x41\x1BMA\x1F\x40\x41S{$roll}\x1F\x58\x41\x0A{$page}\x1F\x43\x45\x1BMB{$roll}\x1F\x58\x41\x0A{$page}\x1F\x58\x41{$roll}",
+        ];
+        yield 'a tall character split, row 0 drawn before it' => [
+            "\x1F\x40\x41S{$roll}\x1F\x43\x41\x1BMA\x1F\x58\x41\x0A\x0A",
+            "\x1F\x40\x41S\x1F\x43\x41\x1BMA{$roll}\x1F\x58\x41\x0A\x0A{$page}\x1F\x58\x41{$roll}",
+        ];
+        // The last character drawn, which a REP draws again, scrolled off with 30 LF: written,
+        // then scrolled off with as many rows as the screen has (issue #349)
+        yield 'the last character scrolled off' => [
+            "{$roll}\x1F\x41\x41X\x1F\x58\x41" . str_repeat("\x0A", times: 30),
+            "\x1F\x41\x41X{$roll}\x1F\x58\x41" . str_repeat("\x0A", times: 24) . "{$page}\x1F\x58\x41{$roll}",
+        ];
+        // Scrolled off down, with VT: as many rows down (VT on row 1)
+        yield 'the last character scrolled off down' => [
+            "{$roll}\x1F\x58\x41X\x1F\x41\x41" . str_repeat("\x0B", times: 30),
+            "\x1F\x58\x41X{$roll}\x1F\x41\x41" . str_repeat("\x0B", times: 24) . "{$page}\x1F\x41\x41{$roll}",
+        ];
+        // Scrolled down once before it was drawn, then again, which scrolls it off the last row
+        yield 'the last character scrolled off down, the screen scrolled there before' => [
+            "{$roll}\x1F\x41\x41\x0B\x1F\x58\x41\x0A\x1F\x58\x41D\x1F\x41\x41\x0B\x1F\x58\x41\x0A",
+            "\x1F\x58\x41D{$roll}\x1F\x41\x41\x0B\x1F\x58\x41\x0A{$page}\x1F\x58\x41{$roll}",
+        ];
+        // Scrolled off with fewer rows: with as many
+        yield 'the last character scrolled off with 3 LF' => [
+            "{$roll}\x1F\x41\x41X\x1F\x58\x41\x0A\x0A\x0A",
+            "\x1F\x41\x41X{$roll}\x1F\x58\x41\x0A\x0A\x0A{$page}\x1F\x58\x41{$roll}",
+        ];
+        // Its top half on row 0 stays, its bottom half scrolls off
         yield 'a tall character on row 1 split' => [
             "\x1F\x58\x41\x1BM\x0AA{$roll}\x1F\x58\x41\x0A",
-            "\x1F\x58\x41\x1BM\x0AA\x1F\x58\x41{$roll}\x0A",
+            "\x1F\x58\x41\x1BM\x0AA{$roll}\x1F\x58\x41\x0A{$page}\x1F\x58\x41{$roll}",
         ];
     }
 
@@ -506,6 +588,50 @@ final class CompactorTest extends TestCase
             ['Message', 'Page', '5'],
             array_map(static fn(int $row) => rtrim(Screen::of($screen)->line($row)), [0, 1, 5]),
         );
+    }
+
+    /**
+     * Content that leaves the screen showing what no character written where it shows can
+     * draw, in roll mode, then goes on scrolling or drawing: its rewrite is no longer as it
+     * does so longer (issue #349)
+     *
+     * @return iterable<string, array{string, string}> the content, then what it goes on with
+     */
+    public static function unwritableScreens(): iterable
+    {
+        $roll = Scroll::On->sequence();
+        // A full screen, scrolled off with the last character drawn, which a REP draws again
+        yield 'the last character scrolled off' => [
+            "\x1F\x41\x41" . str_repeat('A', times: 959) . "{$roll}\x1F\x58\x41",
+            "\x0A",
+        ];
+        // A tall title on row 2, its top half scrolled off, then a character drawn at each key
+        yield 'a tall title split' => ["\x0C\x1F\x42\x41\x1BMTitle{$roll}\x1F\x58\x41\x0A", "\x1F\x58\x41x"];
+        // A tall title scrolled down, its bottom half off the last row
+        yield 'a tall title split, scrolled down' => [
+            "\x0C\x1F\x58\x41\x1BMTitle{$roll}\x1F\x41\x41\x0B",
+            "\x1F\x41\x41x",
+        ];
+        // A tall title on row 1, its top half on row 0 staying as its bottom half scrolls off
+        yield 'a tall title on row 1 split' => [
+            "\x0C\x1F\x58\x41\x1BM\x0ATitle{$roll}\x1F\x58\x41\x0A",
+            "\x1F\x58\x41x",
+        ];
+    }
+
+    #[DataProvider('unwritableScreens')]
+    public function testDoesntGrowWhileNoCharacterCanBeWrittenWhereItShows(string $content, string $more): void
+    {
+        $sizes = [];
+        foreach ([30, 100, 300] as $times) {
+            $vdt = new Vdt($content . str_repeat($more, $times));
+            $compact = (new Compactor())->compact($vdt);
+
+            self::assertEquals(Screen::of($vdt), Screen::of($compact));
+            $sizes[] = \strlen($compact->toString());
+        }
+
+        self::assertSame(array_fill(start_index: 0, count: 3, value: $sizes[0]), $sizes);
     }
 
     /**

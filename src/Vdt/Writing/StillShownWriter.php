@@ -27,18 +27,18 @@ use MiniPaviService\Vdt\Videotex;
  *
  * In roll mode, the characters drawn move with their rows as the screen scrolls (ShownCells):
  * each is written where it shows at the point the content is written from, and the content
- * after it, as it is, scrolls them as it did. Scrolling is set once the cursor is put back.
+ * after it, as it is, scrolls them as it did. While the screen shows half a tall character a
+ * scroll split, which a Minitel can't draw on its own, or once a scroll took off the screen
+ * the last character drawn, which a REP draws again, they are written where they were drawn
+ * instead, with the scrolls that moved, split or took them off (ShownCharacters::replayWith(),
+ * in roll mode set for these only). Scrolling is set once the cursor is put back.
  *
- * Its size is bounded by the screen, not by what the content draws, but for two cases: the
+ * Its size is bounded by the screen, not by what the content draws, but for one case: the
  * cursor can only be put back by drawing when its zone is masked or underlined
  * (CursorSnapshot::isRestorable()), so the content after the last point where it isn't is kept
  * as it is, written after the cursor put back as it was at that point. That lasts until the
- * next positioning, which a page makes at each key. And what was drawn can't be written as
- * the screen shows it while it shows a character a scroll split, or once a scroll took the
- * last character drawn off the screen (ShownCells::isWritable()): the content is kept as it
- * is from before, until the character is drawn over or scrolled off, or a character is
- * drawn. A sequence the end of the content cuts is kept so too, for what is drawn after it to
- * complete it.
+ * next positioning, which a page makes at each key. A sequence the end of the content cuts is
+ * kept so too, for what is drawn after it to complete it.
  *
  * The other bytes sent as they are (PRO sequences but scrolling, whole screen or row
  * attributes, redefined characters...) are left out: it draws the same screen as the content in
@@ -93,7 +93,7 @@ final class StillShownWriter implements CursorListener
             $output->clear();
             $zones->clear();
         }
-        $writer->cells->charactersAt($point->drawn)->writeWith($output, $zones);
+        $writer->cells->writeAt($point->drawn, $output, $zones);
         // After the cursor, as setting scrolling first would make its LF scroll
         $output->restoreCursor($point->cursor);
         $output->raw($point->modes->toString());
@@ -157,12 +157,11 @@ final class StillShownWriter implements CursorListener
     }
 
     /**
-     * Keeps the point as the last one where the cursor is restorable, if it is, and what was
-     * drawn writable (ShownCells::isWritable())
+     * Keeps the point as the last one where the cursor is restorable, if it is
      */
     public function cursorAt(int $length, CursorSnapshot $cursor): void
     {
-        if (!$cursor->isRestorable() || !$this->cells->isWritable()) {
+        if (!$cursor->isRestorable()) {
             return;
         }
         $this->restorable = new RestorablePoint($length, $cursor, $this->cells->soFar(), $this->modes);

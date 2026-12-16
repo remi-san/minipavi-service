@@ -7,10 +7,10 @@ namespace MiniPaviService\Vdt\Writing;
 use MiniPaviService\Vdt\Screen\CursorSnapshot;
 
 /**
- * A point of content where the cursor is restorable (CursorSnapshot::isRestorable()), and what
- * was drawn writable (ShownCells::isWritable()), from which StillShownWriter writes the
- * content again: what was drawn before it, the cursor and the modes there, then the content
- * after it as it is. Immutable.
+ * A point of content where the cursor is restorable (CursorSnapshot::isRestorable()), from
+ * which StillShownWriter writes the content again: what was drawn before it
+ * (ShownCells::writeAt()), the cursor and the modes there, then the content after it as it
+ * is. Immutable.
  *
  * @internal
  */

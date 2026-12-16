@@ -90,6 +90,34 @@ final readonly class DrawnCharacter
     }
 
     /**
+     * Writes it again where it was drawn, with writer, in zones (writeWith()), once the screen
+     * is scrolled (ScrollRange::scrollTo()) from where the one written before it was drawn
+     * (previous; null if none), as far as the screen went after that one only, to where it
+     * was when this one was drawn. Row 0 doesn't scroll, so one on row 0 is written as the
+     * screen is, and isn't one the next is scrolled from
+     *
+     * @return ?ScrollRange where this one was drawn, and how far the screen went after it
+     *                      (Scrolls::rangeOf()), for the next one; previous for one on row 0
+     */
+    public function replayWith(
+        Writer $writer,
+        Zones $zones,
+        Scrolls $scrolls,
+        int $number,
+        ?ScrollRange $previous,
+    ): ?ScrollRange {
+        if ($this->position->row === 0) {
+            $this->writeWith($writer, $zones);
+            return $previous;
+        }
+        $range = $scrolls->rangeOf($number, $this->scrolled);
+        $previous?->scrollTo($range, $writer, $zones);
+        $this->writeWith($writer, $zones);
+
+        return $range;
+    }
+
+    /**
      * Writes it with writer, in the zone the cells written before it on its row leave
      * (zones, which it is drawn in too)
      */
