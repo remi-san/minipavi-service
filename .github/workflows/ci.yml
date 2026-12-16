@@ -121,6 +121,8 @@ jobs:
             code:
               - '**'
               - '!README.md'
+              - '!CONTRIBUTING.md'
+              - '!docs/**'
               - '!CLAUDE.md'
               - '!.claude/**'
               - '!bin/**'

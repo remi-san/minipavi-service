@@ -80,10 +80,10 @@ the tests don't notice (escaped, listed in `build/infection/infection.log`) is a
 or code nothing needs. It gives the Mutation Score Indicator (MSI, the share of mutants
 noticed) and the covered MSI (among the mutants of covered code), and fails when either is
 below its minimum in `infection.json5`, fixed at 95%. CI runs it on the pull requests and
-the pushes to `main` that change code: any file but the docs (`README.md`), the Claude files
-(`CLAUDE.md`, `.claude/`), and those neither Infection nor the tests read (`bin/`, `tools/`,
-`stubs/`, `mago.toml`, `composer-require-checker.json`, `.github/dependabot.yml`,
-`.gitignore`). It runs the tests without `UPDATE_GOLDEN`, so it never writes the golden files.
+the pushes to `main` that change code: any file but the docs (`README.md`, `docs/`,
+`CONTRIBUTING.md`), the Claude files (`CLAUDE.md`, `.claude/`), and those neither Infection
+nor the tests read (`bin/`, `tools/`, `stubs/`, `mago.toml`, `composer-require-checker.json`,
+`.github/dependabot.yml`, `.gitignore`). It runs the tests without `UPDATE_GOLDEN`, so it never writes the golden files.
 
 ## Tests
 
