@@ -1,0 +1,48 @@
+name: Release notes
+
+# Whether the release notes will list a pull request's changes once each, and its breaking
+# changes whole (.github/release-notes/check.cjs): it parses the PR's commits, and its merge
+# commit (its title), with release-please itself, at the version the release workflow runs.
+# It runs on the PR, not on the release PR: CI doesn't run there, and the commits are on main
+# by then, too late to reword them. `edited` runs it again when the PR's title or body
+# changes. The title of Dependabot's PRs isn't checked: it is their commit's chore(...)
+# subject, which the notes hide
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Release notes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The PR's commits, from its base
+          fetch-depth: 0
+
+      # release-please as the release workflow's action bundles it: the action's own locked
+      # dependencies, at the commit release-please.yml pins (Dependabot updates it there)
+      - name: Install release-please
+        run: |
+          ref=$(sed -n 's|.*uses: googleapis/release-please-action@\([0-9a-f]\{40\}\).*|\1|p' .github/workflows/release-please.yml)
+          mkdir "$RUNNER_TEMP/release-please-action"
+          cd "$RUNNER_TEMP/release-please-action"
+          for file in package.json package-lock.json; do
+            curl -fsSL -o "$file" "https://raw.githubusercontent.com/googleapis/release-please-action/$ref/$file"
+          done
+          npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+
+      - name: Check the commits and the title
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_HEAD: ${{ github.event.pull_request.head.label }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          RANGE: ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}
+        run: node .github/release-notes/check.cjs "$RUNNER_TEMP/release-please-action/node_modules/release-please" "$RANGE"

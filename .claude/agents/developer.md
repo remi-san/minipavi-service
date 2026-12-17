@@ -31,7 +31,8 @@ the answer.
    project, which CI runs). Leave the minimums as they are (99% of lines, 95% of MSI). Once the PR is pushed, also read
    CI's Mutation testing job (`gh pr checks <n>`, and its log for the escaped mutants).
    Nothing changed in a behaviour's lines may escape mutation.
-5. Push and open the PR against `main` (`gh pr create`). Its body states what changed and
+5. Push and open the PR against `main` (`gh pr create`), titled `#<n>: <subject>`, never with
+   a Karma subject (see CLAUDE.md, step 5). Its body states what changed and
    why, the decisions you made, which checks ran and which didn't, and ends with
    `Closes #<n>`. Never merge it.
 
