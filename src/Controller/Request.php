@@ -35,7 +35,8 @@ final readonly class Request
      *                  key (GatewayRequest::keyOf(), e.g. DIRECT after a CallMode::Direct
      *                  call). A controller can't tell these cases apart by the key.
      * @param list<string> $content text typed, one string per line of the input field
-     * @param Terminal $terminal where the user connects from, and how
+     * @param Terminal $terminal where the user connects from, and how, as the request claims
+     *                          it (see Terminal)
      */
     public function __construct(
         public State $state,

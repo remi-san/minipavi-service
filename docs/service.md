@@ -243,6 +243,16 @@ an older context of their own session, undoing what a controller kept since. It 
 encrypted either: its routes, states and parameters can be read. The context is for navigation state only (where the user is, the
 page of a list, a search): anything a user mustn't undo or see (authentication, payment,
 quotas) belongs in the service's own storage.
+**Nor is the terminal checked**: the request's `Terminal` (`$request->terminal`, its
+`$remoteAddr`, `isAdapter()` and `isTelnetOrPhone()`) is what the request claims. A request
+is the gateway's when its `User-Agent` names `MiniPAVI` (`FromMiniPaviGateway`, see
+[`Dispatcher`](#who-handles-a-request-dispatcher)), and its terminal is read from its body as
+posted (`PAVI.remoteAddr`, `typesocket`, `versionminitel`): MiniPavi doesn't authenticate
+the gateway to the services, so anyone can post a request with `User-Agent: MiniPAVI` and
+any address. Use it to display a page for the terminal, or to show the address, not for
+access control (banning, rate-limiting or allow-listing users by address), unless the
+operator lets only the gateway reach the service (a firewall or a reverse proxy letting its
+address alone through), which the framework doesn't do.
 
 ## Clients
 

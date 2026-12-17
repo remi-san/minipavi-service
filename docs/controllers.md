@@ -25,12 +25,13 @@ Each is the controller of a route, added to the router in `public/index.php` (se
   (`$page->inputValues($request->content)->get('name')`, see below). It is raw, as
   received: nothing bounds it to the page's input, since anyone can post a request
   directly, so read it through `inputValues()`, and validate it, as the service must
-
-## Responses
-
   anyway;
 - `$terminal`: where the user connects from (`$remoteAddr`), and how: `isAdapter()` (an
-  ESP32 or Minimit adapter, whose function keys need Shift) and `isTelnetOrPhone()`.
+  ESP32 or Minimit adapter, whose function keys need Shift) and `isTelnetOrPhone()`. It is
+  what the request claims, as `$content` is, so it isn't for access control (see
+  [The context and its secret](service.md#the-context-and-its-secret)).
+
+## Responses
 
 Each response is built from its own class, in `Controller\Response\`:
 
