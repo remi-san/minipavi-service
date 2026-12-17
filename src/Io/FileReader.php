@@ -13,7 +13,8 @@ namespace MiniPaviService\Io;
 interface FileReader
 {
     /**
-     * Content of the file (or of a stream, e.g. php://stdin); null if it can't be read
+     * Content of the file (or of a stream, e.g. php://stdin); null if it can't be read: missing,
+     * unreadable, a folder, or a path with a NUL byte
      */
     public function read(string $file): ?string;
 }

@@ -64,8 +64,9 @@ the file and line. `schema/messages.xsd` describes messages files.
 `PageXmlParser` (pages and their `.vdt` files, through `PageFiles`), `MessagesXmlParser`
 (messages files, the framework's included) and `HtmlFont` (the font of the HTML client)
 read files through an `Io\FileReader`: `read($file)` gives the content, or `null` if it can't
-be read. By default it is `Io\Files`, which reads them from disk. Give another as their last
-argument to read them from elsewhere, e.g. from memory in a test:
+be read (missing, unreadable, a folder, or a path with a NUL byte). By default it is
+`Io\Files`, which reads them from disk. Give another as their last argument to read them from
+elsewhere, e.g. from memory in a test:
 
 ```php
 // $files implements FileReader

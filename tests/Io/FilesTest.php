@@ -39,6 +39,31 @@ final class FilesTest extends TestCase
         self::assertNull(error_get_last());
     }
 
+    public function testReadsAStream(): void
+    {
+        self::assertSame('AB', (new Files())->read('data://text/plain,AB'));
+    }
+
+    public function testReadsNothingFromAPathWithANulByte(): void
+    {
+        $file = (string) tempnam(sys_get_temp_dir(), prefix: 'files');
+        try {
+            self::assertNull((new Files())->read("{$file}\0.vdt"));
+        } finally {
+            unlink($file);
+        }
+    }
+
+    public function testReadsNothingFromAFolder(): void
+    {
+        $dir = self::folder();
+        try {
+            self::assertNull((new Files())->read("{$dir}/sub"));
+        } finally {
+            self::remove($dir);
+        }
+    }
+
     public function testWritesNothingInAMissingFolder(): void
     {
         self::assertFalse((new Files())->write(

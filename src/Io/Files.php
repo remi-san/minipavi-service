@@ -12,10 +12,16 @@ namespace MiniPaviService\Io;
 final readonly class Files implements FileReader, FileWriter, FileFinder
 {
     /**
-     * Content of the file (or of a stream, e.g. php://stdin); null if it can't be read
+     * Content of the file (or of a stream, e.g. php://stdin); null if it can't be read, a
+     * folder or a path with a NUL byte included (which PHP refuses with a ValueError, not a
+     * warning)
      */
     public function read(string $file): ?string
     {
+        // Not is_file(), which a stream isn't
+        if (str_contains($file, "\0") || is_dir($file)) {
+            return null;
+        }
         $content = self::silently(static fn() => file_get_contents($file));
 
         return $content === false ? null : $content;

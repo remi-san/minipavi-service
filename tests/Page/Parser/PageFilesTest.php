@@ -267,6 +267,30 @@ final class PageFilesTest extends TestCase
         $page->display(new Terminal(), ['file' => 'images/../../secret.vdt']);
     }
 
+    public function testTemplateImageWithANulByteIsNotFound(): void
+    {
+        $page = $this->pages->parse("<page type=\"template\">\n<image>{{file}}</image></page>", name: 'f.xml');
+
+        $this->expectException(TemplateException::class);
+        $this->expectExceptionMessage(
+            'f.xml line 2: <image>: Videotex file not found: ' . ParsedPages::FOLDER . "/images/logo.vdt\0.vdt",
+        );
+
+        $page->display(new Terminal(), ['file' => "images/logo.vdt\0.vdt"]);
+    }
+
+    public function testTemplateImageNamingAFolderIsNotFound(): void
+    {
+        $page = $this->pages->parse("<page type=\"template\">\n<image>{{file}}</image></page>", name: 'f.xml');
+
+        $this->expectException(TemplateException::class);
+        $this->expectExceptionMessage(
+            'f.xml line 2: <image>: Videotex file not found: ' . ParsedPages::FOLDER . '/images',
+        );
+
+        $page->display(new Terminal(), ['file' => 'images']);
+    }
+
     public function testTemplateImageThatCannotBeMovedGivesItsFile(): void
     {
         // The file comes from the data: the error names it, as the line can't, without the
