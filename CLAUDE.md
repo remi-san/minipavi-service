@@ -148,8 +148,11 @@ what they must do.
   (Mago's linter, analyzer and guard, `mago.toml`, failing on any issue; the guard checks
   each namespace's dependencies, so a new use of a layer or library may need its rule). Add
   or update tests for the changed behaviour. A fix starts with a test that fails without it.
-  CI runs `cs`, `analyse` and `test` on PHP 8.2–8.5 (`.github/workflows/ci.yml`); the PR
-  must be green.
+  CI runs `cs`, `analyse` and `test` on PHP 8.2–8.5 (`.github/workflows/ci.yml`), each
+  with the newest dependencies its PHP allows, and `test` with the lowest ones too (on 8.2
+  and 8.5, failing on any deprecation); it also validates `composer.json` and runs
+  `composer audit`. So a new or changed requirement needs a floor that passes the tests
+  cleanly. The PR must be green.
 - **Coverage and mutants**: `composer coverage` fails below 99% of lines (in `composer.json`),
   and `composer mutation` (Infection) below 95% of MSI and covered MSI (in `infection.json5`).
   Both minimums are fixed: a PR doesn't change them, neither raising them when tests are

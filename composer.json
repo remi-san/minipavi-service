@@ -14,7 +14,7 @@
         "ext-simplexml": "*",
         "ext-xmlreader": "*",
         "ludosevilla/minipavi-cli": "^1.1.1",
-        "nyholm/psr7": "^1.8",
+        "nyholm/psr7": "^1.8.2",
         "nyholm/psr7-server": "^1.1",
         "psr/clock": "^1.0",
         "psr/http-message": "^2.0",
@@ -25,7 +25,10 @@
     "require-dev": {
         "carthage-software/mago": "1.62.0",
         "infection/infection": "^0.32.6",
-        "phpunit/phpunit": "^11.5"
+        "phpunit/phpunit": "^11.5.51"
+    },
+    "conflict": {
+        "psr/http-factory": "<1.1"
     },
     "suggest": {
         "monolog/monolog": "A PSR-3 logger for the service, e.g. to PHP's error log (ErrorLogHandler)",
