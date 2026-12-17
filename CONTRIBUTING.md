@@ -127,7 +127,9 @@ is valid (`composer validate --strict`) and declares every PHP extension and lib
 code uses ([ComposerRequireChecker](https://github.com/maglnet/ComposerRequireChecker),
 configured in `composer-require-checker.json`, which allows PHPUnit's `Assert`:
 `Testing\ServiceTester` only suggests PHPUnit, and says so when it is missing). Another job
-checks what the package holds (see [Releases](#releases)). The workflow's actions are pinned
+checks what the package holds (see [Releases](#releases)), and another workflow, on each
+PR, that the release notes will list its changes once each, and its breaking changes whole
+(see [Releases](#releases)). The workflow's actions are pinned
 to a commit, their version in a comment, as a tag can be moved: Dependabot updates them
 (`.github/dependabot.yml`).
 
@@ -152,6 +154,39 @@ Packagist sees the tag. There is no `CHANGELOG.md`: the notes are the releases'.
 breaking change bumps the minor version (`0.2.0` to `0.3.0`), a feature or a fix the patch
 (`0.2.0` to `0.2.1`). So the notes are right, each commit says what it is (its Karma type),
 and each breaking change has its `BREAKING CHANGE:` footer.
+
+release-please reads the commits with its own parser, which loses text or lists a change
+twice where git wouldn't:
+
+- **One `BREAKING CHANGE:` footer per commit**, in its own paragraph after the body: a commit
+  keeps a single breaking change, so a second footer is left out of the notes. A commit
+  breaking two things says both in one footer.
+- **No wrapped line of the footer starting with a word and a colon** (`Screen::of()`,
+  `InputField::$validWith`, `removed: use...`): the parser takes it for the start of another
+  footer, and the note stops at the line before. Wrap the footer elsewhere.
+- **No paragraph of the body starting like a Karma subject** (`fix: ...`, `docs(page): ...`):
+  it is read as a commit of its own, listed beside the commit's.
+- **A PR's title isn't a Karma subject.** PRs are merged with a merge commit, whose message is
+  `Merge pull request #<n> from <branch>`, then the PR's title: a title such as
+  `fix(vdt): ...` is read as a commit, and the change listed twice. A PR is titled with its
+  issue, then what it does: `#389: list every breaking change once in the release notes`.
+
+The Release notes workflow (`.github/workflows/release-notes.yml`) checks a PR for these: it
+parses its commits, and its merge commit, with release-please itself, at the version the
+release workflow runs, and fails on a footer the notes wouldn't keep whole, a change they
+would list twice, or a title read as a commit. It runs again when the PR's title is edited.
+A commit it refuses is reworded on the PR's branch (`git rebase -i`, then
+`git push --force-with-lease`). To run it locally (Node.js), install release-please as the
+workflow does, then:
+
+```sh
+node .github/release-notes/check.cjs <release-please-action>/node_modules/release-please origin/main..HEAD
+```
+
+The notes of a release too large for the PR's body lose their non-ASCII characters
+(`### � BREAKING CHANGES`, `…` and `€` replaced): release-please writes the
+`release-notes.md` it links to with them mangled (v0.2.0's). Release before the notes get
+that long (65,536 characters), or correct the GitHub release's notes once it is created.
 
 What a service installs from Packagist is the tag's `git archive`, without the files only
 used to work on the framework (the tests, the Claude files, the checks' tools and
