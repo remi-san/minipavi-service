@@ -40,6 +40,23 @@ final class MessageElementTest extends TestCase
         MessageElement::of(self::element('<message> </message>'), file: 'm.xml');
     }
 
+    public function testAnAttributeButTheNameIsAnError(): void
+    {
+        $this->expectException(XmlException::class);
+        $this->expectExceptionMessage('m.xml line 1: <message>: unknown attribute "lang" (name)');
+
+        MessageElement::of(self::element('<message name="a" lang="fr">x</message>'), file: 'm.xml');
+    }
+
+    public function testAnAttributeInANamespaceIsNotRefused(): void
+    {
+        $element = self::element(
+            '<message xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" name="a" xsi:type="xs:string">x</message>',
+        );
+
+        self::assertSame('a', MessageElement::of($element, file: 'm.xml')->name);
+    }
+
     public function testTextsAreByNameEachOnce(): void
     {
         $texts = new MessageTexts(in: 'the page');
