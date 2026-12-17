@@ -124,6 +124,23 @@ final class LintCommandTest extends TestCase
         );
     }
 
+    public function testFailsOnAPicturePast7Bits(): void
+    {
+        self::assertSame(Command::FAILURE, $this->lint(
+            [
+                'pages/image.xml' => "<page type=\"static\">\n<image row=\"2\" col=\"1\">pic.vdt</image></page>",
+                // Latin-1 "AÁBé": the gateway would send "A?B?"
+                'pages/pic.vdt' => "A\xC1B\xE9",
+            ],
+            ['pages'],
+        ));
+        self::assertSame("1 page checked, 1 error\n", $this->tester->getDisplay());
+        self::assertSame(
+            "image.xml line 2: <image>: pic.vdt: Videotex is sent in 7 bits: byte 1 is 0xC1, which the gateway would send as ?\n",
+            $this->tester->getErrorOutput(),
+        );
+    }
+
     public function testReadsTheVideotexFilesOfThePagesWithItsReader(): void
     {
         self::assertSame(Command::SUCCESS, $this->lint([

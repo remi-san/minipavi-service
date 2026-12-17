@@ -627,6 +627,15 @@ final class InvalidPagesTest extends TestCase
             '<page type="static"><image>C:secret.vdt</image></page>',
             "f.xml line 1: <image>: C:secret.vdt: only files from the page's folder or its subfolders",
         ];
+        // Bytes from 0x80, which the gateway would send as ?
+        yield 'image past 7 bits' => [
+            '<page type="static"><image row="2" col="1">images/latin1.vdt</image></page>',
+            'f.xml line 1: <image>: images/latin1.vdt: Videotex is sent in 7 bits: byte 1 is 0xC1, which the gateway would send as ?',
+        ];
+        yield 'background past 7 bits' => [
+            "<page type=\"static\">\n<background> images/latin1.vdt </background></page>",
+            'f.xml line 2: <background>: images/latin1.vdt: Videotex is sent in 7 bits: byte 1 is 0xC1, which the gateway would send as ?',
+        ];
         // Moved to its place, a picture that scrolls would scroll the whole screen
         yield 'image that scrolls' => [
             '<page type="static"><image row="2">images/scrolling.vdt</image></page>',

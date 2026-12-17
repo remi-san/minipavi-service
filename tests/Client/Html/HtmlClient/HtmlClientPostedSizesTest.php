@@ -188,6 +188,14 @@ final class HtmlClientPostedSizesTest extends TestCase
         HtmlClients::client()->exchange(self::posting(['screen' => base64_encode($screen)]), HtmlClients::SERVICE_URL);
     }
 
+    public function testAScreenPast7BitsIsRefused(): void
+    {
+        $this->expectException(RefusedRequestException::class);
+        $this->expectExceptionMessage('Videotex is sent in 7 bits: byte 1 is 0xC1, which the gateway would send as ?');
+
+        HtmlClients::client()->exchange(self::posting(['screen' => base64_encode("A\xC1")]), HtmlClients::SERVICE_URL);
+    }
+
     public function testAPageIsReadWithAsManyLinesAsAFormHasFields(): void
     {
         $fields = array_map(

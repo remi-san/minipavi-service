@@ -93,8 +93,8 @@ final class VdtOffsetCommand extends Command
         if ($bytes === null) {
             return $errors->fail("cannot read {$file}");
         }
-        $vdt = new Vdt($bytes);
         try {
+            $vdt = new Vdt($bytes);
             $moved = $offset->apply($vdt);
         } catch (InvalidValueException $e) {
             return $errors->fail("{$file}: {$e->getMessage()}");

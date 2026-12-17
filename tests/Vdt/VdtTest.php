@@ -208,6 +208,49 @@ final class VdtTest extends TestCase
         self::assertEquals(new Vdt("\x1F\x41\x41Hi"), $drawn);
     }
 
+    public function testTakesEvery7BitByte(): void
+    {
+        $bytes = implode('', array_map(\chr(...), range(0x00, end: 0x7F)));
+
+        self::assertSame($bytes, (new Vdt($bytes))->toString());
+    }
+
+    /**
+     * Bytes from 0x80, which the gateway's client (MiniPaviCli::send()) would send as "?": the
+     * Minitel would show something else than the screen drawn here
+     *
+     * @return iterable<string, array{string, string}>
+     */
+    public static function bytesOver7Bits(): iterable
+    {
+        yield 'the first 8-bit byte' => ["\x80", 'byte 0 is 0x80'];
+        yield 'the last' => ["\xFF", 'byte 0 is 0xFF'];
+        // The first one: a Latin-1 "AÁBé"
+        yield 'among 7-bit bytes' => ["A\xC1B\xE9", 'byte 1 is 0xC1'];
+        // A 7-bit byte with its parity bit set
+        yield 'with a parity bit' => ["\x1F\x41\xC1", 'byte 2 is 0xC1'];
+    }
+
+    #[DataProvider('bytesOver7Bits')]
+    public function testRefusesABytePast7Bits(string $bytes, string $byte): void
+    {
+        $this->expectException(InvalidValueException::class);
+        $this->expectExceptionMessage("Videotex is sent in 7 bits: {$byte}, which the gateway would send as ?");
+
+        new Vdt($bytes);
+    }
+
+    /**
+     * Raw Videotex too: a character of text is repeated with repeatedText()
+     */
+    public function testRefusesToRepeatACharacterPast7Bits(): void
+    {
+        $this->expectException(InvalidValueException::class);
+        $this->expectExceptionMessage('Videotex is sent in 7 bits: byte 0 is 0xC3, which the gateway would send as ?');
+
+        Vdt::repeat('é', count: 3);
+    }
+
     /**
      * A REP counts 63 more at most (0x7F): beyond, the count is no longer a 7-bit byte, which
      * the gateway's client (MiniPaviCli::send()) turns into "?", so the character would be shown

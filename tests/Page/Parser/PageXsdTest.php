@@ -128,6 +128,8 @@ final class PageXsdTest extends TestCase
         'input: a key moving between the lines of a message',
         'image on line 0',
         'image that scrolls',
+        'image past 7 bits',
+        'background past 7 bits',
         'line of a character shown as two',
         'line of a character shown as three',
         'two endkeys',

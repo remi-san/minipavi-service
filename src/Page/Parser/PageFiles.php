@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Page\Parser;
 
+use MiniPaviService\InvalidValueException;
 use MiniPaviService\Io\FileReader;
 use MiniPaviService\Io\Files;
 use MiniPaviService\Page\Building\PageXmlException;
@@ -56,15 +57,29 @@ final class PageFiles
     /**
      * Videotex content of a file named relative to the page's folder, read the first time only
      *
-     * @throws PageXmlException for no file, one outside the page's folder, or one that can't be
-     *                          read
+     * @throws PageXmlException for no file, one outside the page's folder, one that can't be
+     *                          read, or one new Vdt() refuses (a byte from 0x80), naming it
      */
     public function read(string $file): Vdt
     {
         $path = $this->path($file);
 
-        return $this->contents[$path] ??= new Vdt(
-            $this->files->read($path) ?? throw new PageXmlException("Videotex file not found: {$path}"),
-        );
+        return $this->contents[$path] ??= $this->vdt(trim($file), $path);
+    }
+
+    /**
+     * Videotex content of the file at path
+     *
+     * @throws PageXmlException for a file that can't be read, or one new Vdt() refuses, naming
+     *                          it
+     */
+    private function vdt(string $file, string $path): Vdt
+    {
+        $bytes = $this->files->read($path) ?? throw new PageXmlException("Videotex file not found: {$path}");
+        try {
+            return new Vdt($bytes);
+        } catch (InvalidValueException $e) {
+            throw new PageXmlException("{$file}: {$e->getMessage()}", previous: $e);
+        }
     }
 }
