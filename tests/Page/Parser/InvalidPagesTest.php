@@ -593,7 +593,7 @@ final class InvalidPagesTest extends TestCase
     }
 
     /**
-     * Files (<image>, <background>) outside the page's folder
+     * Files (<image>, <background>) outside the page's folder, and pictures that can't be moved
      *
      * @return iterable<string, array{string, string}>
      */
@@ -626,6 +626,11 @@ final class InvalidPagesTest extends TestCase
         yield 'file relative to a Windows drive' => [
             '<page type="static"><image>C:secret.vdt</image></page>',
             "f.xml line 1: <image>: C:secret.vdt: only files from the page's folder or its subfolders",
+        ];
+        // Moved to its place, a picture that scrolls would scroll the whole screen
+        yield 'image that scrolls' => [
+            '<page type="static"><image row="2">images/scrolling.vdt</image></page>',
+            "f.xml line 1: <image>: Content that scrolls (roll mode) can't be moved: a Minitel scrolls the whole screen",
         ];
     }
 }

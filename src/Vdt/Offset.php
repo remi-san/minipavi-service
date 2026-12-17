@@ -12,7 +12,7 @@ use MiniPaviService\Vdt\Writing\OffsetWriter;
  * Moves Videotex content by x columns right and y rows down (negative: left, up). Text flows
  * and wraps, so the content is played and written again (OffsetWriter), rather than its
  * positions patched. What ends up off the screen is dropped; row 0, the status line, isn't
- * moved.
+ * moved. Content that scrolls in roll mode can't be moved, and is refused.
  */
 final readonly class Offset
 {
@@ -30,6 +30,9 @@ final readonly class Offset
 
     /**
      * The content, moved
+     *
+     * @throws InvalidValueException for content that scrolls (roll mode): a Minitel scrolls
+     *     the whole screen, not the part the content is moved to
      */
     public function apply(Vdt $vdt): Vdt
     {

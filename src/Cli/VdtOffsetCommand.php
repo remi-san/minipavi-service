@@ -25,7 +25,7 @@ use Symfony\Component\Console\Output\OutputInterface;
  * (-40..40, -24..24). The result goes to the output file, or to the standard output; input
  * "-" reads the standard input. With --preview, the screen is printed as text, before and
  * after: instead of the moved page on the standard output, and as well as the output file,
- * which is still written.
+ * which is still written. A page that scrolls (roll mode) can't be moved: it fails.
  */
 #[AsCommand(
     name: 'vdt-offset',
@@ -94,7 +94,11 @@ final class VdtOffsetCommand extends Command
             return $errors->fail("cannot read {$file}");
         }
         $vdt = new Vdt($bytes);
-        $moved = $offset->apply($vdt);
+        try {
+            $moved = $offset->apply($vdt);
+        } catch (InvalidValueException $e) {
+            return $errors->fail("{$file}: {$e->getMessage()}");
+        }
 
         $target = $input->getArgument('output');
         if (\is_string($target) && !$this->writer->write($target, $moved->toString())) {

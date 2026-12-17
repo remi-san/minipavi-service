@@ -107,6 +107,23 @@ final class LintCommandTest extends TestCase
         self::assertSame('image.xml line 2: <image>: Videotex file not found: pages/missing.vdt', $errors[1]);
     }
 
+    public function testFailsOnAPictureThatScrolls(): void
+    {
+        self::assertSame(Command::FAILURE, $this->lint(
+            [
+                'pages/image.xml' => "<page type=\"static\">\n<image row=\"2\">scrolling.vdt</image></page>",
+                // Roll mode, L1 on row 24, then CR LF and L2: the screen scrolls
+                'pages/scrolling.vdt' => "\x1B\x3A\x69\x43\x1F\x58\x41L1\x0D\x0AL2",
+            ],
+            ['pages'],
+        ));
+        self::assertSame("1 page checked, 1 error\n", $this->tester->getDisplay());
+        self::assertSame(
+            "image.xml line 2: <image>: Content that scrolls (roll mode) can't be moved: a Minitel scrolls the whole screen\n",
+            $this->tester->getErrorOutput(),
+        );
+    }
+
     public function testReadsTheVideotexFilesOfThePagesWithItsReader(): void
     {
         self::assertSame(Command::SUCCESS, $this->lint([
