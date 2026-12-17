@@ -39,7 +39,8 @@ and don't commit either:
 }
 ```
 
-The skeleton, [remi-san/minipavi-service-skeleton](https://github.com/remi-san/minipavi-service-skeleton), uses it this way.
+A service run in Docker, as the skeleton's, needs the clone mounted too: see the skeleton's
+[Working on the framework and the service together](https://github.com/remi-san/minipavi-service-skeleton/blob/main/docs/checks.md#working-on-the-framework-and-the-service-together).
 
 ## Starting a service
 

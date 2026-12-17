@@ -4,8 +4,11 @@
 
 [remi-san/minipavi-service-skeleton](https://github.com/remi-san/minipavi-service-skeleton) is
 a service to start from: a home page asking for the user's name and greeting them, with its
-controller, messages, container and functional test. Its README says how to create a service
-from it, and how to run it on a local MiniPavi stack:
+controller, messages, container and functional test. It requires a minor release of the
+framework (`^0.N`, [updated](https://github.com/remi-san/minipavi-service-skeleton/blob/main/docs/checks.md#updating-the-framework)
+as a service chooses), and signs the context with `CONTEXT_SECRET`
+([The context and its secret](service.md#the-context-and-its-secret)). Its README says how
+to create a service from it, and how to run it on a local MiniPavi stack:
 
 ```sh
 composer create-project remi-san/minipavi-service-skeleton MyService --stability=dev
