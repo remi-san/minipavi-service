@@ -170,11 +170,22 @@ twice where git wouldn't:
   `Merge pull request #<n> from <branch>`, then the PR's title: a title such as
   `fix(vdt): ...` is read as a commit, and the change listed twice. A PR is titled with its
   issue, then what it does: `#389: list every breaking change once in the release notes`.
+  Dependabot's PRs keep their title, their commit's `chore(ci): ...` subject, which the
+  notes hide.
+- **A PR is merged with a merge commit, never squashed** (squash merging is turned off in
+  the repository's settings). A squashed PR would be one commit whose subject is the PR's
+  title, which release-please doesn't read, and whose body lists the commits as
+  `* feat(...): ...`, which it doesn't read either: none of the PR's changes would be in
+  the notes, and no check would tell.
+- **No `BEGIN_COMMIT_OVERRIDE` in a PR's body**: release-please would read that section
+  instead of each of the PR's commits, and of its merge commit, and list its entries once
+  for each. A commit to correct is reworded on the branch.
 
 The Release notes workflow (`.github/workflows/release-notes.yml`) checks a PR for these: it
 parses its commits, and its merge commit, with release-please itself, at the version the
 release workflow runs, and fails on a footer the notes wouldn't keep whole, a change they
-would list twice, or a title read as a commit. It runs again when the PR's title is edited.
+would list twice, a title read as a commit (except a Dependabot PR's), or a commit override
+in the PR's body. It runs again when the PR's title or body is edited.
 A commit it refuses is reworded on the PR's branch (`git rebase -i`, then
 `git push --force-with-lease`). To run it locally (Node.js), install release-please as the
 workflow does, then:
