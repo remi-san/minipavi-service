@@ -25,11 +25,11 @@ cursor (CAN).
 
 A `Vdt` keeps its bytes, and reads them only to play, show or move them (below). Raw Videotex
 (`new Vdt()`) has 7-bit bytes only, as `Vdt::text()` sends: a byte from 0x80 is an
-`InvalidValueException`, naming the first one and where it is. `MiniPaviCli::send()` turns
-what it sends into 7 bits, and would send that byte as `?`, which the Minitel shows: the
-screen model (`Screen`) would draw something else. A `.vdt` file saved with its parity bit,
-or text in another encoding, is refused so (`<image>` and `<background>` refuse it, naming the
-file), rather than shown as `?`.
+`InvalidValueException`, naming the first one and its offset (from 0, as a hex editor shows
+it). `MiniPaviCli::send()` turns what it sends into 7 bits, and would send that byte as `?`,
+which the Minitel shows: the screen model (`Screen`) would draw something else. A `.vdt` file
+saved with its parity bit, or text in another encoding, is refused so (`<image>` and
+`<background>` refuse it, naming the file), rather than shown as `?`.
 
 Codes to send as they are have names: `Vdt\Videotex` for Videotex's control codes and
 sequences (`CLEAR_LINE`, `CURSOR_OFF`, `RESET_CHARSETS`...; an attribute, colours and sizes
