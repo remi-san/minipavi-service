@@ -29,9 +29,9 @@ final readonly class Vdt
         $byte = [];
         if (preg_match('/[\x80-\xFF]/', $bytes, $byte, PREG_OFFSET_CAPTURE) === 1) {
             throw new InvalidValueException(\sprintf(
-                'Videotex is sent in 7 bits: byte %d is 0x%02X, which the gateway would send as ?',
-                $byte[0][1],
+                'Videotex is sent in 7 bits: 0x%02X at offset %d, which the gateway would send as ?',
                 \ord($byte[0][0]),
+                $byte[0][1],
             ));
         }
     }

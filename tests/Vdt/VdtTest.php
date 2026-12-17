@@ -223,12 +223,12 @@ final class VdtTest extends TestCase
      */
     public static function bytesOver7Bits(): iterable
     {
-        yield 'the first 8-bit byte' => ["\x80", 'byte 0 is 0x80'];
-        yield 'the last' => ["\xFF", 'byte 0 is 0xFF'];
+        yield 'the first 8-bit byte' => ["\x80", '0x80 at offset 0'];
+        yield 'the last' => ["\xFF", '0xFF at offset 0'];
         // The first one: a Latin-1 "AÁBé"
-        yield 'among 7-bit bytes' => ["A\xC1B\xE9", 'byte 1 is 0xC1'];
+        yield 'among 7-bit bytes' => ["A\xC1B\xE9", '0xC1 at offset 1'];
         // A 7-bit byte with its parity bit set
-        yield 'with a parity bit' => ["\x1F\x41\xC1", 'byte 2 is 0xC1'];
+        yield 'with a parity bit' => ["\x1F\x41\xC1", '0xC1 at offset 2'];
     }
 
     #[DataProvider('bytesOver7Bits')]
@@ -246,7 +246,9 @@ final class VdtTest extends TestCase
     public function testRefusesToRepeatACharacterPast7Bits(): void
     {
         $this->expectException(InvalidValueException::class);
-        $this->expectExceptionMessage('Videotex is sent in 7 bits: byte 0 is 0xC3, which the gateway would send as ?');
+        $this->expectExceptionMessage(
+            'Videotex is sent in 7 bits: 0xC3 at offset 0, which the gateway would send as ?',
+        );
 
         Vdt::repeat('é', count: 3);
     }

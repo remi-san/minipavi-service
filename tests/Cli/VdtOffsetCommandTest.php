@@ -254,7 +254,7 @@ final class VdtOffsetCommandTest extends TestCase
             'output' => 'moved.vdt',
         ], ['capture_stderr_separately' => true]));
         self::assertSame(
-            "pic.vdt: Videotex is sent in 7 bits: byte 1 is 0xC1, which the gateway would send as ?\n",
+            "pic.vdt: Videotex is sent in 7 bits: 0xC1 at offset 1, which the gateway would send as ?\n",
             $tester->getErrorOutput(),
         );
         self::assertSame('', $tester->getDisplay());

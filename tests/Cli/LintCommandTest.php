@@ -136,7 +136,7 @@ final class LintCommandTest extends TestCase
         ));
         self::assertSame("1 page checked, 1 error\n", $this->tester->getDisplay());
         self::assertSame(
-            "image.xml line 2: <image>: pic.vdt: Videotex is sent in 7 bits: byte 1 is 0xC1, which the gateway would send as ?\n",
+            "image.xml line 2: <image>: pic.vdt: Videotex is sent in 7 bits: 0xC1 at offset 1, which the gateway would send as ?\n",
             $this->tester->getErrorOutput(),
         );
     }
