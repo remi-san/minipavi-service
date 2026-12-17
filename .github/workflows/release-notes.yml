@@ -3,10 +3,12 @@ name: Release notes
 # Whether the release notes will list a pull request's changes once each, and its breaking
 # changes whole (.github/release-notes/check.cjs): it parses the PR's commits, and its merge
 # commit (its title), with release-please itself, at the version the release workflow runs.
-# It runs on the PR, not on the release PR: CI doesn't run there, and the commits are on main
-# by then, too late to reword them. `edited` runs it again when the PR's title or body
-# changes. The title of Dependabot's PRs isn't checked: it is their commit's chore(...)
-# subject, which the notes hide
+# It runs on each PR, before its commits reach main: on the release PR, they are there
+# already, too late to reword them. `edited` runs it again when the PR's title or body
+# changes. The title of Dependabot's PRs isn't checked, nor that of release-please's release
+# PR (which starts no run itself, but does when someone edits or reopens it): each is a
+# chore(...) subject its bot writes, which the notes hide. The release PR is told by its
+# author and its branch together
 
 on:
   pull_request:
