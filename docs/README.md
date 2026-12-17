@@ -17,4 +17,4 @@ For developers writing a Minitel service with the framework. Read them in this o
 8. [Errors and XML files](errors.md): the framework's errors, and the XML files of a service.
 9. [Command line](cli.md): `lint`, `preview`, `vdt-offset`.
 
-Working on the framework itself: see [CONTRIBUTING.md](../CONTRIBUTING.md).
+Working on the framework itself: see [CONTRIBUTING.md](https://github.com/remi-san/minipavi-service/blob/main/CONTRIBUTING.md).

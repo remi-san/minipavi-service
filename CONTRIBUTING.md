@@ -104,6 +104,8 @@ The other tags (`<input>`, `<form>`, `<foreach>`, `<if>`, `<message>`) each have
 `Page\Parser\Tag\TagParser`, by tag in `NodesParser::standard()`, which reads the children
 of an element with them, and gives the nodes and the command reading the page's `<input>`
 or `<form>` (`ParsedNodes`).
+When the page format changes, change `schema/page.xsd` with the parser:
+`tests/Page/Parser/PageXsdTest.php` keeps the two in agreement.
 
 ## Continuous integration
 

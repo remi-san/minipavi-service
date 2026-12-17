@@ -223,5 +223,4 @@ relative to the page, e.g. from a service's `config/pages/`:
 checks pages from the command line. The parser remains the reference: the schema can't
 express some of its rules, listed at the top of `page.xsd` (e.g. `<foreach>` or a
 placeholder in a static page, or a second `<input>` or `<form>`), and refuses unknown attributes, which
-the parser ignores. `tests/Page/Parser/PageXsdTest.php` keeps the two in agreement: when the
-format changes, change `page.xsd` with the parser.
+the parser ignores.
