@@ -4,6 +4,8 @@ For working on the framework itself: its layers, its checks, its tests and its C
 service with it, read [the documentation](docs/README.md). How issues, branches, commits and
 pull requests are handled is in [`CLAUDE.md`](CLAUDE.md) ("Workflow for fixing an issue",
 "Commit messages", "Checking a change").
+A vulnerability isn't reported in an issue or a pull request, but privately: see
+[`SECURITY.md`](SECURITY.md).
 
 ## Layers and namespaces
 

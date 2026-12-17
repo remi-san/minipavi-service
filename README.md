@@ -113,6 +113,8 @@ final class HomeController extends AbstractController
 
 Working on the framework itself (its layers, checks and tests): [CONTRIBUTING.md](https://github.com/remi-san/minipavi-service/blob/main/CONTRIBUTING.md).
 
+Reporting a vulnerability, privately: [SECURITY.md](https://github.com/remi-san/minipavi-service/blob/main/SECURITY.md).
+
 ## License
 
 Copyright (C) 2026 Rémi San and contributors
