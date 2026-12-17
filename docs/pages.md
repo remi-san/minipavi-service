@@ -16,6 +16,11 @@ A page file has a `<page>` root, read by `PageXmlParser`. Errors throw a `PageXm
 giving the file and line. They are found when the page is parsed (`minipavi lint` parses every
 page, see [Command line](cli.md)): the elements of a static page, and those of a
 template without placeholders, are built then (a missing `.vdt` file, an unknown color...).
+An element takes the attributes listed below, and `<page>` those of its settings: any other (a
+typo, such as `colr`, or another element's, such as `fill` on a `<line>`) is refused, as an
+unknown element is, naming those the element takes. An attribute in a namespace (e.g.
+`xsi:noNamespaceSchemaLocation`, see [XML Schema](#xml-schema)) isn't the format's: it is
+left alone.
 Only a template's elements with placeholders are built when displayed, and their errors throw
 a `TemplateException`, with the file and line too; in a `<foreach>`, so is an element's `row`. The screen is 40 columns × 24 rows (row 0 is the status line), and
 elements are drawn in order:
@@ -111,7 +116,9 @@ instructions, filled in with the data given to `Page::display($terminal, $data)`
 own by giving its `PageElements` with the framework's, in an `ElementSets`. For each page,
 `builders()` gets the files of the page's folder (`PageFiles`, whose `read()` reads each file
 as a `Vdt`, once for the page, though a template builds its elements at each display) and the page's
-messages, and returns a `Page\Building\ElementBuilder` per element: its tag, and how it is
+messages, and returns a `Page\Building\ElementBuilder` per element: its tag, the names of its
+attributes (`attributes()`, all those `build()` reads: the parser refuses any other when the
+page is read, as for the framework's elements, but those in a namespace), and how it is
 built from its attributes (an `AttributeValues`, reading them typed: `int()`, `color('color')`
 (white by default), `optionalColor()`, `optionalBackground('bg')` (a `BackgroundColor`, or
 `null`), `position()` for `row` and `col`...) and text
@@ -149,6 +156,11 @@ final readonly class ScoreBuilder implements ElementBuilder
     public function tag(): string
     {
         return 'score';
+    }
+
+    public function attributes(): array
+    {
+        return ['row', 'col', 'value'];   // row and col: position()
     }
 
     public function build(AttributeValues $attributes, string $text, Placement $placement): Element
@@ -222,5 +234,6 @@ relative to the page, e.g. from a service's `config/pages/`:
 `xmllint --noout --schema vendor/remi-san/minipavi-service/schema/page.xsd config/pages/*.xml`
 checks pages from the command line. The parser remains the reference: the schema can't
 express some of its rules, listed at the top of `page.xsd` (e.g. `<foreach>` or a
-placeholder in a static page, or a second `<input>` or `<form>`), and refuses unknown attributes, which
-the parser ignores.
+placeholder in a static page, or a second `<input>` or `<form>`). Both refuse unknown elements
+and attributes; the schema also refuses attributes in a namespace other than `xsi:`, which the
+parser leaves alone.

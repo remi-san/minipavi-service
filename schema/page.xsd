@@ -33,7 +33,8 @@ rejects:
     attribute taking any text (a field's name);
   - values a placeholder is replaced with, only known when the page is displayed.
 
-Unknown elements and attributes are rejected, which the parser does for elements only.
+Unknown elements and attributes are rejected, as the parser does. Attributes in a namespace
+other than xsi's are rejected too, which the parser leaves alone.
 
 It describes the framework's display elements (StandardElements). The elements a service adds
 aren't in it, and it rejects them; an element a service leaves out or replaces (given to
