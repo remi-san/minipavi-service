@@ -167,8 +167,8 @@ jobs:
   # Whether the change touches code: any file but those listed here (the docs, the Claude
   # files, and what neither Infection nor the tests read: the CLI's entry point, the coverage
   # tools, Mago's stubs and configuration, ComposerRequireChecker's and Dependabot's
-  # configurations, the release workflow and its configuration, and .gitattributes). A new
-  # file counts as code unless it is listed.
+  # configurations, the release workflow and its configuration, the release notes check, and
+  # .gitattributes). A new file counts as code unless it is listed.
   # On a pull request, the files it changes; on a push to main, those of the pushed commits
   changes:
     name: Changes
@@ -204,6 +204,8 @@ jobs:
               - '!.github/workflows/release-please.yml'
               - '!release-please-config.json'
               - '!.release-please-manifest.json'
+              - '!.github/workflows/release-notes.yml'
+              - '!.github/release-notes/**'
               - '!.gitignore'
               - '!.gitattributes'
 
