@@ -4,7 +4,9 @@ name: Release notes
 # changes whole (.github/release-notes/check.cjs): it parses the PR's commits, and its merge
 # commit (its title), with release-please itself, at the version the release workflow runs.
 # It runs on the PR, not on the release PR: CI doesn't run there, and the commits are on main
-# by then, too late to reword them. `edited` runs it again when the PR's title changes
+# by then, too late to reword them. `edited` runs it again when the PR's title or body
+# changes. The title of Dependabot's PRs isn't checked: it is their commit's chore(...)
+# subject, which the notes hide
 
 on:
   pull_request:
@@ -41,5 +43,6 @@ jobs:
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BODY: ${{ github.event.pull_request.body }}
           PR_HEAD: ${{ github.event.pull_request.head.label }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
           RANGE: ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}
         run: node .github/release-notes/check.cjs "$RUNNER_TEMP/release-please-action/node_modules/release-please" "$RANGE"

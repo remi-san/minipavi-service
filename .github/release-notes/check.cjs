@@ -7,8 +7,9 @@
  *
  * Usage: node check.cjs <release-please package directory> <commit range>
  *
- * With PR_NUMBER and PR_TITLE (and PR_BODY, PR_HEAD) set, it also checks the PR's merge
- * commit, as GitHub writes it: "Merge pull request #<n> from <head>", then the PR's title.
+ * With PR_NUMBER and PR_TITLE (and PR_HEAD, PR_AUTHOR, PR_BODY) set, it also checks the PR:
+ * its merge commit, as GitHub writes it ("Merge pull request #<n> from <head>", then the PR's
+ * title), unless Dependabot opened it, and its body.
  *
  * It fails when:
  * - a BREAKING CHANGE footer, as written (up to a blank line, another footer, or a trailer
@@ -18,7 +19,11 @@
  * - a commit gives the notes another entry than its own subject: a paragraph of its body
  *   starting like a Karma subject (fix: ...) is read as a commit of its own;
  * - the PR's title, in its merge commit, reads as a commit: the notes would list the PR's
- *   change a second time (or, for a type they hide today, as soon as they show it).
+ *   change a second time (or, for a type they hide today, as soon as they show it). Not for
+ *   Dependabot's PRs, titled with their commit's chore(ci) subject (.github/dependabot.yml),
+ *   which the notes hide: they would all fail, for nothing to gain;
+ * - the PR's body has a BEGIN_COMMIT_OVERRIDE section: release-please would read it instead
+ *   of each of the PR's commits, and of its merge commit, listing its entries once for each.
  */
 
 const {execFileSync} = require('node:child_process');
@@ -35,7 +40,7 @@ const config = require(path.resolve(__dirname, '../../release-please-config.json
 
 const silent = {error() {}, warn() {}, info() {}, debug() {}, trace() {}};
 const shownTypes = new Set(config['changelog-sections'].filter(section => !section.hidden).map(section => section.type));
-const pullRequest = process.env.PR_NUMBER ? {body: process.env.PR_BODY ?? ''} : undefined;
+const DEPENDABOT = 'dependabot[bot]';
 
 const FOOTER_START = /^BREAKING[ -]CHANGE: /;
 const TRAILER = /^((Refs|Closes|Fixes|Resolves)\s+#\d|(Co-Authored-By|Signed-off-by|Claude-Session|Release-As):)/i;
@@ -92,7 +97,7 @@ function footers(message) {
  * @returns {object[]} release-please's conventional commits
  */
 function entries(message) {
-    return parseConventionalCommits([{sha: 'HEAD', message, files: [], pullRequest}], silent).filter(
+    return parseConventionalCommits([{sha: 'HEAD', message, files: []}], silent).filter(
         commit => shownTypes.has(commit.type) || commit.breaking,
     );
 }
@@ -110,7 +115,7 @@ const commits = log
 for (const {sha, message} of commits) {
     const subject = message.split('\n')[0];
     const short = `${sha.slice(0, 7)} ${subject}`;
-    const read = parseConventionalCommits([{sha, message, files: [], pullRequest}], silent);
+    const read = parseConventionalCommits([{sha, message, files: []}], silent);
     const notes = read.flatMap(commit => commit.notes.filter(note => note.title === 'BREAKING CHANGE').map(note => normalized(note.text)));
 
     for (const footer of footers(message)) {
@@ -137,10 +142,23 @@ for (const {sha, message} of commits) {
     }
 }
 
-if (process.env.PR_NUMBER) {
+let checked = `${commits.length} commit(s) checked`;
+if (process.env.PR_NUMBER && (process.env.PR_BODY ?? '').includes('BEGIN_COMMIT_OVERRIDE')) {
+    checked += ', and the PR body';
+    fail(
+        'Commit override in the PR body',
+        'release-please would read the BEGIN_COMMIT_OVERRIDE section of the PR body instead of each of its commits, and of its merge commit, ' +
+            'and list its entries once for each: reword the commits on the branch instead, and take the section out of the body.',
+    );
+}
+
+if (process.env.PR_NUMBER && process.env.PR_AUTHOR === DEPENDABOT) {
+    console.log(`The PR title isn't checked: ${DEPENDABOT} titles its PRs with their commit's subject, of a type the notes hide.`);
+} else if (process.env.PR_NUMBER) {
+    checked += ', and the PR title';
     const title = process.env.PR_TITLE ?? '';
     const merge = `Merge pull request #${process.env.PR_NUMBER} from ${process.env.PR_HEAD ?? 'branch'}\n\n${title}`;
-    for (const entry of parseConventionalCommits([{sha: 'HEAD', message: merge, files: [], pullRequest}], silent)) {
+    for (const entry of parseConventionalCommits([{sha: 'HEAD', message: merge, files: []}], silent)) {
         fail(
             'PR title read as a commit',
             `The merge commit of this PR would give release-please a "${entry.message}" commit, beside the PR's own: ` +
@@ -149,5 +167,5 @@ if (process.env.PR_NUMBER) {
     }
 }
 
-console.log(`${commits.length} commit(s) checked${process.env.PR_NUMBER ? ', and the PR title' : ''}: ${failures === 0 ? 'nothing lost or listed twice' : `${failures} failure(s)`}.`);
+console.log(`${checked}: ${failures === 0 ? 'nothing lost or listed twice' : `${failures} failure(s)`}.`);
 process.exit(failures === 0 ? 0 : 1);
