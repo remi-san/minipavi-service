@@ -12,8 +12,10 @@ final readonly class MessageTagParser implements TagParser
 {
     public function parse(XmlTag $tag, TagPosition $position, NodesParser $nodes): ParsedNodes
     {
-        $tag->check(static function () use ($position): void {
+        $tag->check(static function () use ($tag, $position): void {
             $position->requireTopLevel();
+            // Its name read with the page's messages (PageMessages), and checked here
+            $tag->values('name');
         });
 
         return ParsedNodes::none();

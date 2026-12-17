@@ -63,10 +63,24 @@ final readonly class XmlTag
     }
 
     /**
-     * Its attributes, to read typed
+     * Its attributes, to read typed, refusing any but those named: its tag's. An attribute in
+     * a namespace (e.g. xsi:noNamespaceSchemaLocation) isn't one of them, and isn't refused.
+     *
+     * @param string ...$names the attributes its tag takes
+     *
+     * @throws PageXmlException for another attribute, naming those its tag takes, without
+     *                          location
      */
-    public function values(): AttributeValues
+    public function values(string ...$names): AttributeValues
     {
+        foreach (array_keys($this->attributes) as $name) {
+            if (!\in_array($name, $names, strict: true)) {
+                throw new PageXmlException(
+                    "unknown attribute \"{$name}\" (" . ($names === [] ? 'none' : implode(', ', $names)) . ')',
+                );
+            }
+        }
+
         return new AttributeValues($this->attributes);
     }
 

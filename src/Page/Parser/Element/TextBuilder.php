@@ -31,6 +31,11 @@ final readonly class TextBuilder implements ElementBuilder
         return StandardElement::Text->value;
     }
 
+    public function attributes(): array
+    {
+        return ['row', 'col', 'align', 'color', 'bg', 'size', 'fill'];
+    }
+
     public function build(AttributeValues $attributes, string $text, Placement $placement): Element
     {
         $attributes = $placement->placeByRow($attributes);

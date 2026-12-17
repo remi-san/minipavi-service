@@ -22,7 +22,7 @@ final readonly class InputTagParser implements TagParser
             $position->requireTopLevel();
             $tag->refusePlaceholders();
 
-            return self::field($tag->values());
+            return self::field($tag->values('row', 'col', 'length', 'lines', 'validwith', 'mask'));
         })));
     }
 

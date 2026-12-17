@@ -20,7 +20,7 @@ final readonly class ForeachTagParser implements TagParser
     {
         $loop = $tag->check(static function () use ($tag, $position): ForeachLoop {
             $position->requireTemplate();
-            $values = $tag->values();
+            $values = $tag->values('items', 'as', 'row', 'step');
             $items = $values->required('items');
             if (!Placeholders::isPath($items)) {
                 throw new PageXmlException("items=\"{$items}\" must be a variable");

@@ -292,7 +292,6 @@ final class PageXsdTest extends TestCase
 
             yield $name => [$xml];
         }
-        yield 'unknown attribute' => ['<page type="static"><text bold="yes">x</text></page>'];
         yield 'col 0' => ['<page type="static"><text col="0">x</text></page>'];
         yield 'signed number' => ['<page type="static"><text row="+1">x</text></page>'];
         yield 'endkey in an if in a loop' => [
@@ -399,6 +398,38 @@ final class PageXsdTest extends TestCase
         $names = array_values(array_unique($names));
         sort($names);
         self::assertSame($expected, $names);
+    }
+
+    /**
+     * The attributes of each display element, in the schema, are those its builder declares
+     * (ElementBuilder::attributes()), in the same order; the parser refuses the others
+     */
+    public function testAttributesOfTheElementsAreThoseOfTheirBuilders(): void
+    {
+        $factory = ElementFactory::of(
+            new PageFiles(__DIR__),
+            (new MessagesXmlParser())->defaults(),
+            new StandardElements(),
+        );
+        $tags = $factory->tags();
+
+        self::assertSame(
+            array_combine($tags, array_map(self::schemaAttributes(...), $tags)),
+            array_combine($tags, array_map(static fn(string $tag) => $factory->builder($tag)?->attributes(), $tags)),
+        );
+    }
+
+    /**
+     * Names of the attributes the schema gives an element, in order (none for a type without
+     * attributes, e.g. a <background>'s file)
+     *
+     * @return list<string>
+     */
+    private static function schemaAttributes(string $tag): array
+    {
+        [$type] = self::schemaValues("//xs:element[@name=\"{$tag}\"]/@type");
+
+        return self::schemaValues("//xs:complexType[@name=\"{$type}\"]//xs:attribute/@name");
     }
 
     /**

@@ -18,7 +18,7 @@ final readonly class IfTagParser implements TagParser
     {
         $test = $tag->check(static function () use ($tag, $position): IfTest {
             $position->requireTemplate();
-            $test = trim($tag->values()->string('test'));
+            $test = trim($tag->values('test')->string('test'));
             // One ! at most, then the variable, as in schema/page.xsd
             $negate = str_starts_with($test, '!');
             $variable = $negate ? substr($test, offset: 1) : $test;

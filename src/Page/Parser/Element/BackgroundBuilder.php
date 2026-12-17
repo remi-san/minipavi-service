@@ -26,6 +26,12 @@ final readonly class BackgroundBuilder implements ElementBuilder
         return StandardElement::Background->value;
     }
 
+    public function attributes(): array
+    {
+        // Its content positions itself: no row nor col
+        return [];
+    }
+
     public function build(AttributeValues $attributes, string $text, Placement $placement): Element
     {
         // Its content positions itself, wherever it is

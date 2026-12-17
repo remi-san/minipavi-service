@@ -261,6 +261,30 @@ final class ServiceElementsTest extends TestCase
         $parser->parse("<page type=\"static\">\n<stars row=\"30\"/></page>", ParsedPages::FOLDER, name: 'stars.xml');
     }
 
+    /**
+     * A service's element takes the attributes its builder declares: any other is refused, as
+     * one of the framework's elements does
+     */
+    public function testUnknownAttributeOfAServiceElementGivesTheLine(): void
+    {
+        $parser = self::parser();
+
+        $this->expectException(PageXmlException::class);
+        $this->expectExceptionMessage('stars.xml line 2: <stars>: unknown attribute "cuont" (count, row, note, end)');
+
+        $parser->parse("<page type=\"static\">\n<stars cuont=\"3\"/></page>", ParsedPages::FOLDER, name: 'stars.xml');
+    }
+
+    public function testServiceElementWithoutAttributesRefusesAny(): void
+    {
+        $parser = self::parser();
+
+        $this->expectException(PageXmlException::class);
+        $this->expectExceptionMessage('stars.xml line 1: <signature>: unknown attribute "row" (none)');
+
+        $parser->parse('<page type="static"><signature row="2"/></page>', ParsedPages::FOLDER, name: 'stars.xml');
+    }
+
     public function testBugOfAServiceElementIsntAnErrorOfThePage(): void
     {
         $parser = self::parser();

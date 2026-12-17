@@ -37,7 +37,7 @@ final readonly class PageSettings
         $tag = new XmlTag('page', $page, $name);
 
         return $tag->check(static function () use ($tag): self {
-            $values = $tag->values();
+            $values = $tag->values('type', 'keyboard', 'echo', 'scroll');
 
             return new self(
                 $values->requiredEnum('type', ...PageType::cases()),

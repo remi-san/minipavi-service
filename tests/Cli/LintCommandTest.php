@@ -201,6 +201,25 @@ final class LintCommandTest extends TestCase
         );
     }
 
+    /**
+     * A misspelt attribute, or another tag's, is an error, as an unknown element is
+     */
+    public function testFailsOnUnknownAttributes(): void
+    {
+        self::assertSame(Command::FAILURE, $this->lint([
+            'pages/home.xml' => "<page type=\"static\">\n<text row=\"1\" col=\"1\" colr=\"red\">HELLO</text></page>",
+            'pages/logo.xml' => "<page type=\"static\">\n\n<image row=\"2\" file=\"x.vdt\">x.vdt</image></page>",
+        ], ['pages']));
+        self::assertSame("2 pages checked, 2 errors\n", $this->tester->getDisplay());
+        self::assertSame(
+            'home.xml line 2: <text>: unknown attribute "colr" (row, col, align, color, bg, size, fill)'
+            . "\n"
+            . 'logo.xml line 3: <image>: unknown attribute "file" (row, col)'
+            . "\n",
+            $this->tester->getErrorOutput(),
+        );
+    }
+
     public function testFailsOnAMalformedPlaceholderInTheMessagesFile(): void
     {
         self::assertSame(Command::FAILURE, $this->lint([
