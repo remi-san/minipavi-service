@@ -43,13 +43,22 @@ final readonly class HmacContextSigner implements ContextSigner
      */
     public const MAX_LIFETIME = 366 * 24 * 60 * 60;
 
+    /**
+     * The shortest key that is hard to guess, in bytes: that of SHA-256's output, 32 (RFC 2104
+     * recommends a key at least as long as the hash's output). A shorter one is accepted, but
+     * anyone holding one signed context can try keys offline until one signs it, then sign
+     * any context
+     */
+    public const MIN_KEY_LENGTH = 32;
+
     private const ALGORITHM = 'sha256';
 
     private const SEPARATOR = '.';
 
     /**
      * @param ClockInterface $clock the time a context is signed and verified at (SystemClock)
-     * @param string $key secret key, e.g. 32 random bytes (`openssl rand -base64 32`)
+     * @param string $key secret key, MIN_KEY_LENGTH bytes or more, e.g. 32 random bytes
+     *                    (`openssl rand -base64 32`)
      * @param int $lifetime seconds a context it signs is valid for, from 1 to MAX_LIFETIME
      *
      * @throws InvalidValueException for an empty key, or a lifetime under a second or over

@@ -67,8 +67,10 @@ final readonly class KernelBuilder
 
     /**
      * The secret key signing the context (HmacContextSigner), so that it can't be forged, e.g.
-     * read from the environment; '' is no key, which build() refuses. Each service needs its
-     * own: two services signing with the same key accept each other's contexts
+     * read from the environment; '' is no key, which build() refuses. A key under
+     * HmacContextSigner::MIN_KEY_LENGTH bytes (32) can be guessed from a signed context:
+     * build() logs a warning. Each service needs its own: two services signing with the same
+     * key accept each other's contexts
      */
     public function withContextKey(#[\SensitiveParameter] string $key): self
     {

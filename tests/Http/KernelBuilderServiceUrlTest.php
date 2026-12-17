@@ -41,7 +41,7 @@ final class KernelBuilderServiceUrlTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->builder = HomeKernels::builderWithNothingGiven()->withContextKey('secret');
+        $this->builder = HomeKernels::builderWithNothingGiven()->withContextKey(HomeKernels::CONTEXT_KEY);
     }
 
     public function testBuildingWithoutTheServiceUrlIsAMistake(): void

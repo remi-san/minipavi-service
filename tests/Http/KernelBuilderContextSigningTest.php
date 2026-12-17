@@ -191,6 +191,59 @@ final class KernelBuilderContextSigningTest extends TestCase
         self::assertContains([LogLevel::INFO, 'Connection', ['fctn' => 'CNX']], $logger->records);
     }
 
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function shortKeys(): iterable
+    {
+        yield 'a word' => ['secret'];
+        yield 'a byte short of 32' => [str_repeat('k', times: 31)];
+    }
+
+    #[DataProvider('shortKeys')]
+    public function testAKeyUnder32BytesIsLoggedWithAWarningAtBuildTime(string $key): void
+    {
+        $logger = new MemoryLogger();
+
+        $this->builder->withLogger($logger)->withContextKey($key)->buildService();
+
+        self::assertSame(
+            [[LogLevel::WARNING, 'The key signing the context is under 32 bytes: it can be guessed', []]],
+            $logger->records,
+        );
+    }
+
+    public function testAShortKeyStillSignsTheContext(): void
+    {
+        $context = $this->signedContext($this->builder->withContextKey('secret'));
+
+        self::assertSame(
+            HomeKernels::HOME_CONTEXT,
+            (new HmacContextSigner(new SystemClock(), 'secret'))->verify($context),
+        );
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function longEnoughKeys(): iterable
+    {
+        yield '32 bytes' => [str_repeat('k', times: 32)];
+        // Counted in bytes: 16 characters of 2 bytes each in UTF-8
+        yield '32 bytes in fewer characters' => [str_repeat('é', times: 16)];
+        yield 'openssl rand -base64 32' => [base64_encode(random_bytes(length: 32))];
+    }
+
+    #[DataProvider('longEnoughKeys')]
+    public function testAKeyOf32BytesOrMoreIsNotWarnedAbout(string $key): void
+    {
+        $logger = new MemoryLogger();
+
+        $this->builder->withLogger($logger)->withContextKey($key)->buildService();
+
+        self::assertSame([], $logger->records);
+    }
+
     public function testTheKeyGivenAfterAnUnsignedContextSignsIt(): void
     {
         $html = (string) HomeKernels::serve(
@@ -249,7 +302,7 @@ final class KernelBuilderContextSigningTest extends TestCase
             HomeKernels::builderWithNothingGiven()
                 ->withServiceUrl('https://minitel.example.org')
                 ->withLogger($logger)
-                ->withContextKey('secret'),
+                ->withContextKey(HomeKernels::CONTEXT_KEY),
             query: '',
             path: 'web',
         );

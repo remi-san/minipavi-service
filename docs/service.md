@@ -48,7 +48,8 @@ client with the requests it is for): the gateway's requests with `MiniPaviClient
 `nyholm/psr7-server`. It is immutable: each `with...()` gives a builder changing one thing.
 The context has no default: `build()` throws a `\LogicException` unless the service gives
 one of these two (the last one given is used):
-- `withContextKey()`: the key signing the context (`HmacContextSigner`); `''` is no key;
+- `withContextKey()`: the key signing the context (`HmacContextSigner`); `''` is no key,
+  and one under 32 bytes is logged with a warning (see below);
 - `withUnsignedContext()`: the context isn't signed, and a warning is logged on each
   request. A user can then forge it (go to any route's state, with any parameters): for
   local development.
@@ -224,6 +225,11 @@ An unsigned context doesn't expire.
 Keep the key out of the repository: the services read it from the environment,
 **`CONTEXT_SECRET`** (`openssl rand -base64 32`); `KernelBuilder::build()` refuses to run
 without it, unless the service says the context isn't signed (`withUnsignedContext()`).
+**Give it 32 bytes or more** (`HmacContextSigner::MIN_KEY_LENGTH`, the length of SHA-256's
+output), random: anyone who has one signed context can try keys offline until one signs it,
+then sign any context. A shorter key still signs it, but `build()` logs a warning (*The key
+signing the context is under 32 bytes: it can be guessed*). The key is used as given, not
+decoded: `openssl rand -base64 32` gives 44 characters.
 **Give each service its own key**: what is signed is the context alone, so two services
 signing with the same key accept each other's contexts (one of the first sent back to the
 second is restored, typed by its routes). The framework doesn't mix the service's name or
