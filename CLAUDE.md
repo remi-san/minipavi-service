@@ -10,8 +10,10 @@ page per topic in `docs/` (`docs/README.md` is the index; the API, the page XML 
 `docs/pages.md`...). What only matters to people working on the framework (layers and
 namespaces, checks, coverage and mutation testing, golden files, CI) is in `CONTRIBUTING.md`.
 Keep the page of `docs/` on the topic up to date when behaviour or the XML format changes,
-`CONTRIBUTING.md` when the framework's internals or checks change, and the XML Schemas
-(`schema/page.xsd`, `schema/messages.xsd`) when the XML formats change. `bin/minipavi` is its command line (`lint`, `preview`, `vdt-offset`), `vendor/bin/minipavi`
+`CONTRIBUTING.md` when the framework's internals or checks change, the XML Schemas
+(`schema/page.xsd`, `schema/messages.xsd`) when the XML formats change, and `SECURITY.md`
+(how to report a vulnerability, and what is or isn't one) when what the framework protects
+changes (context signing, page input sealing, bounds on posted input). `bin/minipavi` is its command line (`lint`, `preview`, `vdt-offset`), `vendor/bin/minipavi`
 in a service.
 
 It is on [Packagist](https://packagist.org/packages/remi-san/minipavi-service), and versioned
