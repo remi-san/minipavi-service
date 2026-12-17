@@ -19,11 +19,12 @@ use MiniPaviService\Page\Parser\PageElements;
 use MiniPaviService\Page\Parser\PageFiles;
 
 /**
- * Display elements of a service: <stars count="n" row="r"/>, a row of n stars (its row
- * relative to the item in a <foreach>), <picture>file</picture>, a Videotex file of the page's
- * folder (at its own place), <signature/>, a text at the bottom of the page, once per page (not
- * in a <foreach>), and <broken/>, whose builder fails; or, given a tag, one element of that tag,
- * its name as a text on row 1
+ * Display elements of a service: <stars count="n" row="r" note end/>, a row of n stars (its
+ * row relative to the item in a <foreach>; note and end, any text, unused),
+ * <picture>file</picture>, a Videotex file of the page's folder (at its own place),
+ * <signature/>, a text at the bottom of the page, once per page (not in a <foreach>), and
+ * <broken row/>, whose builder fails; or, given a tag, one element of that tag, its name as a
+ * text on row 1, without attributes
  */
 final readonly class StarsElements implements PageElements
 {
@@ -38,6 +39,7 @@ final readonly class StarsElements implements PageElements
 
             return [self::builder(
                 $tag,
+                [],
                 static fn() => new Text(
                     $tag,
                     new Position(1),
@@ -52,6 +54,7 @@ final readonly class StarsElements implements PageElements
         return [
             'stars' => self::builder(
                 'stars',
+                ['count', 'row', 'note', 'end'],
                 static fn(AttributeValues $attributes, string $text, Placement $placement) => new Text(
                     str_repeat('*', max(0, $attributes->int('count', default: 1))),
                     new Position($placement->placeByRow($attributes)->int('row', default: 1)),
@@ -62,10 +65,12 @@ final readonly class StarsElements implements PageElements
             ),
             'picture' => self::builder(
                 'picture',
+                [],
                 static fn(AttributeValues $attributes, string $text) => new Background($files->read($text)),
             ),
             'signature' => self::builder(
                 'signature',
+                [],
                 static fn() => new Text(
                     'Signed',
                     new Position(24),
@@ -75,7 +80,11 @@ final readonly class StarsElements implements PageElements
                 ),
             ),
             // A bug in the service's code, not in the page
-            self::builder('broken', static fn() => throw new \InvalidArgumentException('a bug building <broken>')),
+            self::builder(
+                'broken',
+                ['row'],
+                static fn() => throw new \InvalidArgumentException('a bug building <broken>'),
+            ),
         ];
     }
 
@@ -85,22 +94,30 @@ final readonly class StarsElements implements PageElements
     }
 
     /**
+     * @param list<string> $attributes
      * @param \Closure(AttributeValues, string, Placement): Element $build
      */
-    private static function builder(string $tag, \Closure $build): ElementBuilder
+    private static function builder(string $tag, array $attributes, \Closure $build): ElementBuilder
     {
-        return new class($tag, $build) implements ElementBuilder {
+        return new class($tag, $attributes, $build) implements ElementBuilder {
             /**
+             * @param list<string> $attributes
              * @param \Closure(AttributeValues, string, Placement): Element $build
              */
             public function __construct(
                 private readonly string $tag,
+                private readonly array $attributes,
                 private readonly \Closure $build,
             ) {}
 
             public function tag(): string
             {
                 return $this->tag;
+            }
+
+            public function attributes(): array
+            {
+                return $this->attributes;
             }
 
             public function build(AttributeValues $attributes, string $text, Placement $placement): Element

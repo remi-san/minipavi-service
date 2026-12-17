@@ -25,6 +25,11 @@ final readonly class LineBuilder implements ElementBuilder
         return StandardElement::Line->value;
     }
 
+    public function attributes(): array
+    {
+        return ['row', 'col', 'length', 'char', 'color'];
+    }
+
     public function build(AttributeValues $attributes, string $text, Placement $placement): Element
     {
         $attributes = $placement->placeByRow($attributes);

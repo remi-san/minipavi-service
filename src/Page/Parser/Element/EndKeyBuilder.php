@@ -32,6 +32,11 @@ final readonly class EndKeyBuilder implements ElementBuilder
         return StandardElement::EndKey->value;
     }
 
+    public function attributes(): array
+    {
+        return ['row', 'color'];
+    }
+
     public function build(AttributeValues $attributes, string $text, Placement $placement): Element
     {
         // Never in a <foreach> (OncePerPage, StandardElement::placementRules()): its row is the page's

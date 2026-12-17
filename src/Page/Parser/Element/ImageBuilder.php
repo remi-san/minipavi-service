@@ -34,6 +34,11 @@ final class ImageBuilder implements ElementBuilder
         return StandardElement::Image->value;
     }
 
+    public function attributes(): array
+    {
+        return ['row', 'col'];
+    }
+
     public function build(AttributeValues $attributes, string $text, Placement $placement): Element
     {
         $position = $placement->placeByRow($attributes)->position();

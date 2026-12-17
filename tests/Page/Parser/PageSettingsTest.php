@@ -164,6 +164,36 @@ final class PageSettingsTest extends TestCase
     }
 
     /**
+     * An attribute in a namespace (e.g. the page's schema, xsi:noNamespaceSchemaLocation) isn't
+     * one of the format's: neither refused, as an unknown one is, nor read
+     */
+    public function testAttributesInANamespaceAreLeftAlone(): void
+    {
+        $with = $this->pages->parse(<<<'XML'
+            <page type="template" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xmlns:my="urn:my-editor" xsi:noNamespaceSchemaLocation="page.xsd" my:type="static">
+              <text row="2" my:color="red">{{x}}</text>
+              <foreach items="items" as="item" row="4" my:step="2"><line my:char="top"/></foreach>
+              <input my:row="1"/>
+            </page>
+            XML);
+        $without = $this->pages->parse(<<<'XML'
+            <page type="template">
+              <text row="2">{{x}}</text>
+              <foreach items="items" as="item" row="4"><line/></foreach>
+              <input/>
+            </page>
+            XML);
+        $data = ['x' => 'y', 'items' => [1, 2]];
+
+        self::assertSame(
+            $without->display(new Terminal(), $data)->toString(),
+            $with->display(new Terminal(), $data)->toString(),
+        );
+        self::assertEquals($without->inputCommand(), $with->inputCommand());
+    }
+
+    /**
      * The clear screen turns the cursor off: a page sends CURSOR_OFF once, not again after it
      */
     public function testDisplayTurnsTheCursorOffOnce(): void

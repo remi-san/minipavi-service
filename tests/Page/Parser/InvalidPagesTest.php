@@ -110,6 +110,7 @@ final class InvalidPagesTest extends TestCase
         yield from self::fileErrors();
         yield from self::placeholderErrors();
         yield from self::textFitErrors();
+        yield from self::attributeErrors();
     }
 
     #[DataProvider('invalidPages')]
@@ -490,6 +491,82 @@ final class InvalidPagesTest extends TestCase
         yield 'form: a mask that is not ASCII' => [
             '<page type="static"><form><input name="a" mask="é"/></form></page>',
             'f.xml line 1: <input>: mask: A mask is one character from space to ~ (U+0020 to U+007E), not "é"',
+        ];
+    }
+
+    /**
+     * An attribute that isn't one of its tag's (a typo, or another tag's): refused, as an
+     * unknown element is, naming the attributes the tag takes
+     *
+     * @return iterable<string, array{string, string}>
+     */
+    private static function attributeErrors(): iterable
+    {
+        yield 'page: unknown attribute' => [
+            "\n<page type=\"static\" scrol=\"on\"/>",
+            'f.xml line 2: <page>: unknown attribute "scrol" (type, keyboard, echo, scroll)',
+        ];
+        yield 'message: unknown attribute' => [
+            '<page type="static"><message name="page.last" lang="fr">x</message></page>',
+            'f.xml line 1: <message>: unknown attribute "lang" (name)',
+        ];
+        yield 'background: unknown attribute' => [
+            '<page type="static"><background row="2">images/logo.vdt</background></page>',
+            'f.xml line 1: <background>: unknown attribute "row" (none)',
+        ];
+        yield 'image: unknown attribute' => [
+            "<page type=\"static\">\n<image row=\"2\" file=\"x.vdt\">images/logo.vdt</image></page>",
+            'f.xml line 2: <image>: unknown attribute "file" (row, col)',
+        ];
+        yield 'text: unknown attribute' => [
+            '<page type="static"><text row="1" col="1" colr="red">HELLO</text></page>',
+            'f.xml line 1: <text>: unknown attribute "colr" (row, col, align, color, bg, size, fill)',
+        ];
+        yield 'line: unknown attribute' => [
+            '<page type="static"><line fill="yes"/></page>',
+            'f.xml line 1: <line>: unknown attribute "fill" (row, col, length, char, color)',
+        ];
+        yield 'key: unknown attribute' => [
+            '<page type="static"><key size="double">Envoi</key></page>',
+            'f.xml line 1: <key>: unknown attribute "size" (row, col, color, bg)',
+        ];
+        yield 'endkey: unknown attribute' => [
+            '<page type="static"><endkey col="2"/></page>',
+            'f.xml line 1: <endkey>: unknown attribute "col" (row, color)',
+        ];
+        yield 'input: unknown attribute' => [
+            '<page type="static"><input name="a"/></page>',
+            'f.xml line 1: <input>: unknown attribute "name" (row, col, length, lines, validwith, mask)',
+        ];
+        yield 'form: unknown attribute' => [
+            '<page type="static"><form row="2"><input name="a"/></form></page>',
+            'f.xml line 1: <form>: unknown attribute "row" (validwith)',
+        ];
+        yield 'form: a field with an unknown attribute' => [
+            '<page type="static"><form><input name="a" lenght="3"/></form></page>',
+            'f.xml line 1: <input>: unknown attribute "lenght" (name, row, col, length, mask)',
+        ];
+        yield 'foreach: unknown attribute' => [
+            '<page type="template"><foreach items="a" as="b" steps="2"/></page>',
+            'f.xml line 1: <foreach>: unknown attribute "steps" (items, as, row, step)',
+        ];
+        yield 'if: unknown attribute' => [
+            '<page type="template"><if test="a" not="b"/></page>',
+            'f.xml line 1: <if>: unknown attribute "not" (test)',
+        ];
+        // Before the values of the others: the unknown one is the likelier mistake
+        yield 'unknown attribute before an invalid value' => [
+            '<page type="static"><text row="a" colr="red">x</text></page>',
+            'f.xml line 1: <text>: unknown attribute "colr" (row, col, align, color, bg, size, fill)',
+        ];
+        // In a template, where an element with a placeholder is built when it is displayed
+        yield 'unknown attribute of an element with a placeholder' => [
+            '<page type="template"><text colr="red">{{a}}</text></page>',
+            'f.xml line 1: <text>: unknown attribute "colr" (row, col, align, color, bg, size, fill)',
+        ];
+        yield 'unknown attribute in a loop' => [
+            '<page type="template"><foreach items="a" as="b"><line row="1" lenght="3"/></foreach></page>',
+            'f.xml line 1: <line>: unknown attribute "lenght" (row, col, length, char, color)',
         ];
     }
 

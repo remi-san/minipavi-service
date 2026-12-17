@@ -23,7 +23,7 @@ final readonly class FormTagParser implements TagParser
             $position->requireTopLevel();
             $tag->refusePlaceholders();
 
-            return $tag->values()->functionKeys('validwith', default: 'envoi');
+            return $tag->values('validwith')->functionKeys('validwith', default: 'envoi');
         });
         $fields = array_map(self::field(...), $tag->children());
 
@@ -42,15 +42,16 @@ final readonly class FormTagParser implements TagParser
                 throw new PageXmlException('not a field: a <form> has only <input> fields');
             }
             $tag->refusePlaceholders();
-            $attributes = $tag->values();
-            // A field of a form is one line, validated with the form's keys
+            // A field of a form is one line, validated with the form's keys: said rather than
+            // refused as an unknown attribute, as an <input> outside a <form> has them
             foreach (['lines', 'validwith'] as $name) {
-                if ($attributes->has($name)) {
+                if (array_key_exists($name, $tag->attributes)) {
                     throw new PageXmlException(
                         "no {$name} on a field of a <form>: it is one line, validated with the form's keys",
                     );
                 }
             }
+            $attributes = $tag->values('name', 'row', 'col', 'length', 'mask');
 
             return new FormField(
                 $attributes->required('name'),
