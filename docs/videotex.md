@@ -95,9 +95,10 @@ echo Screen::of($moved)->preview();              // the screen, as text
   column 40 moved left, is written one column wide, still with REP, as a space written there
   would be what REP repeats next. The cursor is positioned
   again where needed, with the current attributes (character set, colors, size...), which a
-  positioning resets. Row 0, the status line, is not moved. Content scrolling in roll mode is
-  moved as drawn, each character written where it is drawn: a Minitel scrolls the whole
-  screen, not the part the content is moved to, so a scroll isn't moved with it. A double-height or double-size
+  positioning resets. Row 0, the status line, is not moved. Content that scrolls in roll mode (the
+  cursor going past row 24, or up from row 1) is refused with an `InvalidValueException`,
+  even when not moved: a Minitel scrolls the whole screen, not the part the content is moved
+  to, so a scroll can't be moved with it. Content in roll mode that doesn't scroll is moved. A double-height or double-size
   character moved onto row 1, where the Minitel discards `ESC M` and `ESC O`, is written
   without them: at normal size, or double width for double size, in the columns it had. One
   moved down so that its bottom row goes off the screen, leaving its top half alone on row 24,
