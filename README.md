@@ -16,7 +16,7 @@ most PHP builds have).
 ## Installing
 
 From [Packagist](https://packagist.org/packages/remi-san/minipavi-service), at its latest
-release (Composer requires it as `^0.N`, e.g. `^0.2`):
+release (Composer requires it as `^0.N`, e.g. `^0.3`):
 
 ```sh
 composer require remi-san/minipavi-service
@@ -25,7 +25,7 @@ composer require remi-san/minipavi-service
 In 0.x, a new minor version (`0.N`) may bring breaking changes, a patch version only features
 and fixes: `composer update` stays within the minor version required. To move to the next one,
 read its [release notes](https://github.com/remi-san/minipavi-service/releases), which list
-the breaking changes first, then require it (`composer require remi-san/minipavi-service:^0.3`).
+the breaking changes first, then require it (`composer require remi-san/minipavi-service:^0.4`).
 
 To work on the framework and a service together, point the service at a local clone with a
 `path` repository (Composer symlinks it into `vendor/`, so edits to the framework apply without
@@ -39,7 +39,7 @@ and don't commit either:
 }
 ```
 
-A service run in Docker, as the skeleton's, needs the clone mounted too: see the skeleton's
+A service run in Docker, as the skeleton's, needs the clone copied or mounted too: see the skeleton's
 [Working on the framework and the service together](https://github.com/remi-san/minipavi-service-skeleton/blob/main/docs/checks.md#working-on-the-framework-and-the-service-together).
 
 ## Starting a service
