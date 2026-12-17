@@ -133,9 +133,8 @@ final class ServiceRunnerTest extends TestCase
     public function testTheServiceChecksTheContextOfTheRequestAndSignsTheOneOfTheResponse(): void
     {
         $signer = new HmacContextSigner(new SystemClock(), 'secret');
-        $client = new MemoryClient(
-            new GatewayRequest(FunctionKey::Send, [], $signer->sign('{"route":"home","states":{},"parameters":{}}')),
-        );
+        $context = $signer->sign('{"route":"home","states":{},"parameters":{}}');
+        $client = new MemoryClient(new GatewayRequest(FunctionKey::Send, [], $context));
 
         (new ServiceRunner($this->signingService($signer), $client))->handle(HttpRequests::to('MiniPAVI'));
 
@@ -146,7 +145,7 @@ final class ServiceRunnerTest extends TestCase
             $signer->verify($response->context),
         );
         // The client gets the request it read, its context still signed
-        self::assertSame($signer->sign('{"route":"home","states":{},"parameters":{}}'), $request->context);
+        self::assertSame($context, $request->context);
     }
 
     public function testTheServiceRespondsToAForgedContextWithAnErrorWithASignedContext(): void
