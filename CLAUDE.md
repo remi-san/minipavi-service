@@ -53,11 +53,15 @@ moved ones link to them as `remi-san/minipavi-stack#<n>`. For each issue:
 5. **Push and open a PR** against `main`:
    ```sh
    git push -u origin HEAD
-   gh pr create --base main --title "<karma-style title>" --body "..."
+   gh pr create --base main --title "#<n>: <subject>" --body "..."
    ```
-   The PR body states what changed and why, how it was checked, and any follow-up. It ends with
-   `Closes #<n>`. Don't merge the PR:
-   the user reviews and merges it.
+   The PR's title is the issue, then a Karma-style subject without its type and scope
+   (`#389: list every breaking change once in the release notes`), never a Karma subject: the
+   PR is merged with a merge commit (never squashed, which would hide its commits from the
+   release notes), whose message holds the title, and release-please would read a Karma title
+   as a second commit (see "Releases" in `CONTRIBUTING.md`). The PR body states what changed
+   and why, how it was checked, and any follow-up. It ends with `Closes #<n>`. Don't merge the
+   PR: the user reviews and merges it.
 
 ## Working with agents
 
