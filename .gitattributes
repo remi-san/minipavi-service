@@ -1,5 +1,7 @@
 # What git archive leaves out, and so the package Composer installs (Packagist's dist zip is
-# the tag's git archive): the files only used to work on the framework.
+# the tag's git archive): the files only used to work on the framework. What the package keeps
+# is listed in CI's Package contents job (.github/workflows/ci.yml): a new file at the root is
+# either listed there, as a service needs it, or left out here.
 /.claude export-ignore
 /.github export-ignore
 /.gitattributes export-ignore
