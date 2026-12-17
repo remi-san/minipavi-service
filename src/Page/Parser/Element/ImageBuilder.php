@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Page\Parser\Element;
 
+use MiniPaviService\InvalidValueException;
+use MiniPaviService\Minitel\Position;
 use MiniPaviService\Page\Building\AttributeValues;
 use MiniPaviService\Page\Building\ElementBuilder;
 use MiniPaviService\Page\Building\Placement;
@@ -15,8 +17,9 @@ use MiniPaviService\Vdt\Vdt;
 
 /**
  * <image row col>file.vdt</image>: a Videotex picture of a file of the page's folder, drawn
- * at row and col. Each picture is moved once to each place: templates build their elements on
- * each display, and once per item inside a <foreach>.
+ * at row and col; an error drawing it names the file. Each picture is moved once to each
+ * place: templates build their elements on each display, and once per item inside a
+ * <foreach>.
  */
 final class ImageBuilder implements ElementBuilder
 {
@@ -37,9 +40,22 @@ final class ImageBuilder implements ElementBuilder
         $position = $placement->placeByRow($attributes)->position();
         $path = $this->files->path($text);
 
-        return $this->images[$path][$position->row][$position->col] ??= new Image(
-            new Vdt($this->files->read($text)),
-            $position,
-        );
+        return $this->images[$path][$position->row][$position->col] ??= $this->image($text, $position);
+    }
+
+    /**
+     * The picture of the file, moved to position
+     *
+     * @throws InvalidValueException for a picture that can't be drawn there, naming the file,
+     *     which a template's data may give
+     */
+    private function image(string $file, Position $position): Image
+    {
+        $vdt = new Vdt($this->files->read($file));
+        try {
+            return new Image($vdt, $position);
+        } catch (InvalidValueException $e) {
+            throw new InvalidValueException(trim($file) . ": {$e->getMessage()}", previous: $e);
+        }
     }
 }

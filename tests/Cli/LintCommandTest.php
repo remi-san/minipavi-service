@@ -119,7 +119,7 @@ final class LintCommandTest extends TestCase
         ));
         self::assertSame("1 page checked, 1 error\n", $this->tester->getDisplay());
         self::assertSame(
-            "image.xml line 2: <image>: Content that scrolls (roll mode) can't be moved: a Minitel scrolls the whole screen\n",
+            "image.xml line 2: <image>: scrolling.vdt: Content that scrolls (roll mode) can't be moved: a Minitel scrolls the whole screen\n",
             $this->tester->getErrorOutput(),
         );
     }

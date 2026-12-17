@@ -266,4 +266,21 @@ final class PageFilesTest extends TestCase
 
         $page->display(new Terminal(), ['file' => 'images/../../secret.vdt']);
     }
+
+    public function testTemplateImageThatCannotBeMovedGivesItsFile(): void
+    {
+        // The file comes from the data: the error names it, as the line can't, without the
+        // spaces around it
+        $page = $this->pages->parse(
+            "<page type=\"template\">\n<image row=\"2\">\n  {{file}}\n</image></page>",
+            name: 'f.xml',
+        );
+
+        $this->expectException(TemplateException::class);
+        $this->expectExceptionMessage(
+            "f.xml line 2: <image>: images/scrolling.vdt: Content that scrolls (roll mode) can't be moved",
+        );
+
+        $page->display(new Terminal(), ['file' => 'images/scrolling.vdt']);
+    }
 }
