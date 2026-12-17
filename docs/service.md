@@ -312,10 +312,13 @@ a `GatewayRequest`, and a response into the page:
   field at each key without clearing the screen posts back a screen of the same size at
   each key, in roll mode too (see [`Compactor`](videotex.md)). The page's screen, input
   and context come back with the key as the client's state (`HtmlPageState`). A browser
-  can post anything there, so each is read up to 32 KB (`HtmlForm::MAX_POSTED_BYTES`,
-  `PostedBound`): the screen's Videotex (its base64 isn't decoded beyond that of 32 KB),
-  the input's JSON, and the lines typed all together, which are also no more than an
-  input has (30, a form's fields at most, `InputForm::MAX_FIELDS`). The screen is bounded
+  can post anything there, so each is read with a bound (`PostedBound`): the context up to
+  256,000 bytes (`HtmlForm::MAX_POSTED_CONTEXT_BYTES`: the 64,000 characters a response's
+  context may have, `GatewayResponse::MAX_CONTEXT_LENGTH`, of 4 bytes at most in UTF-8),
+  and the others up to 32 KB (`HtmlForm::MAX_POSTED_BYTES`): the screen's Videotex (its
+  base64 isn't decoded beyond that of 32 KB), the input's JSON, and the lines typed all
+  together, which are also no more than an input has (30, a form's fields at most,
+  `InputForm::MAX_FIELDS`). The screen is bounded
   by what it draws too, as it is played again to draw the next page: no more than 32,768
   cells (`HtmlForm::MAX_POSTED_CELLS`, `DrawingLimit`), each character, repetition of a
   REP and space of a CAN counted, as a REP draws up to 63 characters and a CAN up to 40
