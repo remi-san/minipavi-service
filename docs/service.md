@@ -421,9 +421,9 @@ across its top.
 **`EmulatorRedirect`** sends other browsers to an emulator that opens the service
 (`EmulatorConfig`): with an emulator configured (`EMULATOR_URL`, the local stack), that
 emulator and the gateway `GATEWAY_URL`, which reaches the service at
-`SERVICES_INTERNAL_HOST`; otherwise (a public server), the minipavi.fr emulator and gateway,
-with the URL the browser asked for. `EmulatorConfig::fromValues()` takes those values, read
-from the environment in the service's container.
+`SERVICES_INTERNAL_HOST`; otherwise (a public server), the minipavi.fr emulator (HTTPS) and
+gateway (WSS), with the URL the browser asked for. `EmulatorConfig::fromValues()` takes those
+values, read from the environment in the service's container.
 
 ## `Service`
 

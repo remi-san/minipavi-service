@@ -15,7 +15,7 @@ final class EmulatorConfigTest extends TestCase
     public function testPublicEmulatorOpensTheServiceAtItsUrl(): void
     {
         self::assertSame(
-            'http://www.minipavi.fr/emulminitel/index.php?gw='
+            'https://www.minipavi.fr/emulminitel/index.php?gw='
                 . urlencode('wss://go.minipavi.fr:8181/?url=' . urlencode('https://example.org/Svc/?a=1')),
             (new EmulatorConfig())->emulatorUrl('https://example.org/Svc/?a=1'),
         );
