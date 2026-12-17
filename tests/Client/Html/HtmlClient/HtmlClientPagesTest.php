@@ -117,18 +117,21 @@ final class HtmlClientPagesTest extends TestCase
 
     public function testScreenPostedBackDoesntGrowWithTheKeysPressedWithoutAClearScreen(): void
     {
-        // A page drawn once, then a field updated at each key, without clearing the screen
+        // A page drawn once, then a field of the same width updated at each key, without
+        // clearing the screen
         $page = Vdt::clearScreen()->append(Vdt::position(new Position(row: 3)), Vdt::text('Compteur'));
         $screen = '';
         $sizes = [];
         foreach (range(start: 1, end: 20) as $key) {
-            $response = $key === 1 ? $page : Vdt::position(new Position(row: 5))->append(Vdt::text("n° {$key}"));
+            $response = $key === 1
+                ? $page
+                : Vdt::position(new Position(row: 5))->append(Vdt::text(\sprintf('n° %02d', $key)));
             $html = HtmlClients::page(new GatewayResponse($response, '{}'), [
                 'key' => 'SUITE',
                 'screen' => $screen,
             ]);
             $screen = BrowserPages::hiddenValues($html)['screen'] ?? '';
-            $sizes[] = \strlen($screen);
+            $sizes[] = \strlen((string) base64_decode($screen, strict: true));
         }
 
         // The same size from the second key on: what the screen shows, not what drew it
