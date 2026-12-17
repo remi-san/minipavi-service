@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Client\Html;
 
+use MiniPaviService\Gateway\GatewayResponse;
 use MiniPaviService\Gateway\RefusedRequestException;
 use MiniPaviService\InvalidValueException;
 use MiniPaviService\Message\FrameworkMessage;
@@ -45,6 +46,16 @@ final readonly class HtmlForm
      * MAX_POSTED_BYTES drawing nothing more is read
      */
     public const MAX_POSTED_CELLS = self::MAX_POSTED_BYTES;
+
+    /**
+     * The most bytes read of the context the page posts back (read()): no context a page
+     * holds is longer than a response's (GatewayResponse::MAX_CONTEXT_LENGTH characters), each
+     * character of 4 bytes at most in UTF-8. What the browser posts may be anything, and the
+     * context is hashed to open what is sealed to it, then read by the service
+     *
+     * @var int
+     */
+    public const MAX_POSTED_CONTEXT_BYTES = 4 * GatewayResponse::MAX_CONTEXT_LENGTH;
 
     // Names of the form's fields
     private const KEY = 'key';
@@ -150,7 +161,8 @@ final readonly class HtmlForm
      *
      * @throws RefusedPageException for a page posted back with a hidden value over
      *                              MAX_POSTED_BYTES (its screen, before it is decoded too;
-     *                              its input; its lines), with a screen drawing more than
+     *                              its input; its lines), with a context over
+     *                              MAX_POSTED_CONTEXT_BYTES, with a screen drawing more than
      *                              MAX_POSTED_CELLS cells, with more lines than an input
      *                              has, with a key its input isn't validated with, or with
      *                              an input, or lines kept, sealed to another context
@@ -167,7 +179,7 @@ final readonly class HtmlForm
         }
         $bound = new PostedBound(self::MAX_POSTED_BYTES);
         $screen = self::screen($bound->base64($form, self::SCREEN));
-        $context = $form->text(self::CONTEXT);
+        $context = (new PostedBound(self::MAX_POSTED_CONTEXT_BYTES))->text($form, self::CONTEXT);
         $input = $this->inputs->decode($this->seal->open($bound->text($form, self::INPUT), $context));
         $input?->checkValidatedWith($key);
         // No more lines than an input has: a form's fields, or a message's, one per row

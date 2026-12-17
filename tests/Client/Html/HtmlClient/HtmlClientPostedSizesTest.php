@@ -35,8 +35,9 @@ use Psr\Log\LogLevel;
 
 /**
  * The size of what the browser posts back with the HTML view's page, which may be anything:
- * each hidden value is read up to HtmlForm::MAX_POSTED_BYTES, and a page posted with one over
- * it is refused, as a request that can't be read
+ * each hidden value is read up to HtmlForm::MAX_POSTED_BYTES, its context up to
+ * HtmlForm::MAX_POSTED_CONTEXT_BYTES, and a page posted with one over it is refused, as a
+ * request that can't be read
  */
 #[CoversClass(HtmlClient::class)]
 #[CoversClass(HtmlForm::class)]
@@ -105,6 +106,28 @@ final class HtmlClientPostedSizesTest extends TestCase
 
         HtmlClients::client()->exchange(
             self::posting($hidden(str_repeat(' ', HtmlForm::MAX_POSTED_BYTES + 1))),
+            HtmlClients::SERVICE_URL,
+        );
+    }
+
+    public function testAContextOfTheBoundIsRead(): void
+    {
+        // The most bytes of a context a response holds: as many characters as it may have, of
+        // 4 bytes each in UTF-8
+        $context = str_repeat("\u{1F600}", GatewayResponse::MAX_CONTEXT_LENGTH);
+
+        $request = HtmlClients::client()->exchange(self::postingContext($context), HtmlClients::SERVICE_URL)->request();
+
+        self::assertSame($context, $request->context);
+    }
+
+    public function testAContextOverTheBoundIsRefused(): void
+    {
+        $this->expectException(RefusedRequestException::class);
+        $this->expectExceptionMessage('Posted context over 256000 bytes: 256001');
+
+        HtmlClients::client()->exchange(
+            self::postingContext(str_repeat("\u{1F600}", GatewayResponse::MAX_CONTEXT_LENGTH) . ' '),
             HtmlClients::SERVICE_URL,
         );
     }
@@ -238,6 +261,15 @@ final class HtmlClientPostedSizesTest extends TestCase
         return HttpRequests::posting('Mozilla/5.0', [], ['key' => 'ENVOI', 'context' => self::CONTEXT]
         + $hidden
         + HtmlClients::signed(self::CONTEXT));
+    }
+
+    /**
+     * Envoi pressed on a page posted back with that context, its input and lines sealed to it
+     */
+    private static function postingContext(string $context): ServerRequestInterface
+    {
+        return HttpRequests::posting('Mozilla/5.0', [], ['key' => 'ENVOI', 'context' => $context]
+        + HtmlClients::signed($context));
     }
 
     /**
