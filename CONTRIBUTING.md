@@ -101,11 +101,15 @@ A new display element of the framework is a `Page\Building\ElementBuilder` (see
 [Elements of a service](docs/pages.md#elements-of-a-service)): a case of the `StandardElement` enum, whose
 value is its tag, and its builder in `StandardElement::builder()` (whose `tag()` returns that
 value), with its rules, if any, in `StandardElement::placementRules()`; then the XML Schema
-(`schema/page.xsd`) and the [Page XML format](docs/pages.md#page-xml-format).
+(`schema/page.xsd`) and the [Page XML format](docs/pages.md#page-xml-format). Its builder's
+`attributes()` lists the attributes its `build()` reads: the parser refuses any other, and
+`PageXsdTest` checks they are those the schema gives the element, in the same order.
 The other tags (`<input>`, `<form>`, `<foreach>`, `<if>`, `<message>`) each have their
 `Page\Parser\Tag\TagParser`, by tag in `NodesParser::standard()`, which reads the children
 of an element with them, and gives the nodes and the command reading the page's `<input>`
-or `<form>` (`ParsedNodes`).
+or `<form>` (`ParsedNodes`); each names its attributes where it reads them
+(`XmlTag::values('items', 'as', ...)`), refusing the others, as `PageSettings` does for
+`<page>`'s.
 When the page format changes, change `schema/page.xsd` with the parser:
 `tests/Page/Parser/PageXsdTest.php` keeps the two in agreement.
 
