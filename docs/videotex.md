@@ -8,7 +8,7 @@ Videotex can't be mixed up:
 ```php
 Vdt::text('Déjà vu');                       // text: its accents encoded in G2
 Vdt::textLength('Suite…');                  // 8: the characters it shows ("Suite...")
-new Vdt("\x0C");                            // raw Videotex
+new Vdt("\x0C");                            // raw Videotex, 7-bit bytes only
 Vdt::line0('Choix inconnu');               // on the status line (MiniPaviCli's writeLine0())
 $page->display($terminal)->append(Vdt::line0('Bienvenue'));  // one after the other
 Vdt::join($a, $b, $c);
@@ -23,7 +23,13 @@ from the next delimiter); an attribute's `code()` gives its bytes. `Vdt::attribu
 sets an optional one (nothing for `null`), and `Vdt::clearLine()` clears the row from the
 cursor (CAN).
 
-A `Vdt` keeps its bytes, and reads them only to play, show or move them (below).
+A `Vdt` keeps its bytes, and reads them only to play, show or move them (below). Raw Videotex
+(`new Vdt()`) has 7-bit bytes only, as `Vdt::text()` sends: a byte from 0x80 is an
+`InvalidValueException`, naming the first one and where it is. `MiniPaviCli::send()` turns
+what it sends into 7 bits, and would send that byte as `?`, which the Minitel shows: the
+screen model (`Screen`) would draw something else. A `.vdt` file saved with its parity bit,
+or text in another encoding, is refused so (`<image>` and `<background>` refuse it, naming the
+file), rather than shown as `?`.
 
 Codes to send as they are have names: `Vdt\Videotex` for Videotex's control codes and
 sequences (`CLEAR_LINE`, `CURSOR_OFF`, `RESET_CHARSETS`...; an attribute, colours and sizes
@@ -51,7 +57,8 @@ sends is a 7-bit one, so that `Screen` shows what the Minitel shows),
 `setPos()`), `Vdt::line0()` (`writeLine0()`), `Vdt::clearScreen()` and
 `Vdt::repeat($char, $count)` (`repeatChar()`, up to 64; beyond, as one REP can't count more,
 more follow, as the MiniPavi emulator writes them; a count of 1 is the character alone,
-without `repeatChar()`'s REP of 0; a count below 1 is an `InvalidValueException`), and
+without `repeatChar()`'s REP of 0; a count below 1 is an `InvalidValueException`, as is a
+character from 0x80, raw Videotex as `new Vdt()` takes it), and
 `Vdt::repeatedText($character, $count)` for a character of text, encoded as `Vdt::text()`
 does, then repeated (`é` is SS2, its accent and `e`, then REP: the Minitel repeats the
 character it showed, a G2 one too); a character not shown in one cell (`ß`, shown as `ss`) is
