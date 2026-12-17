@@ -47,6 +47,7 @@ use MiniPaviService\Vdt\Screen\G0Characters;
 use MiniPaviService\Vdt\Screen\G2Characters;
 use MiniPaviService\Vdt\Screen\PageMode;
 use MiniPaviService\Vdt\Screen\Part;
+use MiniPaviService\Vdt\Screen\RollMode;
 use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Screen\ScreenCells;
 use MiniPaviService\Vdt\Screen\ShownScreen;
@@ -110,6 +111,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(Cell::class)]
 #[CoversClass(Cursor::class)]
 #[CoversClass(PageMode::class)]
+#[CoversClass(RollMode::class)]
 #[CoversClass(CursorState::class)]
 #[CoversClass(G0Characters::class)]
 #[CoversClass(G2Characters::class)]
