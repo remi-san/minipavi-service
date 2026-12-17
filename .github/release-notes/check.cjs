@@ -9,7 +9,7 @@
  *
  * With PR_NUMBER and PR_TITLE (and PR_HEAD, PR_AUTHOR, PR_BODY) set, it also checks the PR:
  * its merge commit, as GitHub writes it ("Merge pull request #<n> from <head>", then the PR's
- * title), unless Dependabot opened it, and its body.
+ * title), unless Dependabot or release-please opened it, and its body.
  *
  * It fails when:
  * - a BREAKING CHANGE footer, as written (up to a blank line, another footer, or a trailer
@@ -21,7 +21,10 @@
  * - the PR's title, in its merge commit, reads as a commit: the notes would list the PR's
  *   change a second time (or, for a type they hide today, as soon as they show it). Not for
  *   Dependabot's PRs, titled with their commit's chore(ci) subject (.github/dependabot.yml),
- *   which the notes hide: they would all fail, for nothing to gain;
+ *   nor for release-please's release PR, titled chore(<branch>): release <version> by
+ *   release-please: the notes hide both, and neither title can be changed, so they would
+ *   all fail, for nothing to gain. The release PR is told by its author and its branch
+ *   together, so that neither another bot's PR nor someone's PR from that branch skips it;
  * - the PR's body holds BEGIN_COMMIT_OVERRIDE, even quoted: release-please would read what
  *   follows it (up to END_COMMIT_OVERRIDE, or the end of the body) instead of each of the
  *   PR's commits, and of its merge commit, listing its entries once for each.
@@ -42,6 +45,8 @@ const config = require(path.resolve(__dirname, '../../release-please-config.json
 const silent = {error() {}, warn() {}, info() {}, debug() {}, trace() {}};
 const shownTypes = new Set(config['changelog-sections'].filter(section => !section.hidden).map(section => section.type));
 const DEPENDABOT = 'dependabot[bot]';
+const RELEASE_PLEASE = 'github-actions[bot]';
+const RELEASE_BRANCH = /^release-please--branches--/;
 
 const FOOTER_START = /^BREAKING[ -]CHANGE: /;
 const TRAILER = /^((Refs|Closes|Fixes|Resolves)\s+#\d|(Co-Authored-By|Signed-off-by|Claude-Session|Release-As):)/i;
@@ -103,6 +108,26 @@ function entries(message) {
     );
 }
 
+/**
+ * Why the PR's title isn't checked, if it isn't: the PRs whose title is written by a bot,
+ * with a subject of a type the notes hide.
+ *
+ * @param {string} author The login of the PR's author
+ * @param {string} head The PR's head label, <owner>:<branch>
+ * @returns {string|null} The reason, or null when the title is checked
+ */
+function titleNotChecked(author, head) {
+    if (author === DEPENDABOT) {
+        return `${DEPENDABOT} titles its PRs with their commit's subject, of a type the notes hide.`;
+    }
+    const branch = head.slice(head.indexOf(':') + 1);
+    if (author === RELEASE_PLEASE && RELEASE_BRANCH.test(branch)) {
+        return "it is release-please's release PR, which release-please titles with a subject of a type the notes hide.";
+    }
+
+    return null;
+}
+
 const log = execFileSync('git', ['log', '--no-merges', '--format=%H%x00%B%x01', range], {encoding: 'utf8', maxBuffer: 1 << 30});
 const commits = log
     .split('\x01')
@@ -153,8 +178,9 @@ if (process.env.PR_NUMBER && (process.env.PR_BODY ?? '').includes('BEGIN_COMMIT_
     );
 }
 
-if (process.env.PR_NUMBER && process.env.PR_AUTHOR === DEPENDABOT) {
-    console.log(`The PR title isn't checked: ${DEPENDABOT} titles its PRs with their commit's subject, of a type the notes hide.`);
+const notChecked = titleNotChecked(process.env.PR_AUTHOR ?? '', process.env.PR_HEAD ?? '');
+if (process.env.PR_NUMBER && notChecked) {
+    console.log(`The PR title isn't checked: ${notChecked}`);
 } else if (process.env.PR_NUMBER) {
     checked += ', and the PR title';
     const title = process.env.PR_TITLE ?? '';
