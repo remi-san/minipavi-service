@@ -59,5 +59,6 @@ $tester->connect()->assertRoute('home')->assertScreenContains('BIENVENUE')
   ```
 
 To test the service as it is served, give the tester the same `KernelBuilder` as its
-`public/index.php`, from the same wiring: [the skeleton](https://github.com/remi-san/minipavi-service-skeleton) keeps it in `config/container.php`, which
-its `public/index.php` and its `tests/` both require.
+`public/index.php`, from the same wiring: [the skeleton](https://github.com/remi-san/minipavi-service-skeleton) builds it once, in its container
+(`config/container.php`), from which its `public/index.php` takes it and adds its logger, and
+its `tests/` take it and add `withUnsignedContext()`, so that they need no `CONTEXT_SECRET`.
