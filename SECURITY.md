@@ -42,8 +42,8 @@ What its documentation already says it doesn't do, among them:
   ([Nor is the terminal checked](docs/service.md#the-context-and-its-secret));
 - the request's `$content` being what anyone posts: a service validates it
   ([Requests](docs/controllers.md#requests));
-- a service run with an unsigned context (`withUnsignedContext()`), or sharing its key with
-  another service.
+- a service run with an unsigned context (`withUnsignedContext()`), with a key under 32
+  bytes (logged with a warning), or sharing its key with another service.
 
 A vulnerability of a service built with the framework, of MiniPavi, or of a library it uses
 (`ludosevilla/minipavi-cli`, Symfony...) is reported to them.
