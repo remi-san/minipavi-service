@@ -22,8 +22,9 @@
  *   change a second time (or, for a type they hide today, as soon as they show it). Not for
  *   Dependabot's PRs, titled with their commit's chore(ci) subject (.github/dependabot.yml),
  *   which the notes hide: they would all fail, for nothing to gain;
- * - the PR's body has a BEGIN_COMMIT_OVERRIDE section: release-please would read it instead
- *   of each of the PR's commits, and of its merge commit, listing its entries once for each.
+ * - the PR's body holds BEGIN_COMMIT_OVERRIDE, even quoted: release-please would read what
+ *   follows it (up to END_COMMIT_OVERRIDE, or the end of the body) instead of each of the
+ *   PR's commits, and of its merge commit, listing its entries once for each.
  */
 
 const {execFileSync} = require('node:child_process');

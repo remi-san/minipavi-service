@@ -177,9 +177,10 @@ twice where git wouldn't:
   title, which release-please doesn't read, and whose body lists the commits as
   `* feat(...): ...`, which it doesn't read either: none of the PR's changes would be in
   the notes, and no check would tell.
-- **No `BEGIN_COMMIT_OVERRIDE` in a PR's body**: release-please would read that section
-  instead of each of the PR's commits, and of its merge commit, and list its entries once
-  for each. A commit to correct is reworded on the branch.
+- **No `BEGIN_COMMIT_OVERRIDE` in a PR's body, not even quoted**: release-please would read
+  what follows it (up to `END_COMMIT_OVERRIDE`, or the end of the body) instead of each of
+  the PR's commits, and of its merge commit, and list its entries once for each. A commit
+  to correct is reworded on the branch.
 
 The Release notes workflow (`.github/workflows/release-notes.yml`) checks a PR for these: it
 parses its commits, and its merge commit, with release-please itself, at the version the
