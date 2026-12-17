@@ -191,6 +191,7 @@ jobs:
               - '**'
               - '!README.md'
               - '!CONTRIBUTING.md'
+              - '!SECURITY.md'
               - '!docs/**'
               - '!CLAUDE.md'
               - '!.claude/**'
