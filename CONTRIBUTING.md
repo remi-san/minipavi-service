@@ -122,8 +122,9 @@ to the first version without them (nyholm/psr7 1.8.2; psr/http-factory 1.1, thro
 is valid (`composer validate --strict`) and declares every PHP extension and library the
 code uses ([ComposerRequireChecker](https://github.com/maglnet/ComposerRequireChecker),
 configured in `composer-require-checker.json`, which allows PHPUnit's `Assert`:
-`Testing\ServiceTester` only suggests PHPUnit, and says so when it is missing). The workflow's actions are pinned to
-a commit, their version in a comment, as a tag can be moved: Dependabot updates them
+`Testing\ServiceTester` only suggests PHPUnit, and says so when it is missing). Another job
+checks what the package holds (see [Releases](#releases)). The workflow's actions are pinned
+to a commit, their version in a comment, as a tag can be moved: Dependabot updates them
 (`.github/dependabot.yml`).
 
 ## Releases
@@ -147,6 +148,15 @@ Packagist sees the tag. There is no `CHANGELOG.md`: the notes are the releases'.
 breaking change bumps the minor version (`0.2.0` to `0.3.0`), a feature or a fix the patch
 (`0.2.0` to `0.2.1`). So the notes are right, each commit says what it is (its Karma type),
 and each breaking change has its `BREAKING CHANGE:` footer.
+
+What a service installs from Packagist is the tag's `git archive`, without the files only
+used to work on the framework (the tests, the Claude files, the checks' tools and
+configurations...), which `.gitattributes` leaves out (`export-ignore`). The package keeps
+what a service needs at run time, its `README.md`, `docs/` (the docs of the version
+installed) and `LICENSE`. CI's Package contents job lists the entries the archive may hold at
+its root, and fails on any other, or a missing one: a new file at the root is either added to
+that list, when a service needs it, or left out in `.gitattributes`
+(`git archive HEAD | tar -t` lists the package).
 
 The workflow runs with the `GITHUB_TOKEN`, so the release PR and the tag start no workflow:
 CI doesn't run on the release PR, which changes no code. It needs "Allow GitHub Actions to
