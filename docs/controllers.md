@@ -27,7 +27,9 @@ Each is the controller of a route, added to the router in `public/index.php` (se
   directly, so read it through `inputValues()`, and validate it, as the service must
   anyway;
 - `$terminal`: where the user connects from (`$remoteAddr`), and how: `isAdapter()` (an
-  ESP32 or Minimit adapter, whose function keys need Shift) and `isTelnetOrPhone()`.
+  ESP32 or Minimit adapter, whose function keys need Shift) and `isTelnetOrPhone()`. It is
+  what the request claims, as `$content` is, so it isn't for access control (see
+  [The context and its secret](service.md#the-context-and-its-secret)).
 
 ## Responses
 

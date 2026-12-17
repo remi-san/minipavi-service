@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace MiniPaviService\Minitel;
 
 /**
- * Where the user connects from, as the gateway tells it with each request
+ * Where the user connects from, as each request claims it: read from the request as posted,
+ * which anyone can post as the gateway's, so not for access control (see "The context and
+ * its secret" in docs/service.md)
  */
 final readonly class Terminal
 {
