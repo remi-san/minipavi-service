@@ -19,6 +19,11 @@ use Psr\Http\Message\ResponseInterface;
  */
 final class HomeKernels
 {
+    /**
+     * A key long enough not to be warned about (HmacContextSigner::MIN_KEY_LENGTH bytes)
+     */
+    public const CONTEXT_KEY = 'a-key-of-32-bytes-for-the-tests!';
+
     // The context of the home page, as the service sends it to a browser
     public const HOME_CONTEXT = '{"route":"home","states":{"home":"read-input"},"parameters":{"home":{}}}';
 

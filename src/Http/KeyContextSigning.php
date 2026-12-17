@@ -22,10 +22,19 @@ final readonly class KeyContextSigning implements ContextSigning
     ) {}
 
     /**
-     * HmacContextSigner, with the key and the lifetime, on the system's clock
+     * HmacContextSigner, with the key and the lifetime, on the system's clock, logging a
+     * warning if the key is under HmacContextSigner::MIN_KEY_LENGTH bytes
      */
     public function signer(int $lifetime, LoggerInterface $logger): ContextSigner
     {
+        if (\strlen($this->key) < HmacContextSigner::MIN_KEY_LENGTH) {
+            $logger->warning(
+                'The key signing the context is under '
+                . HmacContextSigner::MIN_KEY_LENGTH
+                . ' bytes: it can be guessed',
+            );
+        }
+
         return new HmacContextSigner(new SystemClock(), $this->key, $lifetime);
     }
 }
