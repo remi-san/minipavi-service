@@ -13,7 +13,6 @@ use MiniPaviService\Page\Display\Element;
 use MiniPaviService\Page\Display\Image;
 use MiniPaviService\Page\Parser\PageFiles;
 use MiniPaviService\Page\Parser\StandardElement;
-use MiniPaviService\Vdt\Vdt;
 
 /**
  * <image row col>file.vdt</image>: a Videotex picture of a file of the page's folder, drawn
@@ -51,7 +50,7 @@ final class ImageBuilder implements ElementBuilder
      */
     private function image(string $file, Position $position): Image
     {
-        $vdt = new Vdt($this->files->read($file));
+        $vdt = $this->files->read($file);
         try {
             return new Image($vdt, $position);
         } catch (InvalidValueException $e) {

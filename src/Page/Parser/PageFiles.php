@@ -7,6 +7,7 @@ namespace MiniPaviService\Page\Parser;
 use MiniPaviService\Io\FileReader;
 use MiniPaviService\Io\Files;
 use MiniPaviService\Page\Building\PageXmlException;
+use MiniPaviService\Vdt\Vdt;
 
 /**
  * Videotex files of a page (<background>, <image>): in its folder or its subfolders only,
@@ -15,7 +16,7 @@ use MiniPaviService\Page\Building\PageXmlException;
  */
 final class PageFiles
 {
-    /** @var array<string, string> Videotex content of the files read, by path */
+    /** @var array<string, Vdt> Videotex content of the files read, by path */
     private array $contents = [];
 
     /**
@@ -58,12 +59,12 @@ final class PageFiles
      * @throws PageXmlException for no file, one outside the page's folder, or one that can't be
      *                          read
      */
-    public function read(string $file): string
+    public function read(string $file): Vdt
     {
         $path = $this->path($file);
 
-        return $this->contents[$path] ??= $this->files->read($path) ?? throw new PageXmlException(
-            "Videotex file not found: {$path}",
+        return $this->contents[$path] ??= new Vdt(
+            $this->files->read($path) ?? throw new PageXmlException("Videotex file not found: {$path}"),
         );
     }
 }
