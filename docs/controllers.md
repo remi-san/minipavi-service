@@ -225,8 +225,7 @@ new PaginatedController($page, new DirectoryList($directory), new DirectoryKeys(
 **`Paginator`** (`new Paginator($itemCount, $perPage, $index)`) is a page of `$itemCount`
 items, `$perPage` at a time (immutable; there is always one page, empty without items, and an
 index out of the pages is kept within them). It throws an `InvalidValueException` for a
-negative item count, or fewer than one item per page; `Paginator::checkPerPage($perPage)` makes
-that check alone, for a class building paginators to make it when it is built:
+negative item count, or fewer than one item per page. What it offers:
 
 | Property or method | Gives |
 |---|---|
@@ -237,6 +236,7 @@ that check alone, for a class building paginators to make it when it is built:
 | `firstItem()`, `lastItem()` | the numbers of its first and last items, from 1 (0 without items) |
 | `isFirst()`, `isLast()`, `next()`, `previous()`, `at($index)` | where it is, and the pages around it (`next()` and `previous()`: null at the ends) |
 | `toArray()` | the variables of a template: `page`, `pageCount`, `itemCount`, `perPage`, `firstItem`, `lastItem` |
+| `Paginator::checkPerPage($perPage)` | refuses fewer than one item per page (`InvalidValueException`), for a class building paginators to check it when it is built |
 
 ## Typed state and parameters
 
