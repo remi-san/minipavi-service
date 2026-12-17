@@ -47,6 +47,7 @@ use MiniPaviService\Vdt\Screen\G0Characters;
 use MiniPaviService\Vdt\Screen\G2Characters;
 use MiniPaviService\Vdt\Screen\PageMode;
 use MiniPaviService\Vdt\Screen\Part;
+use MiniPaviService\Vdt\Screen\RollMode;
 use MiniPaviService\Vdt\Screen\Screen;
 use MiniPaviService\Vdt\Screen\ScreenCells;
 use MiniPaviService\Vdt\Screen\ShownScreen;
@@ -110,6 +111,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(Cell::class)]
 #[CoversClass(Cursor::class)]
 #[CoversClass(PageMode::class)]
+#[CoversClass(RollMode::class)]
 #[CoversClass(CursorState::class)]
 #[CoversClass(G0Characters::class)]
 #[CoversClass(G2Characters::class)]
@@ -219,16 +221,40 @@ final class OffsetTest extends TestCase
         );
     }
 
-    public function testOffsetMovesContentScrollingAsDrawn(): void
+    /**
+     * Roll mode, then a scroll: the screen scrolls up as the cursor passes row 24, down as it
+     * goes up from row 1
+     *
+     * @return iterable<string, array{string, int, int}>
+     */
+    public static function scrollingContents(): iterable
     {
-        // Roll mode, L1 on row 24, then CR LF and L2: L2 is drawn on row 24 once the screen
-        // scrolled, which moving can't do to part of it, so it is written there, over L1
-        self::assertSame(
-            "\x1B\x3A\x69\x43\x1F\x57\x43L1\x1F\x57\x43L2",
-            (new Offset(x: 2, y: -1))
-                ->apply(new Vdt("\x1B\x3A\x69\x43\x1F\x58\x41L1\x0D\x0AL2"))
-                ->toString(),
+        yield 'scrolling up' => ["\x1B\x3A\x69\x43\x1F\x58\x41L1\x0D\x0AL2", 2, -1];
+        yield 'scrolling down' => ["\x1B\x3A\x69\x43\x1F\x41\x41L1\x0BL2", 2, 1];
+        yield 'scrolling several rows' => ["\x1B\x3A\x69\x43\x1F\x57\x41L1\x0A\x0A\x0AL2", 0, -3];
+        // Not moved, a scroll is still the whole screen's, not the content's
+        yield 'scrolling, not moved' => ["\x1B\x3A\x69\x43\x1F\x58\x41L1\x0D\x0AL2", 0, 0];
+    }
+
+    #[DataProvider('scrollingContents')]
+    public function testOffsetRefusesContentThatScrolls(string $content, int $x, int $y): void
+    {
+        // A Minitel scrolls the whole screen, not the part the content is moved to
+        $this->expectException(InvalidValueException::class);
+        $this->expectExceptionMessage(
+            'Content that scrolls (roll mode) can\'t be moved: a Minitel scrolls the whole screen',
         );
+
+        (new Offset($x, $y))->apply(new Vdt($content));
+    }
+
+    public function testOffsetMovesContentInRollModeThatDoesNotScroll(): void
+    {
+        // Roll mode, L1 on row 23, then CR LF and L2 on row 24: nothing scrolls
+        $moved = Screen::of((new Offset(x: 2, y: -1))->apply(new Vdt("\x1B\x3A\x69\x43\x1F\x57\x41L1\x0D\x0AL2")));
+
+        self::assertSame('  L1', rtrim($moved->line(22)));
+        self::assertSame('  L2', rtrim($moved->line(23)));
     }
 
     public function testOffsetDoesNotMoveTheStatusRow(): void

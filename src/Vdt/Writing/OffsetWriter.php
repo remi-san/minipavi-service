@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Vdt\Writing;
 
+use MiniPaviService\InvalidValueException;
 use MiniPaviService\Minitel\Position;
 use MiniPaviService\Vdt\Playing\ClearedSpaces;
 use MiniPaviService\Vdt\Playing\Player;
@@ -38,6 +39,8 @@ final readonly class OffsetWriter implements ScreenListener
 
     /**
      * The content, moved
+     *
+     * @throws InvalidValueException for content that scrolls (roll mode)
      */
     public static function write(Vdt $vdt, int $x, int $y): Vdt
     {
@@ -103,13 +106,16 @@ final readonly class OffsetWriter implements ScreenListener
     }
 
     /**
-     * Ignored: content is moved as drawn in page mode, each character written where it is
-     * drawn. A Minitel scrolls the whole screen, not the part content is moved to, so a scroll
-     * can't be moved with it
+     * Refused: a Minitel scrolls the whole screen, not the part content is moved to, so a
+     * scroll can't be moved with it
+     *
+     * @throws InvalidValueException always
      */
     public function scrolled(int $rows): void
     {
-        // See above
+        throw new InvalidValueException(
+            "Content that scrolls (roll mode) can't be moved: a Minitel scrolls the whole screen",
+        );
     }
 
     /**

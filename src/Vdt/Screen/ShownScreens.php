@@ -76,6 +76,6 @@ final class ShownScreens implements ScreenListener
 
     public function scrolled(int $rows): void
     {
-        // Offset moves content as drawn in page mode (OffsetWriter::scrolled())
+        // Offset refuses content that scrolls (OffsetWriter::scrolled())
     }
 }

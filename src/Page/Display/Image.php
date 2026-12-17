@@ -27,7 +27,8 @@ final readonly class Image implements Element
      *                                   drawn over the screen; the Offset moving it to its
      *                                   place is made of position, as a value
      *
-     * @throws InvalidValueException for a position on row 0
+     * @throws InvalidValueException for a position on row 0, or a picture that scrolls (roll
+     *     mode), which can't be moved (Offset::apply())
      */
     public function __construct(Vdt $image, Position $position, ClearScreens $clearScreens = new ClearScreens())
     {

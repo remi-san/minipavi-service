@@ -242,6 +242,26 @@ final class VdtOffsetCommandTest extends TestCase
         self::assertSame([], $this->files->written);
     }
 
+    public function testRefusesAPageThatScrolls(): void
+    {
+        // Roll mode, L1 on row 24, then CR LF and L2: the screen scrolls
+        $files = new MemoryFiles(['scrolling.vdt' => "\x1B\x3A\x69\x43\x1F\x58\x41L1\x0D\x0AL2"]);
+        $tester = new CommandTester(new VdtOffsetCommand($files, $files));
+
+        self::assertSame(Command::FAILURE, $tester->execute([
+            'input' => 'scrolling.vdt',
+            'x' => '2',
+            'y' => '-1',
+            'output' => 'moved.vdt',
+        ], ['capture_stderr_separately' => true]));
+        self::assertSame(
+            "scrolling.vdt: Content that scrolls (roll mode) can't be moved: a Minitel scrolls the whole screen\n",
+            $tester->getErrorOutput(),
+        );
+        self::assertSame('', $tester->getDisplay());
+        self::assertSame([], $files->written);
+    }
+
     /**
      * @return iterable<string, array{string, string}>
      */
