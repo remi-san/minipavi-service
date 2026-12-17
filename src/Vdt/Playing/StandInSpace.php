@@ -18,6 +18,9 @@ use MiniPaviService\Vdt\Screen\Zones;
  */
 final readonly class StandInSpace
 {
+    // What it draws, unless it is a delimiter: a space, as a REP of it draws again (Pen::repeat())
+    public const BYTES = ' ';
+
     /**
      * @param ?Zone $delimiter the zone it starts as a delimiter; null if it isn't one
      */
@@ -37,7 +40,7 @@ final readonly class StandInSpace
             $listener->delimiter($this->position, $this->attributes, $this->delimiter);
             return;
         }
-        $listener->glyph($this->position, ' ', $this->attributes);
+        $listener->glyph($this->position, self::BYTES, $this->attributes);
     }
 
     /**

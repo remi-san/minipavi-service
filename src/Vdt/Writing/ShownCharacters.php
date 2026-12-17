@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Vdt\Writing;
 
+use MiniPaviService\Vdt\Playing\StandInSpace;
 use MiniPaviService\Vdt\Screen\Zones;
 
 /**
@@ -91,6 +92,23 @@ final readonly class ShownCharacters
         }
         // From where the screen is if none was written with a row that scrolls
         ($previous ?? $scrolls->range())->scrollTo($scrolls->range(), $output, $zones);
+    }
+
+    /**
+     * Whether a REP after them, once written (writeWith()), draws bytes again: those of the
+     * last one drawn, or, if none, the space that stands in for the character printed before
+     * the content (StandInSpace), which a REP before any draws
+     */
+    public function repeats(string $bytes): bool
+    {
+        $characters = $this->characters;
+        ksort($characters);
+        $last = end($characters);
+        if ($last === false) {
+            return $bytes === StandInSpace::BYTES;
+        }
+
+        return $last->repeats($bytes);
     }
 
     /**
