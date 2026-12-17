@@ -169,7 +169,7 @@ what they must do.
   (runtime files). The `Release notes` workflow (`.github/workflows/release-notes.yml`)
   parses the PR's commits and its title with release-please, and fails on a footer the notes
   wouldn't keep whole, a change they would list twice, a title read as a commit (except
-  Dependabot's), or a PR body holding release-please's commit-override marker, even quoted;
+  Dependabot's and release-please's release PR's), or a PR body holding release-please's commit-override marker, even quoted;
   it runs again when the title or the body is edited. A commit it refuses is reworded on the
   branch. The PR must be green.
 - **Coverage and mutants**: `composer coverage` fails below 99% of lines (in `composer.json`),
