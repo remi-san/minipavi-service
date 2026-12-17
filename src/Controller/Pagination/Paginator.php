@@ -36,10 +36,21 @@ final readonly class Paginator
         if ($itemCount < 0) {
             throw new InvalidValueException("Item count must not be negative, {$itemCount} given");
         }
+        self::checkPerPage($perPage);
+        $this->index = max(0, min($index, $this->pageCount() - 1));
+    }
+
+    /**
+     * Checks a number of items per page, for a class building paginators to check it when it
+     * is built rather than at each page (e.g. PaginatedController)
+     *
+     * @throws InvalidValueException for less than one item per page
+     */
+    public static function checkPerPage(int $perPage): void
+    {
         if ($perPage < 1) {
             throw new InvalidValueException("At least one item per page, {$perPage} given");
         }
-        $this->index = max(0, min($index, $this->pageCount() - 1));
     }
 
     /**

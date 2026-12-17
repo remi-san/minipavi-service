@@ -9,6 +9,7 @@ use MiniPaviService\Controller\ControllerState;
 use MiniPaviService\Controller\Parameters\ParametersType;
 use MiniPaviService\Controller\Request;
 use MiniPaviService\Controller\Response;
+use MiniPaviService\InvalidValueException;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Page;
 
@@ -29,6 +30,8 @@ final class PaginatedController extends AbstractController
      * @param int $itemsPerPage number of items per page (at least 1): as many as the page
      *                          has room for
      * @param OpeningPage $opening page it opens at, when a ChangePage switches to it
+     *
+     * @throws InvalidValueException for less than one item per page
      */
     public function __construct(
         private readonly Page $page,
@@ -36,7 +39,9 @@ final class PaginatedController extends AbstractController
         private readonly OtherKeys $otherKeys,
         private readonly int $itemsPerPage,
         private readonly OpeningPage $opening = OpeningPage::Given,
-    ) {}
+    ) {
+        Paginator::checkPerPage($itemsPerPage);
+    }
 
     public function parametersType(): ParametersType
     {
