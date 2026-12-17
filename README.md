@@ -111,7 +111,7 @@ final class HomeController extends AbstractController
 - [Errors and XML files](docs/errors.md)
 - [Command line](docs/cli.md): `lint`, `preview`, `vdt-offset`
 
-Working on the framework itself (its layers, checks and tests): [CONTRIBUTING.md](CONTRIBUTING.md).
+Working on the framework itself (its layers, checks and tests): [CONTRIBUTING.md](https://github.com/remi-san/minipavi-service/blob/main/CONTRIBUTING.md).
 
 ## License
 

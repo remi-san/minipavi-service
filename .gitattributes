@@ -1,0 +1,19 @@
+# What git archive leaves out, and so the package Composer installs (Packagist's dist zip is
+# the tag's git archive): the files only used to work on the framework. What the package keeps
+# is listed in CI's Package contents job (.github/workflows/ci.yml): a new file at the root is
+# either listed there, as a service needs it, or left out here.
+/.claude export-ignore
+/.github export-ignore
+/.gitattributes export-ignore
+/.gitignore export-ignore
+/.release-please-manifest.json export-ignore
+/CLAUDE.md export-ignore
+/CONTRIBUTING.md export-ignore
+/composer-require-checker.json export-ignore
+/infection.json5 export-ignore
+/mago.toml export-ignore
+/phpunit.xml.dist export-ignore
+/release-please-config.json export-ignore
+/stubs export-ignore
+/tests export-ignore
+/tools export-ignore

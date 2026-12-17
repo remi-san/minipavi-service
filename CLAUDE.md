@@ -152,7 +152,10 @@ what they must do.
   with the newest dependencies its PHP allows, and `test` with the lowest ones too (on 8.2
   and 8.5, failing on any deprecation); it also validates `composer.json` and runs
   `composer audit`. So a new or changed requirement needs a floor that passes the tests
-  cleanly. The PR must be green.
+  cleanly. Its `Package contents` job checks the root entries of `git archive HEAD`
+  against the files a service needs: a new file or folder at the root is either
+  `export-ignore`d in `.gitattributes` (development files) or added to that job's list
+  (runtime files). The PR must be green.
 - **Coverage and mutants**: `composer coverage` fails below 99% of lines (in `composer.json`),
   and `composer mutation` (Infection) below 95% of MSI and covered MSI (in `infection.json5`).
   Both minimums are fixed: a PR doesn't change them, neither raising them when tests are

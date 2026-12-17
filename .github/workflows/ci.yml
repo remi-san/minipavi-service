@@ -148,11 +148,27 @@ jobs:
           name: coverage
           path: coverage.xml
 
+  # What the package holds: the tag's git archive, which Packagist's dist zip is, without the
+  # development files (export-ignore, .gitattributes). Its entries at the root must be those
+  # listed here: a new file at the root fails until it is either listed (a service needs it)
+  # or left out in .gitattributes, and a runtime path left out by mistake fails too
+  package:
+    name: Package contents
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Package contents
+        run: |
+          git archive HEAD | tar -t | cut -d/ -f1 | LC_ALL=C sort -u > "$RUNNER_TEMP/package.txt"
+          printf '%s\n' LICENSE README.md bin composer.json config docs resources schema src \
+            | diff - "$RUNNER_TEMP/package.txt"
+
   # Whether the change touches code: any file but those listed here (the docs, the Claude
   # files, and what neither Infection nor the tests read: the CLI's entry point, the coverage
   # tools, Mago's stubs and configuration, ComposerRequireChecker's and Dependabot's
-  # configurations, the release workflow and its configuration). A new file counts as code
-  # unless it is listed.
+  # configurations, the release workflow and its configuration, and .gitattributes). A new
+  # file counts as code unless it is listed.
   # On a pull request, the files it changes; on a push to main, those of the pushed commits
   changes:
     name: Changes
@@ -188,6 +204,7 @@ jobs:
               - '!release-please-config.json'
               - '!.release-please-manifest.json'
               - '!.gitignore'
+              - '!.gitattributes'
 
   # Mutation testing (Infection, infection.json5), on one PHP version, when the change touches
   # code (see changes): the Mutation Score Indicator (MSI) and the covered MSI in the job's

@@ -67,4 +67,4 @@ The framework's code is in the `MiniPaviService` namespace:
 | `Xml\`, `Io\` | reading XML files and files ([XML files of a service](errors.md#xml-files-of-a-service), [Reading files](messages.md#reading-files)) |
 | `Testing\` | `ServiceTester`, for the service's tests ([Testing a service](testing.md)) |
 
-The full table, with the layers they form, is in the [contributor docs](../CONTRIBUTING.md#layers-and-namespaces).
+The full table, with the layers they form, is in the [contributor docs](https://github.com/remi-san/minipavi-service/blob/main/CONTRIBUTING.md#layers-and-namespaces).
