@@ -24,9 +24,9 @@ What lets anyone get past what the framework says it guarantees, for example:
 - an input, or lines kept, that the web client's page posts back being accepted though
   changed, unsigned, or sealed to another context
   ([`HtmlClient`](docs/service.md#htmlclient));
-- what a request or a page posts getting past its bounds (its size, the cells a screen draws,
-  the keys and lines of an input), or making the service use far more time or memory than
-  those bounds allow;
+- what the web client's page posts back getting past its bounds (its size, the cells a
+  screen draws, the keys and lines of an input), or making the service use far more time or
+  memory than those bounds allow ([`HtmlClient`](docs/service.md#htmlclient));
 - the web client's page showing what a user or a request sent as HTML or script
   (cross-site scripting).
 
