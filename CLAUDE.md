@@ -134,10 +134,14 @@ messages between them, and keeps the user informed. It does write the Claude fil
   columns.
 - **footer**: `Refs #<n>` on intermediate commits, and `Closes #<n>` on the commit that
   resolves the issue (if the PR body doesn't already say it). Put `BREAKING CHANGE: ...` there
-  when a public API changes.
+  when a public API changes: one per commit (a commit with two breaking changes is split, or
+  they are told in one footer), in its own paragraph, and with no wrapped line of it starting
+  with a word and a colon (`Screen::of()`, `InputField::$validWith`), which would cut it.
+- No paragraph of the body starts like a Karma subject (`fix: ...`): it would be read as a
+  commit of its own.
 
 The release notes are built from these messages: every `BREAKING CHANGE:` footer (whatever
-the type) comes first, then the subjects of the `feat`, `fix` and `perf` commits; the other
+the type) comes first, whole as long as the rules above are kept, then the subjects of the `feat`, `fix` and `perf` commits; the other
 types are left out. So pick the type for what the change is to a service, and write the
 subjects and footers that show for a developer writing a service: what changed for them, and
 what they must do.
@@ -158,7 +162,11 @@ what they must do.
   cleanly. Its `Package contents` job checks the root entries of `git archive HEAD`
   against the files a service needs: a new file or folder at the root is either
   `export-ignore`d in `.gitattributes` (development files) or added to that job's list
-  (runtime files). The PR must be green.
+  (runtime files). The `Release notes` workflow (`.github/workflows/release-notes.yml`)
+  parses the PR's commits and its title with release-please, and fails on a footer the notes
+  wouldn't keep whole, a change they would list twice, or a title read as a commit; it runs
+  again when the title is edited. A commit it refuses is reworded on the branch. The PR must
+  be green.
 - **Coverage and mutants**: `composer coverage` fails below 99% of lines (in `composer.json`),
   and `composer mutation` (Infection) below 95% of MSI and covered MSI (in `infection.json5`).
   Both minimums are fixed: a PR doesn't change them, neither raising them when tests are
