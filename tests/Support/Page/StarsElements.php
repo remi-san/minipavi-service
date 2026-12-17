@@ -17,7 +17,6 @@ use MiniPaviService\Page\Display\Text;
 use MiniPaviService\Page\Display\TextStyle;
 use MiniPaviService\Page\Parser\PageElements;
 use MiniPaviService\Page\Parser\PageFiles;
-use MiniPaviService\Vdt\Vdt;
 
 /**
  * Display elements of a service: <stars count="n" row="r"/>, a row of n stars (its row
@@ -63,7 +62,7 @@ final readonly class StarsElements implements PageElements
             ),
             'picture' => self::builder(
                 'picture',
-                static fn(AttributeValues $attributes, string $text) => new Background(new Vdt($files->read($text))),
+                static fn(AttributeValues $attributes, string $text) => new Background($files->read($text)),
             ),
             'signature' => self::builder(
                 'signature',

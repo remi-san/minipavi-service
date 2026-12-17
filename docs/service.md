@@ -319,7 +319,8 @@ a `GatewayRequest`, and a response into the page:
   by what it draws too, as it is played again to draw the next page: no more than 32,768
   cells (`HtmlForm::MAX_POSTED_CELLS`, `DrawingLimit`), each character, repetition of a
   REP and space of a CAN counted, as a REP draws up to 63 characters and a CAN up to 40
-  spaces in 2 bytes; text of 32 KB is read. A real page posts far less: about a
+  spaces in 2 bytes; text of 32 KB is read. A screen with a byte from 0x80, which no page
+  sends (`new Vdt()` refuses it), is refused too. A real page posts far less: about a
   screen's worth, as it is written again. In roll mode, a screen showing half a tall
   character a scroll split is written with the scrolls between its characters: a few
   bytes a scrolled row in use, but a screen contrived to scroll before each of its

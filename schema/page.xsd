@@ -27,6 +27,8 @@ rejects:
   - a <line char> that the Minitel shows as several characters (ß as ss, € as EUR);
   - an <image> on row 0 (the status line) outside a <foreach>;
   - an <image> whose picture scrolls in roll mode (the schema doesn't read the file);
+  - an <image> or a <background> whose file has bytes from 0x80, which the gateway would
+    send as ? (the schema doesn't read the file);
   - a {{...}} that isn't a placeholder (e.g. {{1}}) in the text of an element, or in an
     attribute taking any text (a field's name);
   - values a placeholder is replaced with, only known when the page is displayed.

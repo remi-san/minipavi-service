@@ -33,7 +33,7 @@ vendor/bin/minipavi vdt-offset --preview -- images/background.vdt 8 -2 # move a 
   Videotex page by `x` columns and `y` rows (negative: left, up), with `Offset` (see
   [Videotex content](videotex.md)), a whole screen at most (`x` from -40 to 40, `y`
   from -24 to 24, or it fails; a page that scrolls in roll mode can't be moved, and fails
-  too): to the output file, or the standard output; input `-`
+  too, as does one with a byte from 0x80, which the gateway would send as `?`): to the output file, or the standard output; input `-`
   reads the standard input. `--preview` prints the screen as text, before and after: with an
   output file, the file is written too; without one, only the preview is printed, not the
   moved page. A negative number would be read as an option: put `--` before the arguments

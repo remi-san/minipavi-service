@@ -242,6 +242,25 @@ final class VdtOffsetCommandTest extends TestCase
         self::assertSame([], $this->files->written);
     }
 
+    public function testRefusesAPagePast7Bits(): void
+    {
+        $files = new MemoryFiles(['pic.vdt' => "A\xC1B\xE9"]);
+        $tester = new CommandTester(new VdtOffsetCommand($files, $files));
+
+        self::assertSame(Command::FAILURE, $tester->execute([
+            'input' => 'pic.vdt',
+            'x' => '2',
+            'y' => '1',
+            'output' => 'moved.vdt',
+        ], ['capture_stderr_separately' => true]));
+        self::assertSame(
+            "pic.vdt: Videotex is sent in 7 bits: 0xC1 at offset 1, which the gateway would send as ?\n",
+            $tester->getErrorOutput(),
+        );
+        self::assertSame('', $tester->getDisplay());
+        self::assertSame([], $files->written);
+    }
+
     public function testRefusesAPageThatScrolls(): void
     {
         // Roll mode, L1 on row 24, then CR LF and L2: the screen scrolls

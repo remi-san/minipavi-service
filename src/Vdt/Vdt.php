@@ -13,16 +13,28 @@ use MiniPaviService\Vdt\Screen\Attribute\Blinking;
 /**
  * Videotex content: what is sent to the Minitel, carried as this value until the gateway
  * turns it into bytes (toString()). Its named constructors encode as MiniPaviCli's helpers do;
- * new Vdt() takes raw Videotex. What it shows is Screen::of()'s.
+ * new Vdt() takes raw Videotex, 7-bit bytes only. What it shows is Screen::of()'s.
  */
 final readonly class Vdt
 {
     /**
      * @param string $bytes Videotex, as sent; '' for nothing
+     *
+     * @throws InvalidValueException for a byte from 0x80, which the gateway's client
+     *     (MiniPaviCli::send(), turning what it sends into 7 bits) would send as ?
      */
     public function __construct(
         private string $bytes = '',
-    ) {}
+    ) {
+        $byte = [];
+        if (preg_match('/[\x80-\xFF]/', $bytes, $byte, PREG_OFFSET_CAPTURE) === 1) {
+            throw new InvalidValueException(\sprintf(
+                'Videotex is sent in 7 bits: 0x%02X at offset %d, which the gateway would send as ?',
+                \ord($byte[0][0]),
+                $byte[0][1],
+            ));
+        }
+    }
 
     /**
      * Text (UTF-8), as the Minitel shows it: its accented and special characters encoded in
@@ -111,9 +123,10 @@ final readonly class Vdt
 
     /**
      * A character, count times in all, as REP sends it: the character, then the REPs of how
-     * many more times (Videotex::repeat()), none for a single character
+     * many more times (Videotex::repeat()), none for a single character. The character is raw
+     * Videotex, as new Vdt() takes it: repeatedText() repeats a character of text
      *
-     * @throws InvalidValueException for a count below 1
+     * @throws InvalidValueException for a count below 1, or a byte from 0x80
      */
     public static function repeat(string $char, int $count): self
     {

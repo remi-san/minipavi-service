@@ -199,9 +199,10 @@ final readonly class HtmlForm
     }
 
     /**
-     * The screen posted back, if it draws no more than MAX_POSTED_CELLS cells (DrawingLimit)
+     * The screen posted back, if it draws no more than MAX_POSTED_CELLS cells (DrawingLimit),
+     * and is raw Videotex new Vdt() takes (no byte from 0x80)
      *
-     * @throws RefusedPageException if it draws more
+     * @throws RefusedPageException if it draws more, or has a byte from 0x80
      */
     private static function screen(string $posted): Vdt
     {
