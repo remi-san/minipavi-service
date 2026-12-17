@@ -36,6 +36,39 @@ final class PageFiles
      */
     public function path(string $file): string
     {
+        return $this->pathOf(self::name($file));
+    }
+
+    /**
+     * Videotex content of a file named relative to the page's folder, read the first time only
+     *
+     * @throws PageXmlException for no file, one outside the page's folder, one that can't be
+     *                          read, or one new Vdt() refuses (a byte from 0x80), naming it
+     */
+    public function read(string $file): Vdt
+    {
+        $name = self::name($file);
+        $path = $this->pathOf($name);
+
+        return $this->contents[$path] ??= $this->vdt($name, $path);
+    }
+
+    /**
+     * Path of a file named as name() gives it
+     */
+    private function pathOf(string $name): string
+    {
+        return $this->baseDir . '/' . $name;
+    }
+
+    /**
+     * The file's name, as its errors give it: relative to the page's folder, without the
+     * spaces around it
+     *
+     * @throws PageXmlException for no file, or one outside the page's folder
+     */
+    private static function name(string $file): string
+    {
         $file = trim($file);
         if ($file === '') {
             throw new PageXmlException('the file is missing');
@@ -51,20 +84,7 @@ final class PageFiles
             throw new PageXmlException("{$file}: only files from the page's folder or its subfolders");
         }
 
-        return $this->baseDir . '/' . $file;
-    }
-
-    /**
-     * Videotex content of a file named relative to the page's folder, read the first time only
-     *
-     * @throws PageXmlException for no file, one outside the page's folder, one that can't be
-     *                          read, or one new Vdt() refuses (a byte from 0x80), naming it
-     */
-    public function read(string $file): Vdt
-    {
-        $path = $this->path($file);
-
-        return $this->contents[$path] ??= $this->vdt(trim($file), $path);
+        return $file;
     }
 
     /**
