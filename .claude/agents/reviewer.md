@@ -40,7 +40,7 @@ whole diff (`git diff main...`), then the code around it.
    `composer test`, `composer coverage`. Run them yourself; don't trust the PR body.
 6. **Docs and conventions**: the docs (`README.md`, the `docs/` page on the topic,
    `CONTRIBUTING.md`), `schema/*.xsd` and PHPDoc updated where behaviour or the
-   XML format changed; commits follow the Karma convention, each doing one thing; the PR body
+   XML format changed, and `SECURITY.md` where what the framework protects changed; commits follow the Karma convention, each doing one thing; the PR body
    says which checks ran and ends with `Closes #<n>`.
 
 On an issue that changes what a Minitel shows, a tester agent checks the PR in the MiniPavi

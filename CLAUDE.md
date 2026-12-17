@@ -13,7 +13,8 @@ Keep the page of `docs/` on the topic up to date when behaviour or the XML forma
 `CONTRIBUTING.md` when the framework's internals or checks change, the XML Schemas
 (`schema/page.xsd`, `schema/messages.xsd`) when the XML formats change, and `SECURITY.md`
 (how to report a vulnerability, and what is or isn't one) when what the framework protects
-changes (context signing, page input sealing, bounds on posted input). `bin/minipavi` is its command line (`lint`, `preview`, `vdt-offset`), `vendor/bin/minipavi`
+changes (context signing, page input sealing, bounds on posted input, HTML escaping in the
+web client's page). `bin/minipavi` is its command line (`lint`, `preview`, `vdt-offset`), `vendor/bin/minipavi`
 in a service.
 
 It is on [Packagist](https://packagist.org/packages/remi-san/minipavi-service), and versioned
