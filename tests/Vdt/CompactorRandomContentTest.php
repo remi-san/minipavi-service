@@ -8,6 +8,7 @@ use MiniPaviService\Minitel\Scroll;
 use MiniPaviService\Tests\Support\Vdt\ScreenRows;
 use MiniPaviService\Vdt\Compactor;
 use MiniPaviService\Vdt\Vdt;
+use MiniPaviService\Vdt\Writing\ClearedScreen;
 use MiniPaviService\Vdt\Writing\DrawnCharacter;
 use MiniPaviService\Vdt\Writing\DrawnSoFar;
 use MiniPaviService\Vdt\Writing\KeptModes;
@@ -39,6 +40,7 @@ use Random\Randomizer;
 #[CoversClass(ShownCells::class)]
 #[CoversClass(SplitCells::class)]
 #[CoversClass(ShownCharacters::class)]
+#[CoversClass(ClearedScreen::class)]
 #[CoversClass(RestorablePoint::class)]
 #[CoversClass(KeptModes::class)]
 final class CompactorRandomContentTest extends TestCase
@@ -135,6 +137,32 @@ final class CompactorRandomContentTest extends TestCase
             $compact = (new Compactor())->compact($compact->append($response));
 
             self::assertSame(ScreenRows::cellsDrawn($vdt), ScreenRows::cellsDrawn($compact));
+        }
+    }
+
+    /**
+     * @param list<Vdt> $responses
+     */
+    #[DataProvider('randomContents')]
+    public function testWritesItsOwnRewriteAsItIs(Vdt $vdt, array $responses): void
+    {
+        // As the web view posts its screen back at each key: the same, again and again
+        $compact = (new Compactor())->compact($vdt);
+        self::assertSame(
+            $compact->toString(),
+            (new Compactor())
+                ->compact($compact)
+                ->toString(),
+        );
+        foreach ($responses as $response) {
+            $compact = (new Compactor())->compact($compact->append($response));
+
+            self::assertSame(
+                $compact->toString(),
+                (new Compactor())
+                    ->compact($compact)
+                    ->toString(),
+            );
         }
     }
 }
