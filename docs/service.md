@@ -110,18 +110,19 @@ A service needing another wiring builds the `Kernel` itself, from the classes be
 every page, on each request. With a dependency injection container such as PHP-DI, define
 the controllers as lazy: the router gets proxies, and a controller is only built when its
 route runs (PHP 8.4's native lazy objects, which keep controllers `final`). See the
-`config/container.php` of [the skeleton](https://github.com/remi-san/minipavi-service-skeleton):
+definitions in the `config/container.php` of [the skeleton](https://github.com/remi-san/minipavi-service-skeleton),
+whose `KernelBuilder` gets the `Router`:
 
 ```php
-$container = (new ContainerBuilder())->addDefinitions([
-    'page.home' => factory([PageXmlParser::class, 'parseFile'])->parameter('file', "$config/pages/home.xml"),
+return [
+    // ... the KernelBuilder, the Messages, the PageXmlParser
+    'page.home' => factory([PageXmlParser::class, 'parseFile'])->parameter('file', "{$config}/pages/home.xml"),
     'controller.home' => create(HomeController::class)->constructor(get('page.home'))->lazy(),
     RouterBuilder::class => create()
         ->constructor(HomeController::NAME)
         ->method('addRoute', HomeController::NAME, get('controller.home')),
     Router::class => factory([RouterBuilder::class, 'build']),
-])->build();
-$router = $container->get(Router::class);
+];
 ```
 
 ## `Kernel`
