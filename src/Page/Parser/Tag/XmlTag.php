@@ -73,12 +73,10 @@ final readonly class XmlTag
      */
     public function values(string ...$names): AttributeValues
     {
-        foreach (array_keys($this->attributes) as $name) {
-            if (!\in_array($name, $names, strict: true)) {
-                throw new PageXmlException(
-                    "unknown attribute \"{$name}\" (" . ($names === [] ? 'none' : implode(', ', $names)) . ')',
-                );
-            }
+        try {
+            XmlElements::refuseOtherAttributes($this->attributes, ...$names);
+        } catch (InvalidValueException $e) {
+            throw new PageXmlException($e->getMessage(), previous: $e);
         }
 
         return new AttributeValues($this->attributes);
