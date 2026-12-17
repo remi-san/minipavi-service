@@ -11,7 +11,6 @@ use MiniPaviService\Client\Html\HtmlRenderer;
 use MiniPaviService\Client\Html\PageSeal;
 use MiniPaviService\Client\Html\PageSigner;
 use MiniPaviService\Core\Context\Signing\HmacContextSigner;
-use MiniPaviService\Core\Context\Signing\SystemClock;
 use MiniPaviService\Gateway\Command\CallMode;
 use MiniPaviService\Gateway\Command\ServiceCallCommand;
 use MiniPaviService\Gateway\GatewayResponse;
@@ -19,6 +18,7 @@ use MiniPaviService\Gateway\Responder;
 use MiniPaviService\Http\ContextPageSigner;
 use MiniPaviService\Message\Messages;
 use MiniPaviService\Message\MessagesXmlParser;
+use MiniPaviService\Tests\Support\Context\FixedClock;
 
 /**
  * The HTML view of a service, as the HtmlClient tests drive it: its client, and the page it
@@ -36,11 +36,12 @@ final class HtmlClients
     }
 
     /**
-     * What signs the pages of client(), with a key, as a service's
+     * What signs the pages of client(), with a key, as a service's, at a fixed time: a value
+     * signed again gives the same signature, as its expiry doesn't move with the clock
      */
     public static function signer(): PageSigner
     {
-        return new ContextPageSigner(new HmacContextSigner(new SystemClock(), 'secret'));
+        return new ContextPageSigner(new HmacContextSigner(new FixedClock(), 'secret'));
     }
 
     /**
