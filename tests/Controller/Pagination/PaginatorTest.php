@@ -110,6 +110,16 @@ final class PaginatorTest extends TestCase
         new Paginator(10, 0, 0);
     }
 
+    public function testChecksASizeWithoutAPage(): void
+    {
+        Paginator::checkPerPage(1);
+
+        $this->expectException(InvalidValueException::class);
+        $this->expectExceptionMessage('At least one item per page, -1 given');
+
+        Paginator::checkPerPage(-1);
+    }
+
     public function testNeedsItemsToCount(): void
     {
         $this->expectException(InvalidValueException::class);

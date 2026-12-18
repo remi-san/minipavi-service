@@ -21,6 +21,7 @@ use MiniPaviService\Core\Service;
 use MiniPaviService\Core\Sessions;
 use MiniPaviService\Gateway\GatewayRequest;
 use MiniPaviService\Http\KernelBuilder;
+use MiniPaviService\InvalidValueException;
 use MiniPaviService\Message\MessagesXmlParser;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Page;
@@ -314,6 +315,24 @@ final class PaginatedControllerTest extends TestCase
         . '::pageData() gives variables the paginator gives too: page, itemCount');
 
         $list->run(new Request(ControllerState::Init, new PageParameters(0)));
+    }
+
+    /**
+     * @return iterable<string, array{int}>
+     */
+    public static function itemsPerPageBelowOne(): iterable
+    {
+        yield 'none' => [0];
+        yield 'negative' => [-1];
+    }
+
+    #[DataProvider('itemsPerPageBelowOne')]
+    public function testRefusesFewerThanOneItemPerPageWhenBuilt(int $itemsPerPage): void
+    {
+        $this->expectException(InvalidValueException::class);
+        $this->expectExceptionMessage("At least one item per page, {$itemsPerPage} given");
+
+        new PaginatedController($this->page(), new ListItems(['a']), new ListKeys(), $itemsPerPage);
     }
 
     public function testEmptyListHasOnePage(): void

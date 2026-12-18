@@ -182,7 +182,9 @@ It is built with:
   keeping the page, for a response reading the next key on it, e.g. a `DisplayPage` with a
   message on line 0); **`StayOnPage`**
   for a list that only turns its pages, the other keys staying on the page;
-- the number of items per page (at least 1): as many as the page has room for.
+- the number of items per page (at least 1): as many as the page has room for. Fewer
+  throws an `InvalidValueException` when the controller is built, not when a user opens the
+  list.
 
 ```php
 final readonly class DirectoryList implements PaginatedList
@@ -222,7 +224,8 @@ new PaginatedController($page, new DirectoryList($directory), new DirectoryKeys(
 
 **`Paginator`** (`new Paginator($itemCount, $perPage, $index)`) is a page of `$itemCount`
 items, `$perPage` at a time (immutable; there is always one page, empty without items, and an
-index out of the pages is kept within them):
+index out of the pages is kept within them). It throws an `InvalidValueException` for a
+negative item count, or fewer than one item per page. What it offers:
 
 | Property or method | Gives |
 |---|---|
@@ -233,6 +236,7 @@ index out of the pages is kept within them):
 | `firstItem()`, `lastItem()` | the numbers of its first and last items, from 1 (0 without items) |
 | `isFirst()`, `isLast()`, `next()`, `previous()`, `at($index)` | where it is, and the pages around it (`next()` and `previous()`: null at the ends) |
 | `toArray()` | the variables of a template: `page`, `pageCount`, `itemCount`, `perPage`, `firstItem`, `lastItem` |
+| `Paginator::checkPerPage($perPage)` | refuses fewer than one item per page (`InvalidValueException`), for a class building paginators to check it when it is built |
 
 ## Typed state and parameters
 
