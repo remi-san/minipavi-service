@@ -6,6 +6,7 @@ namespace MiniPaviService\Message;
 
 use MiniPaviService\InvalidValueException;
 use MiniPaviService\Text\Placeholders;
+use MiniPaviService\Xml\XmlElements;
 use MiniPaviService\Xml\XmlException;
 use MiniPaviService\Xml\XmlLocation;
 
@@ -28,18 +29,20 @@ final readonly class MessageElement
      *
      * @param string $file name of the file, in errors
      *
-     * @throws XmlException for one without name, or whose text has a {{...}} that isn't a
-     *                      placeholder (Placeholders::check()): found when the file is read,
-     *                      not when the message is shown
+     * @throws XmlException for one with an attribute but name (in a namespace, e.g. xsi:,
+     *                      it isn't refused), without name, or whose text has a {{...}} that
+     *                      isn't a placeholder (Placeholders::check()): found when the file is
+     *                      read, not when the message is shown
      */
     public static function of(\SimpleXMLElement $element, string $file): self
     {
         $name = trim((string) $element['name']);
         $message = new self($name, trim((string) $element), XmlLocation::of($element, $file));
-        if ($name === '') {
-            throw $message->error('name is missing');
-        }
         try {
+            XmlElements::refuseOtherAttributes(XmlElements::attributes($element), 'name');
+            if ($name === '') {
+                throw new InvalidValueException('name is missing');
+            }
             Placeholders::check($message->text);
         } catch (InvalidValueException $e) {
             throw $message->error($e->getMessage());

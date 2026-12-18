@@ -316,6 +316,15 @@ final class MessagesTest extends TestCase
             "<messages>\n<message name=\"error\">Broken {{ 1bad }}</message></messages>",
             'm.xml line 2: <message>: {{ 1bad }} is not a placeholder',
         ];
+        // Only read for its name: another attribute is a mistake in the file, as in a page
+        yield 'unknown attribute' => [
+            "<messages>\n<message name=\"x\" lang=\"fr\">x</message></messages>",
+            'm.xml line 2: <message>: unknown attribute "lang" (name)',
+        ];
+        yield 'unknown attribute without name' => [
+            '<messages><message nom="x">x</message></messages>',
+            'm.xml line 1: <message>: unknown attribute "nom" (name)',
+        ];
         // The first error in the file: the name missing, before the unknown element
         yield 'first error in the file' => [
             "<messages>\n<message>x</message>\n<text/></messages>",
@@ -332,6 +341,18 @@ final class MessagesTest extends TestCase
         (new MessagesXmlParser())->parse($xml, new Messages(), name: 'm.xml');
     }
 
+    public function testAttributesInANamespaceAreNotRefused(): void
+    {
+        $messages = (new MessagesXmlParser())->parse(<<<'XML'
+            <messages xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                      xsi:noNamespaceSchemaLocation="../schema/messages.xsd">
+              <message name="welcome" xsi:type="xs:string">Bonjour</message>
+            </messages>
+            XML, new Messages());
+
+        self::assertSame('Bonjour', $messages->get(TestMessage::Welcome));
+    }
+
     public function testMissingFileIsNamed(): void
     {
         $this->expectException(MessagesException::class);
@@ -346,5 +367,30 @@ final class MessagesTest extends TestCase
         $document->load(__DIR__ . '/../../config/messages.xml');
 
         self::assertTrue($document->schemaValidate(__DIR__ . '/../../schema/messages.xsd'));
+    }
+
+    /**
+     * The schema refuses an attribute the parser refuses, and takes the schema's location
+     */
+    public function testSchemaRefusesAnUnknownAttribute(): void
+    {
+        $schema = __DIR__ . '/../../schema/messages.xsd';
+        $document = new \DOMDocument();
+        $document->loadXML(<<<'XML'
+            <messages xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                      xsi:noNamespaceSchemaLocation="../schema/messages.xsd">
+              <message name="welcome">Bonjour</message>
+            </messages>
+            XML);
+        self::assertTrue($document->schemaValidate($schema));
+
+        $document->loadXML('<messages><message name="welcome" lang="fr">Bonjour</message></messages>');
+        $errors = libxml_use_internal_errors(true);
+        try {
+            self::assertFalse($document->schemaValidate($schema));
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($errors);
+        }
     }
 }

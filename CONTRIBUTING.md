@@ -109,7 +109,9 @@ The other tags (`<input>`, `<form>`, `<foreach>`, `<if>`, `<message>`) each have
 of an element with them, and gives the nodes and the command reading the page's `<input>`
 or `<form>` (`ParsedNodes`); each names its attributes where it reads them
 (`XmlTag::values('items', 'as', ...)`), refusing the others, as `PageSettings` does for
-`<page>`'s.
+`<page>`'s; `<message>`'s are read and checked with the page's messages, by
+`Message\MessageElement`, which reads those of a messages file too. Both refuse the others
+through `Xml\XmlElements::refuseOtherAttributes()`, the one place this rule is.
 When the page format changes, change `schema/page.xsd` with the parser:
 `tests/Page/Parser/PageXsdTest.php` keeps the two in agreement.
 

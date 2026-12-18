@@ -57,7 +57,11 @@ code (`new Messages([...])`, `with([...])`), a `MessagesException` naming the me
 they are built. A message without text, or a placeholder without its variable or whose value
 isn't text (an array, an object without `__toString()`), is a `MessagesException` naming the
 message, when it is shown; a messages file that can't be read is a `MessagesException` with
-the file and line. `schema/messages.xsd` describes messages files.
+the file and line. A `<message>` takes only its `name`, in a messages file as in a page:
+another attribute (`<message name="welcome" lang="fr">`, or a misspelt `nom`) is refused, with
+the file and line (`MessagesException`, `PageXmlException`), naming the one it takes. An
+attribute in a namespace (e.g. `xsi:noNamespaceSchemaLocation`) isn't the format's: it is left
+alone. `schema/messages.xsd` describes messages files, and refuses those attributes too.
 
 ## Reading files
 
