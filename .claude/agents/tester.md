@@ -33,9 +33,9 @@ the behaviour the PR keeps).
 ## Running a probe stack
 
 Use a stack of your own, so you don't disturb the one the user may be running
-(`docker ps` shows it). Its sources are the sibling checkout
-`/Users/evaneos/projects/minipavi-stack/minipavi-stack` (its README and `.env.example` explain
-it); don't change anything in it.
+(`docker ps` shows it). Its sources are a local clone of `remi-san/minipavi-stack`, in the
+folder next to this repository's main checkout (the first line of `git worktree list`), as
+`minipavi-stack` (its README and `.env.example` explain it); don't change anything in it.
 
 1. **Ports and network.** Pick free ports (`lsof -i :<port>`). Write a compose override file in
    your scratch directory, not in the checkout, that renames the stack's network. Its name,
