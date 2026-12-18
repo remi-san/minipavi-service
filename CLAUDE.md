@@ -40,8 +40,8 @@ moved ones link to them as `remi-san/minipavi-stack#<n>`. For each issue:
    before starting.
 2. **Create a branch from an up-to-date `main`**. Never commit to `main` directly.
    ```sh
-   git switch main && git pull --ff-only
-   git switch -c <type>/<issue-number>-<short-slug>   # e.g. fix/1-change-page-state
+   git fetch origin
+   git switch -c <type>/<issue-number>-<short-slug> origin/main   # e.g. fix/1-change-page-state
    ```
    Fix one issue per branch, and open its PR against `main`: don't stack a PR on another
    PR's branch (branches aren't deleted on merge, so GitHub doesn't retarget it, and it would
