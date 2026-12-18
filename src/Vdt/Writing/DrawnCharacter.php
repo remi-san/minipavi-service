@@ -63,6 +63,14 @@ final readonly class DrawnCharacter
     }
 
     /**
+     * Whether a REP after it draws bytes again: those it was drawn with
+     */
+    public function repeats(string $bytes): bool
+    {
+        return $this->bytes === $bytes;
+    }
+
+    /**
      * Whether it is on two rows (Attributes::height()), the only characters a scroll can split
      */
     public function isTall(): bool

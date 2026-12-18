@@ -152,7 +152,8 @@ echo Screen::of($moved)->preview();              // the screen, as text
   attributes waiting for a delimiter; the last character drawn is drawn last, for a REP after
   it. It draws the same screen as the content in the screen model (`Screen::of()`, what the
   web view shows), as does any content appended to it, and its size is bounded by the
-  screen, not by what drew it. In roll mode, what scrolled is written where the screen
+  screen, not by what drew it. Written again, it stays as it is (`compact()` of its result
+  is that result), so a screen posted back unchanged keeps its size. In roll mode, what scrolled is written where the screen
   shows it, and the scrolling mode set once the cursor is put back. While the screen shows
   half a tall character a scroll split (its top half scrolled off row 1, its bottom half
   off row 24, or a character on row 1 whose top half is on row 0), which a Minitel can't

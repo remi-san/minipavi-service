@@ -14,7 +14,6 @@ use MiniPaviService\Vdt\Screen\CursorSnapshot;
 use MiniPaviService\Vdt\Screen\Zone;
 use MiniPaviService\Vdt\Screen\Zones;
 use MiniPaviService\Vdt\Vdt;
-use MiniPaviService\Vdt\Videotex;
 
 /**
  * Writes content again from what it still shows, leaving the Minitel as the content does, so
@@ -23,7 +22,8 @@ use MiniPaviService\Vdt\Videotex;
  * leaves it (Writer::restoreCursor()), and the modes bytes sent as they are set (KeptModes:
  * the cursor's visibility, scrolling). A clear screen (FF) is written
  * once, after row 0, the status line, which it doesn't clear, and the last character drawn,
- * which a REP after the FF draws again, drawn where the FF clears it.
+ * which a REP after the FF draws again, drawn where the FF clears it if a REP after row 0
+ * wouldn't draw it already.
  *
  * In roll mode, the characters drawn move with their rows as the screen scrolls (ShownCells):
  * each is written where it shows at the point the content is written from, and the content
@@ -58,13 +58,9 @@ final class StillShownWriter implements CursorListener
     // What the screen shows of what was drawn
     private readonly ShownCells $cells;
 
-    // What the last clear screen leaves of row 0, written once the content is played, so that
-    // an FF costs no writing; null before one
-    private ?ShownCharacters $statusRowCleared = null;
-
-    // The last character drawn at the last clear screen, which a REP after it draws again; null
-    // before one, or if none was
-    private ?string $lastCleared = null;
+    // What the last clear screen leaves, written once the content is played, so that an FF
+    // costs no writing; null before one
+    private ?ClearedScreen $cleared = null;
 
     // The modes bytes sent as they are set so far
     private KeptModes $modes;
@@ -89,14 +85,7 @@ final class StillShownWriter implements CursorListener
         $point = $writer->restorable;
         $output = new Writer();
         $zones = new Zones();
-        if ($writer->statusRowCleared !== null) {
-            $writer->statusRowCleared->writeWith($output, $zones);
-            if ($writer->lastCleared !== null) {
-                $output->raw(Videotex::HOME . $writer->lastCleared);
-            }
-            $output->clear();
-            $zones->clear();
-        }
+        $writer->cleared?->writeWith($output, $zones);
         $writer->cells->writeAt($point->drawn, $output, $zones);
         // After the cursor, as setting scrolling first would make its LF scroll
         $output->restoreCursor($point->cursor);
@@ -133,14 +122,13 @@ final class StillShownWriter implements CursorListener
     }
 
     /**
-     * What this clear screen leaves, kept to be written by write(): the characters still
-     * shown on row 0, then, off row 0 (RS), the last character drawn, which the FF clears but
+     * What this clear screen leaves, kept to be written by write() (ClearedScreen): the
+     * characters still shown on row 0, and the last character drawn, which the FF clears but
      * a REP after it draws again. The other rows are cleared
      */
     public function clear(?string $last): void
     {
-        $this->statusRowCleared = $this->cells->clear();
-        $this->lastCleared = $last;
+        $this->cleared = new ClearedScreen($this->cells->clear(), $last);
     }
 
     /**

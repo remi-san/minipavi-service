@@ -57,6 +57,7 @@ use MiniPaviService\Vdt\Screen\Zones;
 use MiniPaviService\Vdt\Vdt;
 use MiniPaviService\Vdt\Videotex;
 use MiniPaviService\Vdt\Writing\AttributeChanges;
+use MiniPaviService\Vdt\Writing\ClearedScreen;
 use MiniPaviService\Vdt\Writing\DrawnCharacter;
 use MiniPaviService\Vdt\Writing\DrawnSoFar;
 use MiniPaviService\Vdt\Writing\KeptModes;
@@ -87,6 +88,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(ShownCells::class)]
 #[CoversClass(SplitCells::class)]
 #[CoversClass(ShownCharacters::class)]
+#[CoversClass(ClearedScreen::class)]
 #[CoversClass(RestorablePoint::class)]
 #[CoversClass(KeptModes::class)]
 #[CoversClass(Writer::class)]
@@ -193,9 +195,10 @@ final class CompactorTest extends TestCase
                 ->compact(new Vdt("\x1F\x58\x41\x1B\x4F\x0AA\x1F\x40\x41x"))
                 ->toString(),
         );
-        // Before a clear screen, on row 0 only: shown in both columns, written once
+        // Before a clear screen, on row 0 only: shown in both columns, written once, and the
+        // last character drawn, which a REP after the FF draws again
         self::assertSame(
-            "\x1F\x58\x41\x1B\x4F\x0AA\x1EA\x0C\x1F\x41\x41",
+            "\x1F\x58\x41\x1B\x4F\x0AA\x0C\x1F\x41\x41",
             (new Compactor())
                 ->compact(new Vdt("\x1F\x58\x41\x1B\x4F\x0AA\x0C"))
                 ->toString(),
@@ -288,6 +291,18 @@ final class CompactorTest extends TestCase
     {
         yield 'a repetition first, after a clear screen' => [new Vdt("X\x0C"), new Vdt("\x12\x42")];
         yield 'a repetition first' => [new Vdt("\x1F\x43\x41AB"), new Vdt("\x12\x43")];
+        yield 'a repetition first, after a clear screen and another character on row 0' => [
+            new Vdt("\x1F\x40\x41X\x1F\x41\x41Y\x0C"),
+            new Vdt("\x12\x42"),
+        ];
+        yield 'a repetition first, after a clear screen and a character on row 0 after it' => [
+            new Vdt("\x1F\x41\x41Y\x1F\x40\x41X\x0C"),
+            new Vdt("\x12\x42"),
+        ];
+        yield 'a repetition first, after the character printed before on row 0 and a clear screen' => [
+            new Vdt("\x1F\x40\x41\x12\x42\x0C"),
+            new Vdt("\x12\x42"),
+        ];
         yield 'a repetition first, of a space a CAN drew' => [new Vdt("\x1F\x43\x41AB\x18"), new Vdt("\x12\x43")];
         yield 'text without positioning' => [new Vdt("\x1F\x43\x45Hello"), new Vdt(' World')];
         yield 'text after the last column, wrapping' => [new Vdt("\x1F\x43\x68\x1BNA"), new Vdt('B')];
@@ -362,6 +377,36 @@ final class CompactorTest extends TestCase
         self::assertSame($drawn, ScreenRows::cellsDrawn($compact->append($response)));
         // As the web view keeps its screen: the response drawn over it, written again
         self::assertSame($drawn, ScreenRows::cellsDrawn((new Compactor())->compact($compact->append($response))));
+    }
+
+    /**
+     * Content written again, then its rewrite written again, as the web view posts its screen
+     * back at each key
+     *
+     * @return iterable<string, array{Vdt}>
+     */
+    public static function rewrites(): iterable
+    {
+        // A REP of the character printed before, its stand-in space, at the end of row 0
+        yield 'a repetition of the character printed before on row 0, then a clear screen' => [
+            new Vdt("\x1F\x40\x68\x12\x7F\x0C\x1B\x4D\x1B\x4C\x1B\x5F\x1B\x47 \x1B\x3A"),
+        ];
+        yield 'the screen cleared, status row included' => [Vdt::clearScreen()];
+        yield 'a character on row 0, then a clear screen' => [new Vdt("\x1F\x40\x41X\x0C")];
+        yield 'another character after row 0, then a clear screen' => [new Vdt("\x1F\x40\x41X\x1F\x41\x41Y\x0C")];
+    }
+
+    #[DataProvider('rewrites')]
+    public function testWritesItsOwnRewriteAsItIs(Vdt $vdt): void
+    {
+        $compact = (new Compactor())->compact($vdt);
+
+        self::assertSame(
+            $compact->toString(),
+            (new Compactor())
+                ->compact($compact)
+                ->toString(),
+        );
     }
 
     public function testARepetitionFirstDrawsTheLastCharacterAgain(): void
@@ -441,7 +486,7 @@ final class CompactorTest extends TestCase
         // Its top half on row 0 is written before the clear screen, as drawn
         yield 'a tall character on row 1 split, cleared, then scrolled' => [
             "\x1F\x58\x41\x1BM\x0AA{$roll}\x1F\x41\x41\x0B\x0C\x1F\x43\x41B\x1F\x58\x41\x0A",
-            "\x1F\x58\x41\x1BM\x0AA\x1E\x41\x0C\x1F\x42\x41B\x1F\x58\x41{$roll}",
+            "\x1F\x58\x41\x1BM\x0AA\x0C\x1F\x42\x41B\x1F\x58\x41{$roll}",
         ];
         // Its bottom half on row 24, its top half on row 23, which moves to row 24; B drawn
         // after it, still shown: both written as drawn, then scrolled down (VT on row 1)
